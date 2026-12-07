@@ -978,3 +978,111 @@ body.login-active { overflow: hidden; }
 }
 
 .app[hidden] { display: none !important; }
+
+
+/* Confirmation de commande : popup visible immédiatement après l'ajout */
+.order-success-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(3, 7, 16, .82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: orderSuccessFadeIn .2s ease both;
+}
+.order-success-backdrop[hidden] { display: none !important; }
+.order-success-backdrop:not([hidden]) { display: grid !important; }
+.order-success-modal {
+  width: min(100%, 430px);
+  padding: 28px;
+  border: 1px solid rgba(57, 201, 154, .32);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(57,201,154,.13), transparent 55%),
+    linear-gradient(155deg, #17253a 0%, #10192b 76%);
+  box-shadow: 0 28px 90px rgba(0,0,0,.58);
+  text-align: center;
+  animation: orderSuccessPop .28s cubic-bezier(.2,.8,.2,1) both;
+}
+.order-success-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 17px;
+  border: 1px solid rgba(57,201,154,.4);
+  border-radius: 18px;
+  background: rgba(57,201,154,.13);
+  color: #75dfba;
+  font-size: 30px;
+  font-weight: 800;
+  box-shadow: 0 0 30px rgba(57,201,154,.12);
+}
+.order-success-modal > .eyebrow {
+  color: #75dfba;
+  letter-spacing: 1.4px;
+}
+.order-success-modal h2 {
+  margin: 9px 0 8px;
+  color: #edf2fb;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.order-success-message {
+  margin: 0;
+  color: #aeb9ce;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.order-success-details {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+.order-success-details span {
+  padding: 8px 11px;
+  border: 1px solid rgba(91,157,232,.23);
+  border-radius: 9px;
+  background: rgba(91,157,232,.08);
+  color: #dce8fa;
+  font-size: 11px;
+  font-weight: 700;
+}
+.order-success-close {
+  width: 100%;
+  min-height: 46px;
+  background: linear-gradient(135deg, #9272f5, #7255d5);
+}
+@keyframes orderSuccessFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes orderSuccessPop {
+  from { opacity: 0; transform: translateY(12px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Mobile : éviter le zoom automatique au focus des champs de saisie iOS */
+@media (max-width: 700px) {
+  input,
+  textarea,
+  select,
+  .login-card form input,
+  .edit-order-fields input,
+  .edit-product-row input {
+    font-size: 16px !important;
+  }
+
+  .order-success-backdrop { padding: 16px; }
+  .order-success-modal {
+    width: 100%;
+    padding: 25px 20px;
+    border-radius: 16px;
+  }
+  .order-success-modal h2 { font-size: 20px; }
+}

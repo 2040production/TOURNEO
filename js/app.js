@@ -121,6 +121,56 @@ function afficherSucces(message) {
   $('errorMessage').hidden = true;
 }
 
+
+function ouvrirConfirmationAjoutCommande(commande) {
+  const modal = $('orderSuccessModal');
+  if (!modal) {
+    console.error('Popup de confirmation introuvable : #orderSuccessModal');
+    afficherSucces(`Commande ajoutée. ${state.commandes.length} commande${state.commandes.length > 1 ? 's' : ''} dans la tournée.`);
+    return;
+  }
+
+  // Le popup est déplacé directement sous <body> pour éviter qu'un parent
+  // (main/app) ne perturbe son positionnement fixed ou son affichage.
+  if (modal.parentElement !== document.body) {
+    document.body.appendChild(modal);
+  }
+
+  const message = $('orderSuccessMessage');
+  const details = $('orderSuccessDetails');
+  if (message) {
+    message.textContent =
+      `La commande ${commande.numero} a bien été enregistrée dans ta tournée.`;
+  }
+  if (details) {
+    details.innerHTML = `
+      <span>${state.commandes.length} commande${state.commandes.length > 1 ? 's' : ''} dans la tournée</span>
+      <span>${money(commande.total)} encaissés</span>
+    `;
+  }
+
+  modal.hidden = false;
+  modal.style.display = 'grid';
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+
+  const closeButton = $('closeOrderSuccessBtn');
+  if (closeButton) closeButton.focus();
+}
+
+function fermerConfirmationAjoutCommande() {
+  const modal = $('orderSuccessModal');
+  if (!modal || modal.hidden) return;
+
+  modal.hidden = true;
+  modal.style.display = 'none';
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('modal-open');
+
+  const addButton = $('addOrderBtn');
+  if (addButton) addButton.focus();
+}
+
 function masquerPrevisualisation() {
   const preview = $('analysisPreview');
   if (preview) preview.hidden = true;
@@ -207,10 +257,17 @@ function confirmerAjoutCommande() {
   commande.numero = state.commandes.length + 1;
   state.commandes.push(commande);
   sauvegarder();
-  afficherBilan();
   viderSaisie();
 
-  afficherSucces(`Commande ajoutée. ${state.commandes.length} commande${state.commandes.length > 1 ? 's' : ''} dans la tournée.`);
+  // Affiche la confirmation dès que la commande est enregistrée.
+  ouvrirConfirmationAjoutCommande(commande);
+
+  // Le rafraîchissement du tableau de bord ne doit jamais bloquer le popup.
+  try {
+    afficherBilan();
+  } catch (error) {
+    console.error('Commande enregistrée, mais actualisation du bilan impossible :', error);
+  }
 }
 
 function supprimerCommande(id) {
@@ -609,6 +666,18 @@ $('clearInput').addEventListener('click', () => {
   $('successMessage').hidden = true;
 });
 $('addOrderBtn').addEventListener('click', ajouterCommande);
+const closeOrderSuccessBtn = $('closeOrderSuccessBtn');
+const orderSuccessModal = $('orderSuccessModal');
+
+if (closeOrderSuccessBtn) {
+  closeOrderSuccessBtn.addEventListener('click', fermerConfirmationAjoutCommande);
+}
+if (orderSuccessModal) {
+  orderSuccessModal.addEventListener('click', event => {
+    if (event.target === orderSuccessModal) fermerConfirmationAjoutCommande();
+  });
+}
+
 $('confirmAddBtn').addEventListener('click', confirmerAjoutCommande);
 $('cancelPreviewBtn').addEventListener('click', () => masquerPrevisualisation());
 $('ordersStatCard').addEventListener('click', ouvrirRecapitulatif);
@@ -642,6 +711,7 @@ $('recapContent').addEventListener('click', event => {
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !$('recapModal').hidden) fermerRecapitulatif();
   if (event.key === 'Escape' && !$('closeTourModal').hidden) fermerConfirmationCloture();
+  if (event.key === 'Escape' && $('orderSuccessModal') && !$('orderSuccessModal').hidden) fermerConfirmationAjoutCommande();
 });
 $('finishTourBtn').addEventListener('click', ouvrirConfirmationCloture);
 $('cancelCloseTourBtn').addEventListener('click', fermerConfirmationCloture);

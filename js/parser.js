@@ -52,7 +52,7 @@ function separerCommandes(texte) {
 }
 
 const REGEX_NOMBRE = '\\d+(?:[.,]\\d+)?';
-const REGEX_UNITE = '(?:g|gr|grammes?|kg|kilos?|ml|cl|l|litres?|u|unités?|unites?)';
+const REGEX_UNITE = '(?:grammes?|gr|g|kilos?|kg|ml|cl|litres?|l|unités?|unites?)';
 
 function extraireAdresse(texte) {
   const lignes = texte.split('\n');
@@ -133,8 +133,15 @@ function analyserLigneProduit(ligne) {
     }
   }
 
-  // Quantité + unité, quelle que soit sa position dans le nom.
-  const motifQuantite = new RegExp('(' + REGEX_NOMBRE + ')\\s*(' + REGEX_UNITE + ')\\b', 'i');
+  // Quantité + unité.
+  // Priorité aux unités physiques explicites. On refuse un nombre collé à
+  // une référence alphanumérique ou précédé d'un tiret (ex. 73-160u).
+  // Le "u" seul n'est volontairement pas une unité reconnue : trop ambigu
+  // dans les références produit (180U, 73-160u, etc.).
+  const motifQuantite = new RegExp(
+    '(?<![\\p{L}\\p{N}-])(' + REGEX_NOMBRE + ')\\s*(' + REGEX_UNITE + ')(?![\\p{L}\\p{N}])',
+    'iu'
+  );
   const quantiteMatch = travail.match(motifQuantite);
   if (!quantiteMatch) return null;
 

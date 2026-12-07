@@ -223,6 +223,22 @@ TOTAL : 40,00 €</pre>
     </section>
   </div>
 
+
+  <div class="order-success-backdrop" id="orderSuccessModal" hidden>
+    <section class="order-success-modal" role="dialog" aria-modal="true" aria-labelledby="orderSuccessTitle">
+      <div class="order-success-icon" aria-hidden="true">✓</div>
+      <span class="eyebrow">COMMANDE ENREGISTRÉE</span>
+      <h2 id="orderSuccessTitle">Commande ajoutée à la tournée</h2>
+      <p class="order-success-message" id="orderSuccessMessage">
+        La commande a bien été ajoutée.
+      </p>
+      <div class="order-success-details" id="orderSuccessDetails"></div>
+      <button class="primary-btn order-success-close" id="closeOrderSuccessBtn" type="button">
+        Continuer
+      </button>
+    </section>
+  </div>
+
   <div class="modal-backdrop" id="closeTourModal" hidden>
     <section class="close-tour-modal" role="dialog" aria-modal="true" aria-labelledby="closeTourTitle">
       <div class="close-tour-modal-header">
