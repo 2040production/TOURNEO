@@ -529,7 +529,7 @@
     };
   }
 
-  function simulate(parsed) {
+    function simulate(parsed) {
     if (parsed.errors.length) {
       return { errors: parsed.errors, operations: [] };
     }
@@ -813,6 +813,7 @@
   function analyze() {
     $('calcError').hidden = true;
     $('calcError').textContent = '';
+    closePreviewModal();
     $('calcPreview').hidden = true;
     $('applyCalcBtn').disabled = true;
 
@@ -913,8 +914,27 @@
     $('applyCalcBtn').disabled = false;
     $('applyCalcBtn').textContent = 'Valider les mouvements';
 
+    openPreviewModal();
+
     $('calcInputStatus').textContent = 'Analyse terminée';
     $('calcInputStatus').classList.remove('is-warning');
+  }
+
+  function openPreviewModal() {
+    const modal = $('calcPreviewModal');
+    if (!modal) return;
+
+    modal.hidden = false;
+    document.body.classList.add('calc-modal-open');
+    $('closeCalcPreviewBtn')?.focus();
+  }
+
+  function closePreviewModal() {
+    const modal = $('calcPreviewModal');
+    if (!modal) return;
+
+    modal.hidden = true;
+    document.body.classList.remove('calc-modal-open');
   }
 
   async function copyGeneratedStock() {
@@ -940,6 +960,7 @@
     save();
 
     pending = null;
+    closePreviewModal();
 
     $('calcInput').value = '';
     $('calcInputStatus').textContent = 'Mouvements enregistrés';
@@ -1003,7 +1024,21 @@
     $('analyzeCalcBtn').addEventListener('click', analyze);
     $('applyCalcBtn').addEventListener('click', apply);
 
+    $('closeCalcPreviewBtn').addEventListener('click', closePreviewModal);
+    $('cancelCalcPreviewBtn').addEventListener('click', closePreviewModal);
+
+    $('calcPreviewModal').addEventListener('click', event => {
+      if (event.target === $('calcPreviewModal')) closePreviewModal();
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !$('calcPreviewModal').hidden) {
+        closePreviewModal();
+      }
+    });
+
     $('clearCalcInput').addEventListener('click', () => {
+      closePreviewModal();
       $('calcInput').value = '';
       $('calcError').hidden = true;
       $('calcPreview').hidden = true;
@@ -1017,6 +1052,7 @@
     });
 
     $('calcInput').addEventListener('input', () => {
+      closePreviewModal();
       $('calcError').hidden = true;
       $('calcPreview').hidden = true;
 

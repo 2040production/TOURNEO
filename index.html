@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,6 +7,7 @@
   <meta name="theme-color" content="#0b1020">
   <title>TOURNEO – Gestion de tournée</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/calculator-modal.css">
   <script src="js/auth.js" defer></script>
   <script src="js/parser.js" defer></script>
   <script src="js/app.js" defer></script>
@@ -206,12 +208,9 @@ TOTAL : 40,00 €</pre>
       </section>
     </section>
 
-
     <section class="page" id="calculator">
       <div class="section-intro calculator-intro">
         <div>
-          <span class="eyebrow">GESTION GLOBALE</span>
-          <h2>Stock & trésorerie</h2>
           <p>Enregistre le sac initial, déduis les tournées et ajoute les rechargements.</p>
         </div>
       </div>
@@ -282,10 +281,8 @@ Total : 80+30+40+70+40+70+190+40=560€"></textarea>
           <button class="text-btn" id="clearCalcInput" type="button">Effacer</button>
         </div>
         <div id="calcError" class="error-message" hidden></div>
-        <div id="calcPreview" class="calc-preview" hidden></div>
         <div class="calculator-actions">
-          <button class="secondary-btn" id="analyzeCalcBtn" type="button">Analyser</button>
-          <button class="primary-btn" id="applyCalcBtn" type="button" disabled>Valider les mouvements</button>
+          <button class="primary-btn" id="analyzeCalcBtn" type="button">Analyser les mouvements <span>→</span></button>
         </div>
         <p class="calculator-note">Les recharges modifient uniquement les quantités. Seuls les mouvements d’argent modifient la trésorerie. Le stock généré est daté à J+1 du relevé STOCK.</p>
       </section>
@@ -334,7 +331,6 @@ Total : 80+30+40+70+40+70+190+40=560€"></textarea>
     </section>
   </div>
 
-
   <div class="order-success-backdrop" id="orderSuccessModal" hidden>
     <section class="order-success-modal" role="dialog" aria-modal="true" aria-labelledby="orderSuccessTitle">
       <div class="order-success-icon" aria-hidden="true">✓</div>
@@ -347,6 +343,29 @@ Total : 80+30+40+70+40+70+190+40=560€"></textarea>
       <button class="primary-btn order-success-close" id="closeOrderSuccessBtn" type="button">
         Continuer
       </button>
+    </section>
+  </div>
+
+  <div class="calc-modal-backdrop" id="calcPreviewModal" hidden>
+    <section class="calc-modal" role="dialog" aria-modal="true" aria-labelledby="calcModalTitle">
+      <header class="calc-modal-header">
+        <div>
+          <span class="eyebrow">CONTRÔLE AVANT VALIDATION</span>
+          <h2 id="calcModalTitle">Récapitulatif des mouvements</h2>
+          <p>Vérifie les quantités et la trésorerie avant d'enregistrer.</p>
+        </div>
+        <button class="modal-close-btn" id="closeCalcPreviewBtn" type="button" aria-label="Fermer">×</button>
+      </header>
+      <div class="calc-modal-body">
+        <div id="calcPreview" class="calc-preview" hidden></div>
+      </div>
+      <footer class="calc-modal-footer">
+        <span>Rien n'est enregistré tant que tu ne confirmes pas.</span>
+        <div class="calc-modal-actions">
+          <button class="secondary-btn" id="cancelCalcPreviewBtn" type="button">Fermer</button>
+          <button class="primary-btn" id="applyCalcBtn" type="button" disabled>Valider les mouvements</button>
+        </div>
+      </footer>
     </section>
   </div>
 
