@@ -9,6 +9,7 @@
   <script src="js/auth.js" defer></script>
   <script src="js/parser.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/calculator.js" defer></script>
 </head>
 <body>
 <section class="login-screen" id="loginScreen">
@@ -26,7 +27,7 @@
       <p class="login-error" id="loginError" role="alert" hidden>Mot de passe incorrect. Réessaie.</p>
       <button class="primary-btn login-submit" type="submit">Accéder à TOURNEO <span>→</span></button>
     </form>
-    <div class="login-footer"><span class="login-status-dot"></span> Accès privé · TOURNEO V2</div>
+    <div class="login-footer"><span class="login-status-dot"></span> Accès privé · TOURNEO V3</div>
   </div>
 </section>
 <div class="app" id="tourneoApp" hidden>
@@ -41,9 +42,10 @@
     <nav>
       <button class="nav-link active" data-page="dashboard"><span>▦</span> Tournée en cours</button>
       <button class="nav-link" data-page="history"><span>◷</span> Historique</button>
+      <button class="nav-link" data-page="calculator"><span>▤</span> Stock & trésorerie</button>
     </nav>
     <div class="sidebar-bottom">
-      <small>TOURNEO V2</small>
+      <small>TOURNEO V3</small>
       <span>Suivi des commandes</span>
       <button class="logout-btn" id="logoutBtn" type="button">Se déconnecter ↗</button>
     </div>
@@ -122,6 +124,7 @@ TOTAL : 40,00 €</pre>
             <h2>Ma tournée</h2>
           </div>
           <div class="result-header-actions">
+            <button class="secondary-btn" id="copyActiveTourBtn" type="button">Copier la tournée</button>
             <button class="secondary-btn danger-btn" id="finishTourBtn" type="button">Terminer la tournée</button>
           </div>
         </div>
@@ -196,11 +199,96 @@ TOTAL : 40,00 €</pre>
       <section class="panel">
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Date</th><th>Commandes</th><th>Références</th><th>Total encaissé</th></tr></thead>
+            <thead><tr><th>Date</th><th>Commandes</th><th>Références</th><th>Total encaissé</th><th>Action</th></tr></thead>
             <tbody id="historyTable"></tbody>
           </table>
         </div>
       </section>
+    </section>
+
+
+    <section class="page" id="calculator">
+      <div class="section-intro calculator-intro">
+        <div>
+          <span class="eyebrow">GESTION GLOBALE</span>
+          <h2>Stock & trésorerie</h2>
+          <p>Enregistre le sac initial, déduis les tournées et ajoute les rechargements.</p>
+        </div>
+      </div>
+
+      <div class="calculator-stats">
+        <article class="stat-card highlight-card">
+          <span class="stat-label">Argent disponible</span>
+          <strong id="calcCash">0 €</strong>
+          <small>Solde actuel du sac</small>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Références en stock</span>
+          <strong id="calcReferences">0</strong>
+          <small>Produits distincts</small>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Mouvements enregistrés</span>
+          <strong id="calcMovements">0</strong>
+          <small>Opérations validées</small>
+        </article>
+      </div>
+
+      <section class="panel calculator-entry-panel">
+        <div class="panel-heading">
+          <div>
+            <h3>Saisie des mouvements</h3>
+            <p>Colle une tournée copiée depuis l'historique ou écris un bloc STOCK / RECHARGEMENT.</p>
+          </div>
+          <span class="status" id="calcInputStatus">En attente</span>
+        </div>
+        <textarea id="calcInput" class="calculator-textarea" spellcheck="false" placeholder="STOCK
+Ice Cream Cake 100g
+Diamond OG 50g
+Purple Majesty 30g
+ARGENT 500€
+
+Puis, plus tard :
+
+RECHARGEMENT
+Ice Cream Cake 50g
+Purple Majesty 20g
+ARGENT 200€"></textarea>
+        <div class="calculator-input-footer">
+          <span id="calcInputHint">Une opération à la fois ou plusieurs blocs dans l'ordre chronologique.</span>
+          <button class="text-btn" id="clearCalcInput" type="button">Effacer</button>
+        </div>
+        <div id="calcError" class="error-message" hidden></div>
+        <div id="calcPreview" class="calc-preview" hidden></div>
+        <div class="calculator-actions">
+          <button class="secondary-btn" id="analyzeCalcBtn" type="button">Analyser</button>
+          <button class="primary-btn" id="applyCalcBtn" type="button" disabled>Valider les mouvements</button>
+        </div>
+        <p class="calculator-note">Les opérations sont enregistrées dans ce navigateur. Une tournée importée ne peut être comptabilisée qu'une seule fois.</p>
+      </section>
+
+      <div class="calculator-columns">
+        <section class="panel">
+          <div class="panel-heading">
+            <div><h3>Stock disponible</h3><p>Quantités restantes après les sorties et rechargements.</p></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Article</th><th>Quantité restante</th></tr></thead>
+              <tbody id="calcStockTable"><tr><td colspan="2">Aucun stock initial enregistré.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading">
+            <div><h3>Derniers mouvements</h3><p>Historique du calculateur.</p></div>
+            <button class="text-btn" id="exportCalcHistory" type="button">Exporter CSV</button>
+          </div>
+          <div id="calcHistory" class="calc-history">
+            <p class="empty-state">Aucun mouvement enregistré.</p>
+          </div>
+        </section>
+      </div>
     </section>
 
     <footer>TOURNEO <span>•</span> Gestion de tournée</footer>

@@ -1,16 +1,16 @@
-/** TOURNEO V2 - Ajout individuel et cumul en temps réel des commandes. */
+/** TOURNEO V3 - Ajout individuel et cumul en temps réel des commandes. */
 
 const STORAGE_KEY = 'tourneo_v2_data';
 const $ = id => document.getElementById(id);
 
 function nouvelEtat() {
-  return { commandes: [], historique: [] };
+  return { commandes: [], historique: [], tourneeId: null };
 }
 
 function chargerEtat() {
   try {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (data && Array.isArray(data.commandes) && Array.isArray(data.historique)) return data;
+    if (data && Array.isArray(data.commandes) && Array.isArray(data.historique)) return { ...nouvelEtat(), ...data, tourneeId: data.tourneeId || null };
   } catch (error) {
     console.error('Lecture du stockage impossible :', error);
   }
@@ -254,6 +254,11 @@ function confirmerAjoutCommande() {
   if (!commandeEnAttente) return;
 
   const commande = commandeEnAttente;
+  if (!state.tourneeId) {
+    state.tourneeId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : `tour-${Date.now()}`;
+  }
   commande.numero = state.commandes.length + 1;
   state.commandes.push(commande);
   sauvegarder();
@@ -587,12 +592,13 @@ function terminerTournee() {
 
   const bilan = calculerBilan();
   state.historique.unshift({
-    id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
+    id: state.tourneeId || ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now())),
     date: new Date().toISOString(),
     commandes: state.commandes,
     bilan
   });
   state.commandes = [];
+  state.tourneeId = null;
   sauvegarder();
   fermerConfirmationCloture();
   afficherBilan();
@@ -601,10 +607,84 @@ function terminerTournee() {
   navigate('dashboard');
 }
 
+function creerBlocTourneeCalculateur(tournee, idOverride = null) {
+  const id = idOverride || tournee.id;
+  const produits = new Map();
+
+  (tournee.commandes || []).forEach(commande => {
+    (commande.produits || []).forEach(produit => {
+      const nom = String(produit.nom || '').trim();
+      const unite = String(produit.unite || 'g').toLowerCase();
+      const cle = `${nom.toLocaleLowerCase('fr-FR')}|${unite}`;
+      if (!produits.has(cle)) produits.set(cle, { nom, unite, quantite: 0 });
+      produits.get(cle).quantite += Number(produit.quantite) || 0;
+    });
+  });
+
+  const lignes = [...produits.values()].map(produit =>
+    `${produit.nom} ${String(Number(produit.quantite.toFixed(3))).replace('.', ',')} ${produit.unite}`
+  );
+
+  return [
+    `TOURNEE ID: ${id}`,
+    ...lignes,
+    `ENCAISSE ${Number(tournee.bilan?.chiffreAffaires || 0).toFixed(2).replace('.', ',')} €`
+  ].join('\n');
+}
+
+async function copierBlocTournee(id) {
+  const tournee = state.historique.find(item => String(item.id) === String(id));
+  if (!tournee) return;
+
+  const bloc = creerBlocTourneeCalculateur(tournee);
+  try {
+    await navigator.clipboard.writeText(bloc);
+    alert('Tournée copiée. Ouvre Stock & trésorerie puis colle le bloc dans la zone de saisie.');
+  } catch (error) {
+    const textarea = document.createElement('textarea');
+    textarea.value = bloc;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copied = document.execCommand('copy');
+    textarea.remove();
+    if (copied) {
+      alert('Tournée copiée. Ouvre Stock & trésorerie puis colle le bloc dans la zone de saisie.');
+    } else {
+      prompt('Copie ce bloc pour le calculateur :', bloc);
+    }
+  }
+}
+
+async function copierTourneeEnCours() {
+  if (!state.commandes.length) {
+    alert('Aucune commande dans la tournée en cours.');
+    return;
+  }
+  const bilan = calculerBilan();
+  if (!state.tourneeId) {
+    state.tourneeId = `tour-${state.commandes[0].id}`;
+    sauvegarder();
+  }
+  const tournee = {
+    id: state.tourneeId,
+    commandes: state.commandes,
+    bilan
+  };
+  const bloc = creerBlocTourneeCalculateur(tournee);
+  try {
+    await navigator.clipboard.writeText(bloc);
+    alert('Tournée en cours copiée. Colle-la dans Stock & trésorerie.');
+  } catch (error) {
+    prompt('Copie ce bloc pour le calculateur :', bloc);
+  }
+}
+
 function afficherHistorique() {
   const tbody = $('historyTable');
   if (!state.historique.length) {
-    tbody.innerHTML = '<tr><td colspan="4">Aucune tournée terminée.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5">Aucune tournée terminée.</td></tr>';
     return;
   }
   tbody.innerHTML = state.historique.map(tournee => `
@@ -613,6 +693,7 @@ function afficherHistorique() {
       <td>${tournee.bilan.nombreCommandes}</td>
       <td>${tournee.bilan.nombreProduits}</td>
       <td><strong>${money(tournee.bilan.chiffreAffaires)}</strong></td>
+      <td><button type="button" class="secondary-btn compact-btn" data-copy-tour="${escapeHTML(tournee.id)}">Copier pour le calculateur</button></td>
     </tr>
   `).join('');
 }
@@ -645,8 +726,11 @@ function exporterHistorique() {
 function navigate(page) {
   document.querySelectorAll('.page').forEach(section => section.classList.toggle('active', section.id === page));
   document.querySelectorAll('.nav-link').forEach(button => button.classList.toggle('active', button.dataset.page === page));
-  $('pageTitle').textContent = page === 'history' ? 'Historique des tournées' : 'Tournée en cours';
+  $('pageTitle').textContent = page === 'history'
+    ? 'Historique des tournées'
+    : page === 'calculator' ? 'Stock & trésorerie' : 'Tournée en cours';
   if (page === 'history') afficherHistorique();
+  if (page === 'calculator' && typeof window.afficherCalculateur === 'function') window.afficherCalculateur();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -721,6 +805,11 @@ $('closeTourModal').addEventListener('click', event => {
   if (event.target === $('closeTourModal')) fermerConfirmationCloture();
 });
 $('exportHistory').addEventListener('click', exporterHistorique);
+$('historyTable').addEventListener('click', event => {
+  const button = event.target.closest('[data-copy-tour]');
+  if (button) copierBlocTournee(button.dataset.copyTour);
+});
+$('copyActiveTourBtn').addEventListener('click', copierTourneeEnCours);
 document.querySelectorAll('[data-page]').forEach(button => button.addEventListener('click', () => navigate(button.dataset.page)));
 
 $('currentDate').textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' }).format(new Date());
