@@ -1,204 +1,160 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
-  <title>StockFlow – Analyse de commandes</title>
+  <title>TOURNEO – Gestion de tournée</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="js/parser.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
-
 <div class="app">
-
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-icon">S</div>
+      <div class="brand-icon">T</div>
       <div>
-        <strong>StockFlow</strong>
-        <small>Analyse commerciale</small>
+        <strong>TOURNEO</strong>
+        <small>Gestion de tournée</small>
       </div>
     </div>
-
     <nav>
-      <button class="nav-link active" data-page="dashboard">
-        <span>▦</span> Analyse
-      </button>
-      <button class="nav-link" data-page="history">
-        <span>◷</span> Historique
-      </button>
+      <button class="nav-link active" data-page="dashboard"><span>▦</span> Tournée en cours</button>
+      <button class="nav-link" data-page="history"><span>◷</span> Historique</button>
     </nav>
-
     <div class="sidebar-bottom">
-      <small>STOCKFLOW V1.0</small>
-      <span>Analyse de commandes</span>
+      <small>TOURNEO V2</small>
+      <span>Suivi des commandes</span>
     </div>
   </aside>
 
   <main class="main">
-
     <header class="topbar">
       <div>
         <div class="eyebrow">ESPACE DE GESTION</div>
-        <h1 id="pageTitle">Analyse des commandes</h1>
+        <h1 id="pageTitle">Tournée en cours</h1>
       </div>
       <div class="top-date" id="currentDate"></div>
     </header>
 
-    <!-- ANALYSE -->
     <section class="page active" id="dashboard">
-
       <div class="welcome">
         <div>
-          <span class="welcome-label">IMPORT DE COMMANDES</span>
-          <h2>Analysez vos commandes</h2>
-          <p>Collez vos commandes les unes à la suite des autres pour obtenir un récapitulatif.</p>
+          <span class="welcome-label">SUIVI EN DIRECT</span>
+          <h2>Ajoute les commandes au fur et à mesure</h2>
+          <p>Colle une commande, ajoute-la à la tournée : les quantités et les montants sont recalculés immédiatement.</p>
         </div>
       </div>
 
       <section class="panel import-panel">
         <div class="panel-heading">
           <div>
-            <h3>Contenu des commandes</h3>
-            <p>Collez ici le texte reçu.</p>
+            <h3>Ajouter une commande</h3>
+            <p>Colle ici le contenu complet d'une seule commande.</p>
           </div>
           <span class="status" id="inputStatus">En attente</span>
         </div>
-
-        <textarea
-          id="ordersInput"
-          placeholder="Collez ici vos commandes...
-
-Vous pouvez coller plusieurs commandes à la suite."
-          spellcheck="false"
-        ></textarea>
-
+        <textarea id="ordersInput" placeholder="MA COMMANDE&#10;&#10;• farine — 1 g × 1 : 50,00 €&#10;&#10;TOTAL : 40,00 €" spellcheck="false"></textarea>
         <div class="input-footer">
           <span id="charCount">0 caractère</span>
-          <button class="text-btn" id="clearInput">Effacer le texte</button>
+          <button class="text-btn" id="clearInput" type="button">Effacer le texte</button>
         </div>
-
-        <button class="primary-btn analyze-btn" id="analyzeBtn">
-          Analyser les commandes
-          <span>→</span>
-        </button>
-
+        <button class="primary-btn analyze-btn" id="addOrderBtn" type="button">Ajouter à la tournée <span>＋</span></button>
         <div class="error-message" id="errorMessage" hidden></div>
+        <div class="success-message" id="successMessage" hidden></div>
       </section>
 
-      <!-- RÉSULTATS -->
-      <section id="results" hidden>
-
+      <section id="tourResults">
         <div class="result-header">
           <div>
-            <span class="eyebrow">RÉSULTAT DE L'ANALYSE</span>
-            <h2>Récapitulatif</h2>
+            <span class="eyebrow">BILAN ACTUALISÉ AUTOMATIQUEMENT</span>
+            <h2>Ma tournée</h2>
           </div>
-          <button class="secondary-btn" id="saveAnalysis">
-            Enregistrer
-          </button>
+          <button class="secondary-btn danger-btn" id="finishTourBtn" type="button">Terminer la tournée</button>
         </div>
 
         <div class="stats-grid">
-          <article class="stat-card">
-            <span class="stat-label">Commandes analysées</span>
-            <strong id="resultOrders">0</strong>
-            <small>Commandes reconnues</small>
-          </article>
+          <article class="stat-card"><span class="stat-label">Commandes ajoutées</span><strong id="resultOrders">0</strong><small>Commandes de la tournée</small></article>
+          <article class="stat-card"><span class="stat-label">Références produits</span><strong id="resultProducts">0</strong><small>Produits distincts</small></article>
+          <article class="stat-card highlight-card"><span class="stat-label">Total encaissé</span><strong id="resultRevenue">0 €</strong><small>Somme des totaux de commandes</small></article>
+          <article class="stat-card"><span class="stat-label">Réductions</span><strong id="resultDiscounts">0 €</strong><small>Réductions détectées</small></article>
+        </div>
 
-          <article class="stat-card">
-            <span class="stat-label">Références</span>
-            <strong id="resultProducts">0</strong>
-            <small>Produits distincts</small>
-          </article>
-
-          <article class="stat-card highlight-card">
-            <span class="stat-label">Total encaissé</span>
-            <strong id="resultRevenue">0 €</strong>
-            <small>Somme des totaux de commandes</small>
-          </article>
+        <div class="analytics-grid">
+          <section class="panel revenue-chart-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Répartition du chiffre d'affaires</h3>
+                <p>Part de chaque produit dans les ventes encaissées.</p>
+              </div>
+              <span class="chart-live-label">EN DIRECT</span>
+            </div>
+            <div class="revenue-chart-content">
+              <div class="donut-wrap">
+                <svg id="revenueDonut" class="revenue-donut" viewBox="0 0 220 220"
+                     role="img" aria-label="Répartition du chiffre d'affaires par produit">
+                  <circle class="donut-track" cx="110" cy="110" r="72"></circle>
+                  <g id="revenueDonutSegments"></g>
+                </svg>
+                <div class="donut-center">
+                  <span>CA encaissé</span>
+                  <strong id="donutTotal">0 €</strong>
+                  <small id="donutProductCount">0 produit</small>
+                </div>
+              </div>
+              <div class="chart-legend-wrap">
+                <div id="revenueLegend" class="revenue-legend"></div>
+                <p id="chartSelection" class="chart-selection" aria-live="polite">
+                  Sélectionne un produit pour voir son détail.
+                </p>
+              </div>
+            </div>
+            <p class="chart-footnote">
+              Les totaux encaissés sont répartis entre les produits au prorata du montant de leurs lignes,
+              réductions et livraison comprises.
+            </p>
+            <div id="chartEmpty" class="chart-empty" hidden>
+              Le graphique apparaîtra dès l'ajout de la première commande.
+            </div>
+          </section>
+          <section class="panel products-panel">
+            <div class="panel-heading">
+              <div><h3>Récapitulatif des produits</h3><p>Les quantités et le chiffre d'affaires se cumulent automatiquement.</p></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Produit</th><th>Quantité totale</th><th>Commandes</th><th>CA attribué</th></tr></thead>
+                <tbody id="resultTable"></tbody>
+              </table>
+            </div>
+          </section>
         </div>
 
         <section class="panel">
-          <div class="panel-heading">
-            <div>
-              <h3>Récapitulatif des produits</h3>
-              <p>Regroupement automatique des références identiques.</p>
-            </div>
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Produit</th>
-                  <th>Quantité totale</th>
-                  <th>Commandes</th>
-                  <th>Montant des lignes</th>
-                </tr>
-              </thead>
-              <tbody id="resultTable"></tbody>
-            </table>
-          </div>
+          <div class="panel-heading"><div><h3>Commandes de la tournée</h3><p>Tu peux retirer une commande en cas d'erreur.</p></div><span class="status" id="orderCountLabel">0 commande</span></div>
+          <div id="orderDetails" class="order-list"></div>
         </section>
-
-        <section class="panel">
-          <div class="panel-heading">
-            <div>
-              <h3>Détail des commandes</h3>
-              <p>Montant total de chaque commande reconnue.</p>
-            </div>
-          </div>
-          <div id="orderDetails"></div>
-        </section>
-
-        <div class="warning-message" id="warningMessage" hidden></div>
-
       </section>
-
     </section>
 
-    <!-- HISTORIQUE -->
     <section class="page" id="history">
-
       <div class="section-intro">
-        <div>
-          <h2>Historique des analyses</h2>
-          <p>Retrouvez les bilans enregistrés.</p>
-        </div>
-        <button class="secondary-btn" id="exportHistory">
-          Exporter CSV ↓
-        </button>
+        <div><h2>Historique des tournées</h2><p>Les tournées terminées sont conservées sur cet appareil.</p></div>
+        <button class="secondary-btn" id="exportHistory" type="button">Exporter CSV ↓</button>
       </div>
-
       <section class="panel">
         <div class="table-wrap">
           <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Commandes</th>
-                <th>Références</th>
-                <th>Total</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Date</th><th>Commandes</th><th>Références</th><th>Total encaissé</th></tr></thead>
             <tbody id="historyTable"></tbody>
           </table>
         </div>
       </section>
-
     </section>
 
-    <footer>
-      StockFlow <span>•</span> Analyse de commandes
-    </footer>
-
+    <footer>TOURNEO <span>•</span> Gestion de tournée</footer>
   </main>
-
 </div>
-
 </body>
 </html>
