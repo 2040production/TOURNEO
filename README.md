@@ -73,3 +73,30 @@ Après **Analyser**, vérifier les mouvements et le stock J+1 proposé. Cliquer 
 
 ## Stockage
 Les données sont stockées dans le `localStorage` de ce navigateur. Elles ne sont pas synchronisées entre appareils. Une remise à zéro du stockage du navigateur peut supprimer les données.
+
+
+## Installation sur iPhone (PWA)
+
+Le projet contient maintenant un manifeste, des icônes iOS/PWA et un Service Worker.
+Après avoir publié les fichiers sur GitHub Pages :
+
+1. Ouvrir l'adresse HTTPS du site dans Safari sur l'iPhone.
+2. Appuyer sur **Partager**.
+3. Choisir **Sur l'écran d'accueil**.
+4. Si l'option est proposée, activer **Ouvrir comme app web**, puis appuyer sur **Ajouter**.
+
+Le Service Worker met en cache l'interface et les fichiers locaux pour permettre le chargement de l'application hors connexion après une première visite en ligne.
+
+**Limite importante :** les données TOURNEO restent enregistrées dans le `localStorage` de chaque appareil. La PWA ne synchronise pas automatiquement les données du PC et de l'iPhone. Une connexion internet est nécessaire pour le premier chargement et les mises à jour.
+
+
+## Mise à jour mobile
+
+- Navigation mobile par menu hamburger avec accès aux trois pages.
+- Logo TOURNEO cliquable pour revenir à la tournée en cours.
+- Bouton Retour masqué au défilement.
+- Bouton d’installation disponible après connexion, dans le menu mobile.
+- Cache PWA renouvelé (`tourneo-pwa-v3-mobile-fix`) pour forcer la mise à jour des appareils.
+- Le titre Stock & trésorerie est rétabli dans la page du calculateur.
+
+Après publication, ouvrir le site sur mobile avec une connexion Internet et recharger la page. Si une ancienne version de l'application est déjà installée, fermer complètement l'application puis la rouvrir en ligne pour laisser le nouveau Service Worker s'activer.

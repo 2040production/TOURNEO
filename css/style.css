@@ -1215,3 +1215,112 @@ body.login-active { overflow: hidden; }
   margin-bottom: 10px;
   background: rgba(5, 8, 20, .32);
 }
+
+
+/* Boutons d'installation PWA */
+.topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.install-app-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 10px 14px; border: 1px solid rgba(146, 114, 245, .5); border-radius: 10px; background: linear-gradient(135deg, rgba(146, 114, 245, .2), rgba(103, 80, 190, .12)); color: #e7ddff; font-size: 12px; font-weight: 800; cursor: pointer; transition: background .2s ease, transform .2s ease, border-color .2s ease; }
+.install-app-btn:hover { background: rgba(146, 114, 245, .3); border-color: var(--accent); transform: translateY(-1px); }
+.install-app-icon { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 7px; background: var(--accent); color: white; font-size: 17px; line-height: 1; }
+.install-app-caption { margin: 9px 0 0; color: var(--muted); font-size: 10px; text-align: center; }
+.login-card .install-app-btn { width: 100%; margin-top: 15px; min-height: 46px; }
+.topbar .install-app-btn-top { flex: 0 0 auto; }
+.install-help-backdrop { position: fixed; inset: 0; z-index: 10050; display: grid; place-items: center; padding: 18px; background: rgba(3, 7, 18, .78); backdrop-filter: blur(10px); }
+.install-help-backdrop[hidden] { display: none !important; }
+.install-help-modal { position: relative; width: min(460px, 100%); max-height: 90vh; overflow-y: auto; padding: 27px; border: 1px solid var(--border); border-radius: 20px; background: #121a2c; box-shadow: 0 25px 80px rgba(0,0,0,.5); }
+.install-help-close { position: absolute; top: 15px; right: 15px; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); color: var(--muted); font-size: 23px; line-height: 1; }
+.install-help-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 17px; border-radius: 14px; background: var(--accent); color: white; font-size: 30px; }
+.install-help-modal h2 { margin: 8px 35px 8px 0; font-size: 21px; }
+.install-help-intro { margin: 0 0 19px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.install-steps { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; }
+.install-steps li { display: flex; align-items: flex-start; gap: 12px; }
+.install-steps li > span { display: grid; flex: 0 0 27px; place-items: center; width: 27px; height: 27px; border-radius: 9px; background: rgba(146, 114, 245, .18); color: #c9baff; font-size: 12px; font-weight: 800; }
+.install-steps strong, .install-steps small { display: block; }
+.install-steps strong { margin: 1px 0 3px; font-size: 12px; }
+.install-steps small { color: var(--muted); font-size: 10px; line-height: 1.5; }
+.install-help-done { width: 100%; margin-top: 22px; }
+@media (max-width: 700px) {
+  .topbar-actions { flex-direction: column-reverse; align-items: flex-end; gap: 6px; }
+  .topbar .install-app-btn-top { min-height: 36px; padding: 7px 9px; font-size: 10px; }
+  .topbar .install-app-icon { width: 18px; height: 18px; font-size: 15px; }
+  .install-help-modal { padding: 23px 20px; border-radius: 18px; }
+}
+
+
+/* =========================================================
+   TOURNEO — Navigation mobile améliorée
+   ========================================================= */
+.mobile-header { display: none; }
+.mobile-drawer-backdrop[hidden] { display: none !important; }
+.mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: stretch;
+  background: rgba(3, 7, 18, .72);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+.mobile-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(84vw, 330px);
+  min-height: 100%;
+  padding: 22px 17px calc(18px + env(safe-area-inset-bottom));
+  border-right: 1px solid rgba(146, 114, 245, .3);
+  background:
+    radial-gradient(ellipse at 0 0, rgba(146,114,245,.16), transparent 48%),
+    #101729;
+  box-shadow: 22px 0 70px rgba(0,0,0,.4);
+  animation: tourneoDrawerIn .22s ease both;
+}
+.mobile-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+.mobile-drawer-head .brand { padding: 0; margin: 0; }
+.mobile-drawer-close { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface2); color: var(--muted); font-size: 25px; line-height: 1; }
+.mobile-drawer-nav { display: grid; gap: 8px; margin-top: 23px; }
+.mobile-drawer-nav .nav-link { min-height: 49px; justify-content: flex-start; padding: 12px 14px; border: 1px solid transparent; font-size: 13px; }
+.mobile-drawer-nav .nav-link.active { border-color: rgba(146,114,245,.23); box-shadow: inset 3px 0 var(--accent); background: rgba(146,114,245,.14); }
+.mobile-drawer-bottom { display: grid; gap: 10px; margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border); }
+.mobile-drawer-bottom .install-app-btn { width: 100%; min-height: 46px; }
+.mobile-drawer-bottom .logout-btn { margin-top: 0; padding: 12px 4px; }
+@keyframes tourneoDrawerIn { from { opacity: .7; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
+
+@media (max-width: 700px) {
+  .sidebar { display: none !important; }
+  .main { width: 100%; margin: 0; padding: 0 13px calc(30px + env(safe-area-inset-bottom)); }
+  .mobile-header {
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: calc(61px + env(safe-area-inset-top));
+    margin: 0 -13px 8px;
+    padding: calc(8px + env(safe-area-inset-top)) 13px 8px;
+    border-bottom: 1px solid rgba(146,114,245,.16);
+    background: rgba(11,16,32,.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    transition: box-shadow .2s ease, background .2s ease;
+  }
+  .mobile-header.is-scrolled { box-shadow: 0 8px 24px rgba(0,0,0,.2); background: rgba(11,16,32,.97); }
+  .mobile-menu-btn { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(146,114,245,.28); border-radius: 12px; background: linear-gradient(145deg, rgba(146,114,245,.2), rgba(103,80,190,.08)); box-shadow: 0 5px 16px rgba(0,0,0,.16); }
+  .mobile-menu-btn span { display: block; width: 17px; height: 2px; border-radius: 3px; background: #e7ddff; }
+  .mobile-brand { display: inline-flex; align-items: center; justify-self: start; gap: 9px; min-width: 0; color: var(--text); text-decoration: none; }
+  .mobile-brand .brand-icon { width: 34px; height: 34px; flex-basis: 34px; border-radius: 11px; font-size: 18px; box-shadow: 0 4px 15px rgba(146,114,245,.25); }
+  .mobile-brand strong { font-size: 15px; letter-spacing: .7px; }
+  .mobile-back-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 35px; padding: 7px 11px; border: 1px solid rgba(146,114,245,.36); border-radius: 11px; background: linear-gradient(135deg, rgba(146,114,245,.2), rgba(103,80,190,.1)); color: #e6ddff; font-size: 11px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.14); transition: opacity .18s ease, transform .18s ease, visibility .18s ease; }
+  .mobile-back-btn[hidden] { display: none !important; }
+  .mobile-header.is-scrolled .mobile-back-btn { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-7px); }
+  .topbar { align-items: flex-start; margin: 0 0 15px; padding-top: 5px; }
+  .topbar h1 { font-size: 21px; }
+  .topbar-actions { flex-direction: row; align-items: flex-start; }
+  .topbar .install-app-btn-top { display: none !important; }
+  .top-date { max-width: 118px; }
+  .calculator-intro { margin-top: 5px; }
+  .calculator-intro h2 { margin: 5px 0; }
+  body.mobile-menu-open { overflow: hidden; }
+}

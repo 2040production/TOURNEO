@@ -1,17 +1,23 @@
-```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="./favicon.ico?v=1" sizes="any">
+  <link rel="apple-touch-icon" href="./assets/images/app-icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TOURNEO">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>TOURNEO – Gestion de tournée</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/calculator-modal.css">
-  <script src="js/auth.js" defer></script>
-  <script src="js/parser.js" defer></script>
-  <script src="js/app.js" defer></script>
-  <script src="js/calculator.js?v=20261207" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=20261207-mobile">
+  <link rel="stylesheet" href="css/calculator-modal.css?v=20261207-mobile">
+  <script src="js/pwa.js?v=3" defer></script>
+  <script src="js/auth.js?v=20261207-mobile" defer></script>
+  <script src="js/parser.js?v=20261207-mobile" defer></script>
+  <script src="js/app.js?v=20261207-mobile" defer></script>
+  <script src="js/calculator.js?v=20261207-mobile" defer></script>
 </head>
 <body>
 <section class="login-screen" id="loginScreen">
@@ -54,12 +60,55 @@
   </aside>
 
   <main class="main">
+    <header class="mobile-header" id="mobileHeader">
+      <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobileDrawerBackdrop">
+        <span></span><span></span><span></span>
+      </button>
+      <a class="mobile-brand" href="#" id="mobileHomeLink" aria-label="TOURNEO, revenir à l’accueil">
+        <span class="brand-icon">T</span>
+        <strong>TOURNEO</strong>
+      </a>
+      <button class="mobile-back-btn" id="mobileBackBtn" type="button" hidden>
+        <span aria-hidden="true">←</span> Retour
+      </button>
+    </header>
+
+    <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop" hidden>
+      <aside class="mobile-drawer" role="dialog" aria-modal="true" aria-label="Menu TOURNEO">
+        <div class="mobile-drawer-head">
+          <div class="brand">
+            <div class="brand-icon">T</div>
+            <div><strong>TOURNEO</strong><small>Navigation</small></div>
+          </div>
+          <button class="mobile-drawer-close" id="mobileDrawerClose" type="button" aria-label="Fermer le menu">×</button>
+        </div>
+        <nav class="mobile-drawer-nav" aria-label="Navigation principale">
+          <button class="nav-link active" data-page="dashboard"><span>▦</span> Tournée en cours</button>
+          <button class="nav-link" data-page="history"><span>◷</span> Historique</button>
+          <button class="nav-link" data-page="calculator"><span>▤</span> Stock & trésorerie</button>
+        </nav>
+        <div class="mobile-drawer-bottom">
+          <button class="install-app-btn" id="installAppBtnMobile" type="button">
+            <span class="install-app-icon" aria-hidden="true">↓</span>
+            Installer l’application
+          </button>
+          <button class="logout-btn" id="mobileLogoutBtn" type="button">Se déconnecter ↗</button>
+        </div>
+      </aside>
+    </div>
+
     <header class="topbar">
       <div>
         <div class="eyebrow">ESPACE DE GESTION</div>
         <h1 id="pageTitle">Tournée en cours</h1>
       </div>
-      <div class="top-date" id="currentDate"></div>
+      <div class="topbar-actions">
+        <button class="install-app-btn install-app-btn-top" id="installAppBtnTop" type="button">
+          <span class="install-app-icon" aria-hidden="true">↓</span>
+          Installer l’app
+        </button>
+        <div class="top-date" id="currentDate"></div>
+      </div>
     </header>
 
     <section class="page active" id="dashboard">
@@ -211,7 +260,9 @@ TOTAL : 40,00 €</pre>
     <section class="page" id="calculator">
       <div class="section-intro calculator-intro">
         <div>
-          <p>Enregistre le sac initial, déduis les tournées et ajoute les rechargements.</p>
+          <span class="eyebrow">GESTION GLOBALE</span>
+          <h2>Stock & trésorerie</h2>
+          <p>Enregistre le stock initial, déduis les tournées et ajoute les rechargements.</p>
         </div>
       </div>
 
@@ -386,6 +437,23 @@ Total : 80+30+40+70+40+70+190+40=560€"></textarea>
     </section>
   </div>
   </main>
+</div>
+
+<div class="install-help-backdrop" id="installHelpModal" hidden>
+  <section class="install-help-modal" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle">
+    <button class="install-help-close" id="closeInstallHelp" type="button" aria-label="Fermer">×</button>
+    <div class="install-help-icon" aria-hidden="true">↓</div>
+    <span class="eyebrow">APPLICATION TOURNEO</span>
+    <h2 id="installHelpTitle">Installer TOURNEO sur ton iPhone</h2>
+    <p class="install-help-intro">Sur iPhone, l’installation se fait directement depuis Safari. Aucun App Store n’est nécessaire.</p>
+    <ol class="install-steps">
+      <li><span>1</span><div><strong>Ouvre TOURNEO dans Safari</strong><small>Utilise Safari, pas un navigateur intégré à une autre application.</small></div></li>
+      <li><span>2</span><div><strong>Appuie sur le bouton Partager</strong><small>Le carré avec la flèche vers le haut, en bas de l’écran.</small></div></li>
+      <li><span>3</span><div><strong>Choisis « Sur l’écran d’accueil »</strong><small>Dans les options de partage, fais défiler si nécessaire.</small></div></li>
+      <li><span>4</span><div><strong>Appuie sur « Ajouter »</strong><small>L’icône TOURNEO apparaîtra sur ton écran d’accueil.</small></div></li>
+    </ol>
+    <button class="primary-btn install-help-done" id="installHelpDone" type="button">Compris</button>
+  </section>
 </div>
 </body>
 </html>

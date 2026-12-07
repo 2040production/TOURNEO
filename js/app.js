@@ -723,12 +723,35 @@ function exporterHistorique() {
   URL.revokeObjectURL(url);
 }
 
+let currentPage = 'dashboard';
+let previousPage = 'dashboard';
+
+function fermerMenuMobile() {
+  const backdrop = $('mobileDrawerBackdrop');
+  const menuButton = $('mobileMenuBtn');
+  if (backdrop) backdrop.hidden = true;
+  if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('mobile-menu-open');
+}
+
 function navigate(page) {
+  if (!['dashboard', 'history', 'calculator'].includes(page)) return;
+
+  if (page !== currentPage) {
+    previousPage = currentPage;
+    currentPage = page;
+  }
+
   document.querySelectorAll('.page').forEach(section => section.classList.toggle('active', section.id === page));
   document.querySelectorAll('.nav-link').forEach(button => button.classList.toggle('active', button.dataset.page === page));
   $('pageTitle').textContent = page === 'history'
     ? 'Historique des tournées'
     : page === 'calculator' ? 'Stock & trésorerie' : 'Tournée en cours';
+
+  const backButton = $('mobileBackBtn');
+  if (backButton) backButton.hidden = page === 'dashboard';
+
+  fermerMenuMobile();
   if (page === 'history') afficherHistorique();
   if (page === 'calculator' && typeof window.afficherCalculateur === 'function') window.afficherCalculateur();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -811,6 +834,43 @@ $('historyTable').addEventListener('click', event => {
 });
 $('copyActiveTourBtn').addEventListener('click', copierTourneeEnCours);
 document.querySelectorAll('[data-page]').forEach(button => button.addEventListener('click', () => navigate(button.dataset.page)));
+
+// Navigation mobile : menu latéral, logo d'accueil et bouton retour.
+$('mobileMenuBtn')?.addEventListener('click', () => {
+  const backdrop = $('mobileDrawerBackdrop');
+  if (!backdrop) return;
+  backdrop.hidden = false;
+  $('mobileMenuBtn').setAttribute('aria-expanded', 'true');
+  document.body.classList.add('mobile-menu-open');
+  $('mobileDrawerClose')?.focus();
+});
+$('mobileDrawerClose')?.addEventListener('click', fermerMenuMobile);
+$('mobileDrawerBackdrop')?.addEventListener('click', event => {
+  if (event.target === $('mobileDrawerBackdrop')) fermerMenuMobile();
+});
+$('mobileHomeLink')?.addEventListener('click', event => {
+  event.preventDefault();
+  navigate('dashboard');
+});
+$('mobileBackBtn')?.addEventListener('click', () => {
+  navigate(previousPage !== currentPage ? previousPage : 'dashboard');
+});
+$('mobileLogoutBtn')?.addEventListener('click', () => {
+  fermerMenuMobile();
+  $('logoutBtn')?.click();
+});
+
+// Le bouton Retour se masque dès que l'utilisateur commence à défiler.
+let mobileScrollTicking = false;
+window.addEventListener('scroll', () => {
+  if (mobileScrollTicking) return;
+  mobileScrollTicking = true;
+  window.requestAnimationFrame(() => {
+    const header = $('mobileHeader');
+    if (header) header.classList.toggle('is-scrolled', window.scrollY > 28);
+    mobileScrollTicking = false;
+  });
+}, { passive: true });
 
 $('currentDate').textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' }).format(new Date());
 afficherBilan();
