@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>StockFlow – Analyse de commandes</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/parser.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">S</div>
+      <div>
+        <strong>StockFlow</strong>
+        <small>Analyse commerciale</small>
+      </div>
+    </div>
+
+    <nav>
+      <button class="nav-link active" data-page="dashboard">
+        <span>▦</span> Analyse
+      </button>
+      <button class="nav-link" data-page="history">
+        <span>◷</span> Historique
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <small>STOCKFLOW V1.0</small>
+      <span>Analyse de commandes</span>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">ESPACE DE GESTION</div>
+        <h1 id="pageTitle">Analyse des commandes</h1>
+      </div>
+      <div class="top-date" id="currentDate"></div>
+    </header>
+
+    <!-- ANALYSE -->
+    <section class="page active" id="dashboard">
+
+      <div class="welcome">
+        <div>
+          <span class="welcome-label">IMPORT DE COMMANDES</span>
+          <h2>Analysez vos commandes</h2>
+          <p>Collez vos commandes les unes à la suite des autres pour obtenir un récapitulatif.</p>
+        </div>
+      </div>
+
+      <section class="panel import-panel">
+        <div class="panel-heading">
+          <div>
+            <h3>Contenu des commandes</h3>
+            <p>Collez ici le texte reçu.</p>
+          </div>
+          <span class="status" id="inputStatus">En attente</span>
+        </div>
+
+        <textarea
+          id="ordersInput"
+          placeholder="Collez ici vos commandes...
+
+Vous pouvez coller plusieurs commandes à la suite."
+          spellcheck="false"
+        ></textarea>
+
+        <div class="input-footer">
+          <span id="charCount">0 caractère</span>
+          <button class="text-btn" id="clearInput">Effacer le texte</button>
+        </div>
+
+        <button class="primary-btn analyze-btn" id="analyzeBtn">
+          Analyser les commandes
+          <span>→</span>
+        </button>
+
+        <div class="error-message" id="errorMessage" hidden></div>
+      </section>
+
+      <!-- RÉSULTATS -->
+      <section id="results" hidden>
+
+        <div class="result-header">
+          <div>
+            <span class="eyebrow">RÉSULTAT DE L'ANALYSE</span>
+            <h2>Récapitulatif</h2>
+          </div>
+          <button class="secondary-btn" id="saveAnalysis">
+            Enregistrer
+          </button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span class="stat-label">Commandes analysées</span>
+            <strong id="resultOrders">0</strong>
+            <small>Commandes reconnues</small>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Références</span>
+            <strong id="resultProducts">0</strong>
+            <small>Produits distincts</small>
+          </article>
+
+          <article class="stat-card highlight-card">
+            <span class="stat-label">Total encaissé</span>
+            <strong id="resultRevenue">0 €</strong>
+            <small>Somme des totaux de commandes</small>
+          </article>
+        </div>
+
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Récapitulatif des produits</h3>
+              <p>Regroupement automatique des références identiques.</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produit</th>
+                  <th>Quantité totale</th>
+                  <th>Commandes</th>
+                  <th>Montant des lignes</th>
+                </tr>
+              </thead>
+              <tbody id="resultTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Détail des commandes</h3>
+              <p>Montant total de chaque commande reconnue.</p>
+            </div>
+          </div>
+          <div id="orderDetails"></div>
+        </section>
+
+        <div class="warning-message" id="warningMessage" hidden></div>
+
+      </section>
+
+    </section>
+
+    <!-- HISTORIQUE -->
+    <section class="page" id="history">
+
+      <div class="section-intro">
+        <div>
+          <h2>Historique des analyses</h2>
+          <p>Retrouvez les bilans enregistrés.</p>
+        </div>
+        <button class="secondary-btn" id="exportHistory">
+          Exporter CSV ↓
+        </button>
+      </div>
+
+      <section class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Commandes</th>
+                <th>Références</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </section>
+
+    <footer>
+      StockFlow <span>•</span> Analyse de commandes
+    </footer>
+
+  </main>
+
+</div>
+
+</body>
+</html>
