@@ -18,6 +18,7 @@ function chargerEtat() {
 }
 
 let state = chargerEtat();
+let commandeEnAttente = null;
 
 function sauvegarder() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -120,17 +121,60 @@ function afficherSucces(message) {
   $('errorMessage').hidden = true;
 }
 
+function masquerPrevisualisation() {
+  const preview = $('analysisPreview');
+  if (preview) preview.hidden = true;
+  commandeEnAttente = null;
+}
+
 function viderSaisie() {
   $('ordersInput').value = '';
   $('charCount').textContent = '0 caractère';
   $('inputStatus').textContent = 'En attente';
   $('inputStatus').classList.remove('ready');
+  masquerPrevisualisation();
+}
+
+function afficherPrevisualisation(resultat) {
+  commandeEnAttente = resultat.commandes[0];
+  const commande = commandeEnAttente;
+  const preview = $('analysisPreview');
+  const warnings = resultat.avertissements || [];
+
+  $('previewState').textContent = warnings.length || !resultat.coherence ? 'À vérifier' : 'Reconnu';
+  $('previewState').classList.toggle('is-warning', warnings.length > 0 || !resultat.coherence);
+
+  $('previewContent').innerHTML = `
+    <div class="preview-row preview-row-head"><span>Produit</span><span>Quantité</span><span>Montant</span></div>
+    ${commande.produits.map(produit => `
+      <div class="preview-row">
+        <strong>${escapeHTML(produit.nom)}</strong>
+        <span>${number(produit.quantite)} ${escapeHTML(produit.unite)}${produit.nombre > 1 ? ` (${produit.nombre} unités)` : ''}</span>
+        <strong>${money(produit.montant)}</strong>
+      </div>
+    `).join('')}
+    ${commande.adresse ? `<div class="preview-meta"><span>Adresse détectée</span><strong>${escapeHTML(commande.adresse)}</strong></div>` : ''}
+    ${commande.reduction ? `<div class="preview-meta"><span>Réduction</span><strong>-${money(commande.reduction)}</strong></div>` : ''}
+    ${commande.livraison ? `<div class="preview-meta"><span>Livraison</span><strong>${money(commande.livraison)}</strong></div>` : ''}
+    <div class="preview-total"><span>Total retenu</span><strong>${money(commande.total)}</strong></div>
+  `;
+
+  $('previewWarnings').innerHTML = warnings.length
+    ? `<strong>Points à vérifier</strong><ul>${warnings.map(warning => `<li>${escapeHTML(warning)}</li>`).join('')}</ul>`
+    : '<span>Aucune anomalie détectée dans les informations reconnues.</span>';
+  $('previewWarnings').hidden = false;
+  $('confirmAddBtn').textContent = warnings.length || !resultat.coherence
+    ? 'Confirmer malgré les avertissements'
+    : 'Confirmer et ajouter';
+  preview.hidden = false;
+  preview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function ajouterCommande() {
   const texte = $('ordersInput').value.trim();
   $('errorMessage').hidden = true;
   $('successMessage').hidden = true;
+  masquerPrevisualisation();
 
   if (!texte) {
     afficherErreur('Colle une commande avant de l’ajouter.');
@@ -153,12 +197,19 @@ function ajouterCommande() {
     return;
   }
 
-  const commande = resultat.commandes[0];
+  afficherPrevisualisation(resultat);
+}
+
+function confirmerAjoutCommande() {
+  if (!commandeEnAttente) return;
+
+  const commande = commandeEnAttente;
   commande.numero = state.commandes.length + 1;
   state.commandes.push(commande);
   sauvegarder();
   afficherBilan();
   viderSaisie();
+
   afficherSucces(`Commande ajoutée. ${state.commandes.length} commande${state.commandes.length > 1 ? 's' : ''} dans la tournée.`);
 }
 
@@ -281,7 +332,6 @@ function afficherBilan() {
   $('resultProducts').textContent = bilan.nombreProduits;
   $('resultRevenue').textContent = money(bilan.chiffreAffaires);
   $('resultDiscounts').textContent = money(bilan.reductions);
-  $('orderCountLabel').textContent = `${bilan.nombreCommandes} commande${bilan.nombreCommandes > 1 ? 's' : ''}`;
 
   $('resultTable').innerHTML = bilan.produits.length
     ? bilan.produits.map(produit => `
@@ -295,33 +345,188 @@ function afficherBilan() {
     : '<tr><td colspan="4">Aucune commande ajoutée pour le moment.</td></tr>';
 
   afficherGraphiqueRevenus(bilan);
-
-  $('orderDetails').innerHTML = state.commandes.length
-    ? state.commandes.map(commande => {
-      const resume = commande.produits.map(p => `${escapeHTML(p.nom)} : ${number(p.quantite)} ${escapeHTML(p.unite)}`).join(' · ');
-      return `
-        <article class="order-detail order-card">
-          <div class="order-main">
-            <strong>Commande ${commande.numero}</strong>
-            <small>${resume}</small>
-            <small>Ajoutée à ${new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date(commande.ajouteeLe))}</small>
-          </div>
-          <div class="order-actions">
-            <strong>${money(commande.total)}</strong>
-            <button class="remove-order-btn" type="button" data-remove-order="${escapeHTML(commande.id)}" aria-label="Supprimer la commande ${commande.numero}">Supprimer</button>
-          </div>
-        </article>
-      `;
-    }).join('')
-    : '<div class="empty-state">Aucune commande dans cette tournée. Colle ta première commande ci-dessus.</div>';
 }
 
-function terminerTournee() {
+let commandeEnEditionId = null;
+
+function afficherRecapitulatif() {
+  const contenu = $('recapContent');
+  const bilan = calculerBilan();
+  $('recapSubtitle').textContent =
+    `${bilan.nombreCommandes} commande${bilan.nombreCommandes > 1 ? 's' : ''} · ${money(bilan.chiffreAffaires)} encaissés`;
+
+  if (!state.commandes.length) {
+    contenu.innerHTML = '<div class="recap-empty">Aucune commande dans la tournée en cours.</div>';
+    return;
+  }
+
+  contenu.innerHTML = `
+    <div class="recap-list">
+      ${state.commandes.map(commande => `
+        <article class="managed-order">
+          <div class="managed-order-main">
+            <div class="managed-order-title">
+              <strong>Commande ${commande.numero}</strong>
+              <strong class="managed-order-total">${money(commande.total)}</strong>
+            </div>
+            <p>${commande.produits.map(produit =>
+              `${escapeHTML(produit.nom)} · ${number(produit.quantite)} ${escapeHTML(produit.unite)}`
+            ).join('<br>')}</p>
+            ${commande.adresse ? `<small class="managed-order-address">${escapeHTML(commande.adresse)}</small>` : ''}
+            <small class="managed-order-time">${commande.ajouteeLe ? `Ajoutée à ${new Intl.DateTimeFormat('fr-FR', {hour:'2-digit', minute:'2-digit'}).format(new Date(commande.ajouteeLe))}` : ''}</small>
+          </div>
+          <div class="managed-order-actions">
+            <button type="button" class="secondary-btn edit-order-btn" data-edit-order="${escapeHTML(commande.id)}">Modifier</button>
+            <button type="button" class="remove-order-btn" data-delete-order="${escapeHTML(commande.id)}">Supprimer</button>
+          </div>
+        </article>
+      `).join('')}
+    </div>
+    <div id="editOrderPanel" class="edit-order-panel" hidden></div>
+  `;
+}
+
+function ouvrirRecapitulatif() {
+  commandeEnEditionId = null;
+  afficherRecapitulatif();
+  $('recapModal').hidden = false;
+  document.body.classList.add('modal-open');
+  $('closeRecapBtn').focus();
+}
+
+function fermerRecapitulatif() {
+  $('recapModal').hidden = true;
+  document.body.classList.remove('modal-open');
+  commandeEnEditionId = null;
+  $('ordersStatCard').focus();
+}
+
+function afficherFormulaireModification(id) {
+  const commande = state.commandes.find(item => item.id === id);
+  if (!commande) return;
+  commandeEnEditionId = id;
+  const panel = $('editOrderPanel');
+  panel.hidden = false;
+  panel.innerHTML = `
+    <div class="edit-panel-heading">
+      <div><span class="eyebrow">MODIFICATION</span><h3>Commande ${commande.numero}</h3></div>
+      <button type="button" class="modal-close-btn edit-cancel-icon" aria-label="Annuler la modification">×</button>
+    </div>
+    <div class="edit-product-list">
+      ${commande.produits.map((produit, index) => `
+        <div class="edit-product-row" data-edit-product="${index}">
+          <label>Produit<input type="text" data-field="nom" value="${escapeHTML(produit.nom)}" required></label>
+          <label>Quantité<input type="number" data-field="quantite" min="0.001" step="any" value="${Number(produit.quantite)}" required></label>
+          <label>Unité<input type="text" data-field="unite" value="${escapeHTML(produit.unite)}" required></label>
+          <label>Montant (€)<input type="number" data-field="montant" min="0" step="0.01" value="${Number(produit.montant)}" required></label>
+          <button type="button" class="remove-edit-product" data-remove-edit-product="${index}" aria-label="Retirer ce produit">×</button>
+        </div>
+      `).join('')}
+    </div>
+    <div class="edit-order-fields">
+      <label>Adresse<input type="text" id="editOrderAddress" value="${escapeHTML(commande.adresse || '')}"></label>
+      <label>Réduction (€)<input type="number" id="editOrderDiscount" min="0" step="0.01" value="${Number(commande.reduction || 0)}"></label>
+      <label>Livraison (€)<input type="number" id="editOrderDelivery" min="0" step="0.01" value="${Number(commande.livraison || 0)}"></label>
+      <label>Total encaissé (€)<input type="number" id="editOrderTotal" min="0" step="0.01" value="${Number(commande.total)}" required></label>
+    </div>
+    <div class="edit-order-footer">
+      <button type="button" class="secondary-btn edit-cancel-btn">Annuler</button>
+      <button type="button" class="primary-btn" id="saveEditedOrderBtn">Enregistrer les modifications</button>
+    </div>
+    <p class="edit-order-hint">Les quantités et montants saisis remplacent les valeurs de cette commande. Le total encaissé reste modifiable séparément.</p>
+  `;
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function enregistrerModificationCommande() {
+  if (!commandeEnEditionId) return;
+  const commande = state.commandes.find(item => item.id === commandeEnEditionId);
+  const panel = $('editOrderPanel');
+  if (!commande || !panel) return;
+
+  const produits = [...panel.querySelectorAll('.edit-product-row')].map(row => {
+    const lire = field => row.querySelector(`[data-field="${field}"]`).value.trim();
+    return {
+      nom: lire('nom'),
+      quantite: Number(lire('quantite')),
+      unite: lire('unite'),
+      nombre: 1,
+      quantiteUnitaire: Number(lire('quantite')),
+      montant: Number(lire('montant')),
+      prixAvecSymbole: true
+    };
+  });
+
+  if (!produits.length || produits.some(p =>
+    !p.nom || !p.unite || !Number.isFinite(p.quantite) || p.quantite <= 0 ||
+    !Number.isFinite(p.montant) || p.montant < 0
+  )) {
+    alert('Vérifie les produits : nom, quantité, unité et montant doivent être valides.');
+    return;
+  }
+
+  const reduction = Number($('editOrderDiscount').value);
+  const livraison = Number($('editOrderDelivery').value);
+  const total = Number($('editOrderTotal').value);
+  if (![reduction, livraison, total].every(Number.isFinite) || reduction < 0 || livraison < 0 || total < 0) {
+    alert('Vérifie la réduction, la livraison et le total encaissé.');
+    return;
+  }
+
+  commande.produits = produits;
+  commande.adresse = $('editOrderAddress').value.trim();
+  commande.reduction = reduction;
+  commande.livraison = livraison;
+  commande.total = total;
+  commande.sousTotalProduits = produits.reduce((sum, p) => sum + p.montant, 0);
+  commande.totalCalcule = commande.sousTotalProduits - reduction + livraison;
+  commande.totalAuto = false;
+  commande.coherence = Math.abs(commande.total - commande.totalCalcule) <= 0.01;
+
+  sauvegarder();
+  afficherBilan();
+  afficherRecapitulatif();
+  afficherFormulaireModification(commande.id);
+  $('recapSubtitle').textContent = `${state.commandes.length} commande${state.commandes.length > 1 ? 's' : ''} · ${money(calculerBilan().chiffreAffaires)} encaissés`;
+  afficherSucces('Commande modifiée et sauvegardée.');
+}
+
+function supprimerCommandeDepuisPopup(id) {
+  const commande = state.commandes.find(item => item.id === id);
+  if (!commande || !confirm(`Supprimer définitivement la commande ${commande.numero} ?`)) return;
+  supprimerCommande(id);
+  commandeEnEditionId = null;
+  afficherRecapitulatif();
+}
+
+function ouvrirConfirmationCloture() {
   if (!state.commandes.length) {
     afficherErreur('La tournée est vide : ajoute au moins une commande avant de la terminer.');
     return;
   }
-  if (!confirm('Terminer cette tournée et l’archiver ? Les commandes seront conservées dans l’historique.')) return;
+  const bilan = calculerBilan();
+  $('closeTourSummary').innerHTML = `
+    <div><span>Commandes</span><strong>${bilan.nombreCommandes}</strong></div>
+    <div><span>Produits</span><strong>${bilan.nombreProduits}</strong></div>
+    <div><span>Total encaissé</span><strong>${money(bilan.chiffreAffaires)}</strong></div>
+  `;
+  $('closeTourModal').hidden = false;
+  document.body.classList.add('modal-open');
+  $('cancelCloseTourBtn').focus();
+}
+
+function fermerConfirmationCloture() {
+  $('closeTourModal').hidden = true;
+  document.body.classList.remove('modal-open');
+  $('finishTourBtn').focus();
+}
+
+function terminerTournee() {
+  if (!state.commandes.length) {
+    fermerConfirmationCloture();
+    afficherErreur('La tournée est vide : ajoute au moins une commande avant de la terminer.');
+    return;
+  }
 
   const bilan = calculerBilan();
   state.historique.unshift({
@@ -332,6 +537,7 @@ function terminerTournee() {
   });
   state.commandes = [];
   sauvegarder();
+  fermerConfirmationCloture();
   afficherBilan();
   afficherHistorique();
   afficherSucces('Tournée archivée. Tu peux commencer une nouvelle tournée.');
@@ -395,6 +601,7 @@ $('ordersInput').addEventListener('input', () => {
   $('inputStatus').classList.toggle('ready', length > 0);
   $('errorMessage').hidden = true;
   $('successMessage').hidden = true;
+  masquerPrevisualisation();
 });
 $('clearInput').addEventListener('click', () => {
   viderSaisie();
@@ -402,15 +609,49 @@ $('clearInput').addEventListener('click', () => {
   $('successMessage').hidden = true;
 });
 $('addOrderBtn').addEventListener('click', ajouterCommande);
-$('finishTourBtn').addEventListener('click', terminerTournee);
+$('confirmAddBtn').addEventListener('click', confirmerAjoutCommande);
+$('cancelPreviewBtn').addEventListener('click', () => masquerPrevisualisation());
+$('ordersStatCard').addEventListener('click', ouvrirRecapitulatif);
+$('ordersStatCard').addEventListener('keydown', event => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    ouvrirRecapitulatif();
+  }
+});
+$('closeRecapBtn').addEventListener('click', fermerRecapitulatif);
+$('recapDoneBtn').addEventListener('click', fermerRecapitulatif);
+$('recapModal').addEventListener('click', event => {
+  if (event.target === $('recapModal')) fermerRecapitulatif();
+});
+$('recapContent').addEventListener('click', event => {
+  const edit = event.target.closest('[data-edit-order]');
+  const remove = event.target.closest('[data-delete-order]');
+  const removeProduct = event.target.closest('[data-remove-edit-product]');
+  if (edit) afficherFormulaireModification(edit.dataset.editOrder);
+  if (remove) supprimerCommandeDepuisPopup(remove.dataset.deleteOrder);
+  if (removeProduct) {
+    const row = removeProduct.closest('.edit-product-row');
+    if (row) row.remove();
+  }
+  if (event.target.closest('.edit-cancel-btn, .edit-cancel-icon')) {
+    commandeEnEditionId = null;
+    $('editOrderPanel').hidden = true;
+  }
+  if (event.target.closest('#saveEditedOrderBtn')) enregistrerModificationCommande();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('recapModal').hidden) fermerRecapitulatif();
+  if (event.key === 'Escape' && !$('closeTourModal').hidden) fermerConfirmationCloture();
+});
+$('finishTourBtn').addEventListener('click', ouvrirConfirmationCloture);
+$('cancelCloseTourBtn').addEventListener('click', fermerConfirmationCloture);
+$('cancelCloseTourIcon').addEventListener('click', fermerConfirmationCloture);
+$('confirmCloseTourBtn').addEventListener('click', terminerTournee);
+$('closeTourModal').addEventListener('click', event => {
+  if (event.target === $('closeTourModal')) fermerConfirmationCloture();
+});
 $('exportHistory').addEventListener('click', exporterHistorique);
 document.querySelectorAll('[data-page]').forEach(button => button.addEventListener('click', () => navigate(button.dataset.page)));
-$('orderDetails').addEventListener('click', event => {
-  const button = event.target.closest('[data-remove-order]');
-  if (!button) return;
-  const id = button.dataset.removeOrder;
-  if (confirm('Supprimer cette commande de la tournée ?')) supprimerCommande(id);
-});
 
 $('currentDate').textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' }).format(new Date());
 afficherBilan();

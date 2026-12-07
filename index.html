@@ -6,11 +6,30 @@
   <meta name="theme-color" content="#0b1020">
   <title>TOURNEO – Gestion de tournée</title>
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/auth.js" defer></script>
   <script src="js/parser.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
-<div class="app">
+<section class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-icon">T</div>
+      <div><strong>TOURNEO</strong><small>Gestion de tournée</small></div>
+    </div>
+    <span class="eyebrow">ESPACE SÉCURISÉ</span>
+    <h1>Connexion</h1>
+    <p class="login-description">Connecte-toi pour accéder à ton espace de gestion.</p>
+    <form id="loginForm">
+      <label for="loginPassword">Mot de passe</label>
+      <input id="loginPassword" type="password" placeholder="Saisir le mot de passe" autocomplete="current-password" required>
+      <p class="login-error" id="loginError" role="alert" hidden>Mot de passe incorrect. Réessaie.</p>
+      <button class="primary-btn login-submit" type="submit">Accéder à TOURNEO <span>→</span></button>
+    </form>
+    <div class="login-footer"><span class="login-status-dot"></span> Accès privé · TOURNEO V2</div>
+  </div>
+</section>
+<div class="app" id="tourneoApp" hidden>
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-icon">T</div>
@@ -26,6 +45,7 @@
     <div class="sidebar-bottom">
       <small>TOURNEO V2</small>
       <span>Suivi des commandes</span>
+      <button class="logout-btn" id="logoutBtn" type="button">Se déconnecter ↗</button>
     </div>
   </aside>
 
@@ -55,7 +75,7 @@
           </div>
           <span class="status" id="inputStatus">En attente</span>
         </div>
-        <textarea id="ordersInput" placeholder="MA COMMANDE&#10;&#10;• farine — 1 g × 1 : 50,00 €&#10;&#10;TOTAL : 40,00 €" spellcheck="false"></textarea>
+        <textarea id="ordersInput" placeholder="4 g de farine 5 rue de Joffre 40€&#10;&#10;ou&#10;&#10;MA COMMANDE&#10;• farine — 1 g × 1 : 50,00 €&#10;TOTAL : 50,00 €" spellcheck="false"></textarea>
         <div class="input-footer">
           <span id="charCount">0 caractère</span>
           <button class="text-btn" id="clearInput" type="button">Effacer le texte</button>
@@ -63,6 +83,36 @@
         <button class="primary-btn analyze-btn" id="addOrderBtn" type="button">Ajouter à la tournée <span>＋</span></button>
         <div class="error-message" id="errorMessage" hidden></div>
         <div class="success-message" id="successMessage" hidden></div>
+        <section class="analysis-preview" id="analysisPreview" hidden aria-live="polite">
+          <div class="preview-heading">
+            <div>
+              <span class="eyebrow">CONTRÔLE AVANT AJOUT</span>
+              <h3>Vérifie la commande détectée</h3>
+            </div>
+            <span class="preview-state" id="previewState">À vérifier</span>
+          </div>
+          <div id="previewContent" class="preview-content"></div>
+          <div id="previewWarnings" class="preview-warnings" hidden></div>
+          <div class="preview-actions">
+            <button class="secondary-btn" id="cancelPreviewBtn" type="button">Corriger le texte</button>
+            <button class="primary-btn" id="confirmAddBtn" type="button">Confirmer et ajouter</button>
+          </div>
+          <p class="preview-note">Une commande avec un écart de calcul peut être ajoutée uniquement après vérification explicite.</p>
+        </section>
+        <details class="format-help">
+          <summary>Quel format coller ?</summary>
+          <p>Écris la commande comme tu veux : TOURNEO cherche le nom du produit, la quantité, le nombre d’unités et le prix, même si leur ordre change. Il accepte les abréviations et les variantes courantes.</p>
+          <pre>4g farine 40€
+Farine 4 grammes à 40 euros
+4 g de farine x2 80€
+Farine : 4g, 2 unités, 80€
+
+MA COMMANDE
+• Farine - 1 g x 1 : 50,00 €
+Réduction : 10 €
+TOTAL : 40,00 €</pre>
+          <p>La prévisualisation te montre ce que TOURNEO a compris. Vérifie les informations avant de confirmer. Si une ligne est ambiguë ou si le total ne correspond pas, un avertissement apparaît.</p>
+        </details>
       </section>
 
       <section id="tourResults">
@@ -71,11 +121,15 @@
             <span class="eyebrow">BILAN ACTUALISÉ AUTOMATIQUEMENT</span>
             <h2>Ma tournée</h2>
           </div>
-          <button class="secondary-btn danger-btn" id="finishTourBtn" type="button">Terminer la tournée</button>
+          <div class="result-header-actions">
+            <button class="secondary-btn danger-btn" id="finishTourBtn" type="button">Terminer la tournée</button>
+          </div>
         </div>
 
         <div class="stats-grid">
-          <article class="stat-card"><span class="stat-label">Commandes ajoutées</span><strong id="resultOrders">0</strong><small>Commandes de la tournée</small></article>
+          <article class="stat-card stat-card-clickable" id="ordersStatCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="recapModal" aria-label="Afficher les commandes de la tournée">
+            <span class="stat-label">Commandes ajoutées</span><strong id="resultOrders">0</strong><small>Cliquer pour consulter et gérer les commandes ↗</small>
+          </article>
           <article class="stat-card"><span class="stat-label">Références produits</span><strong id="resultProducts">0</strong><small>Produits distincts</small></article>
           <article class="stat-card highlight-card"><span class="stat-label">Total encaissé</span><strong id="resultRevenue">0 €</strong><small>Somme des totaux de commandes</small></article>
           <article class="stat-card"><span class="stat-label">Réductions</span><strong id="resultDiscounts">0 €</strong><small>Réductions détectées</small></article>
@@ -131,10 +185,6 @@
           </section>
         </div>
 
-        <section class="panel">
-          <div class="panel-heading"><div><h3>Commandes de la tournée</h3><p>Tu peux retirer une commande en cas d'erreur.</p></div><span class="status" id="orderCountLabel">0 commande</span></div>
-          <div id="orderDetails" class="order-list"></div>
-        </section>
       </section>
     </section>
 
@@ -154,6 +204,41 @@
     </section>
 
     <footer>TOURNEO <span>•</span> Gestion de tournée</footer>
+
+  <div class="modal-backdrop" id="recapModal" hidden>
+    <section class="recap-modal" role="dialog" aria-modal="true" aria-labelledby="recapTitle">
+      <div class="recap-modal-header">
+        <div>
+          <span class="eyebrow">GESTION DE LA TOURNÉE</span>
+          <h2 id="recapTitle">Commandes enregistrées</h2>
+          <p id="recapSubtitle">Consulte, modifie ou supprime une commande</p>
+        </div>
+        <button class="modal-close-btn" id="closeRecapBtn" type="button" aria-label="Fermer">×</button>
+      </div>
+      <div id="recapContent" class="recap-content"></div>
+      <div class="recap-modal-footer">
+        <span>Les modifications sont enregistrées automatiquement sur cet appareil.</span>
+        <button class="primary-btn" id="recapDoneBtn" type="button">Fermer</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="closeTourModal" hidden>
+    <section class="close-tour-modal" role="dialog" aria-modal="true" aria-labelledby="closeTourTitle">
+      <div class="close-tour-modal-header">
+        <span class="close-tour-icon">✓</span>
+        <button class="modal-close-btn" id="cancelCloseTourIcon" type="button" aria-label="Fermer">×</button>
+      </div>
+      <span class="eyebrow">FIN DE TOURNÉE</span>
+      <h2 id="closeTourTitle">Clôturer cette tournée ?</h2>
+      <p class="close-tour-description">La tournée sera enregistrée dans ton historique. Tu pourras ensuite commencer une nouvelle tournée.</p>
+      <div class="close-tour-summary" id="closeTourSummary"></div>
+      <div class="close-tour-actions">
+        <button class="secondary-btn" id="cancelCloseTourBtn" type="button">Continuer la tournée</button>
+        <button class="primary-btn" id="confirmCloseTourBtn" type="button">Clôturer la tournée</button>
+      </div>
+    </section>
+  </div>
   </main>
 </div>
 </body>
