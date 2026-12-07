@@ -1204,3 +1204,14 @@ body.login-active { overflow: hidden; }
   #history .table-wrap table { min-width: 650px; }
   .compact-btn { white-space: normal; }
 }
+
+.calc-generated-stock {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(140, 145, 170, .2);
+}
+.calc-generated-stock .calculator-textarea {
+  min-height: 230px;
+  margin-bottom: 10px;
+  background: rgba(5, 8, 20, .32);
+}

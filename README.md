@@ -18,38 +18,58 @@ Mot de passe temporaire : `nemesis777`, défini dans `js/auth.js`.
 Cette vérification est côté navigateur et ne constitue pas une authentification sécurisée.
 
 ## Calculateur global
-Ouvrir **Stock & trésorerie** dans le menu.
+Ouvrir **Stock & trésorerie** dans le menu et coller le relevé reçu. Le calculateur comprend les blocs `STOCK`, `RECHARGE` / `RECHARGEMENT` et `TOURNEE`.
 
-### 1. Enregistrer le sac initial
+### Format reconnu
 ```text
-STOCK
-Ice Cream Cake 100g
-Diamond OG 50g
-ARGENT 500€
+STOCK - 05/12/26
+
+Argent
+
+Reste : 1380€
+Argent tournée : 520€
+Argent donné par le livreur : 1160€
+-240€ (paie livreur)
+
+Produits
+
+2x5g de RMF
+4x5g de Ice cream
+0,5 de Surriname
+10x10g de mousse
+
+RECHARGE 06/12/26
+
+1x10g de 180u
+1x5g de 180u
+5x10g de ice cream
+10x5g de ice cream
+3x1g de Surriname
+6x0,5 de Surriname
+
+Adresse : 3 rue Gounod, Brest
+
+TOURNEE
+
+20g de Ice Cream 73u
+1,5g de Surriname
+10g de Salade
+100g de mousse
+
+Total : 80+30+40+70+40+70+190+40=560€
 ```
 
-### 2. Importer une tournée
-Dans l'historique, cliquer sur **Copier pour le calculateur**, puis coller le texte dans le calculateur. Le bloc contient un identifiant unique, les quantités vendues agrégées par produit et le total encaissé.
-Il est également possible de copier la tournée en cours depuis son tableau de bord.
+### Règles de calcul
+- `STOCK` initialise les quantités et la trésorerie. La ligne `TOTAL` peut contenir une opération complète, par exemple `1380+520-1160-240=500€` ; le résultat après `=` est le solde de départ.
+- `RECHARGE` / `RECHARGEMENT` ajoute uniquement les quantités de produits. Cela ne modifie jamais la trésorerie.
+- `TOURNEE` retire les quantités vendues et ajoute le total encaissé à la trésorerie.
+- Les références finales de type `73u` sont ignorées pour rapprocher `Ice Cream 73u` de `Ice cream`, sans supprimer un nom de produit autonome comme `180u`.
+- `0,5 de Surriname` est interprété comme `0,5 g`.
+- Le stock généré est daté au lendemain de la date du bloc `STOCK`.
+- Le même relevé `STOCK` daté ne peut pas être importé deux fois.
+- Les stocks négatifs sont autorisés et affichés comme tels : ils signalent une quantité vendue ou sortie qui n'était pas présente dans le stock déclaré. Les quantités négatives sont conservées si le stock J+1 est réimporté.
 
-### 3. Ajouter un rechargement
-```text
-RECHARGEMENT
-Ice Cream Cake 50g
-Purple Majesty 20g
-ARGENT 200€
-```
+Après **Analyser**, vérifier les mouvements et le stock J+1 proposé. Cliquer sur **Valider les mouvements**, puis sur **Copier le stock J+1** pour récupérer le prochain relevé.
 
-Cliquer sur **Analyser**, vérifier le récapitulatif, puis **Valider les mouvements**.
-
-## Règles
-- Le bloc `STOCK` initialise le sac une seule fois.
-- `TOURNEE` déduit les quantités vendues et ajoute le montant encaissé.
-- `RECHARGEMENT` ajoute les quantités et l'argent saisis.
-- Une tournée copiée avec son identifiant ne peut pas être importée deux fois.
-- Une tournée ne peut pas faire passer un produit en stock négatif.
-- Les mouvements sont stockés dans le `localStorage` de ce navigateur. Ils ne sont pas synchronisés entre appareils.
-- Une remise à zéro du stockage du navigateur peut supprimer les données.
-
-## Format de saisie
-Les unités doivent être explicites : `g`, `grammes`, `kg`, `ml`, `cl`, `l`, `unités`. Le parseur ignore volontairement le `u` isolé pour ne pas confondre les références produit comme `73-160u` avec une unité.
+## Stockage
+Les données sont stockées dans le `localStorage` de ce navigateur. Elles ne sont pas synchronisées entre appareils. Une remise à zéro du stockage du navigateur peut supprimer les données.
