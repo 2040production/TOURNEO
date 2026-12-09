@@ -13,7 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261210-driver-create" defer></script>
+  <script src="js/admin.js?v=20261210-driver-management" defer></script>
   <script src="js/admin-tabs.js?v=20261210-v18-repaired" defer></script>
 </head>
 <body class="admin-body">
@@ -147,6 +147,14 @@
             <p class="admin-note">Le pseudo doit être unique. Communique le mot de passe au livreur par un canal privé.</p>
           </form>
           <ul class="admin-driver-list" id="driversList"><li>Chargement…</li></ul>
+          <section class="driver-detail" id="driverDetail" hidden aria-live="polite">
+            <div class="driver-detail-heading"><div><h3 id="driverDetailName">Fiche livreur</h3><p id="driverDetailUsername"></p></div><button type="button" class="secondary-btn" id="closeDriverDetail">Fermer</button></div>
+            <div class="driver-detail-actions"><button type="button" class="secondary-btn" id="editDriverName">Modifier le nom</button><button type="button" class="secondary-btn" id="resetDriverPassword">Réinitialiser le mot de passe</button><button type="button" class="secondary-btn admin-cancel" id="toggleDriverActive">Désactiver le compte</button></div>
+            <div class="driver-detail-stats"><article><small>Solde théorique de caisse</small><strong id="driverCashTotal">—</strong></article><article><small>Commandes livrées</small><strong id="driverDeliveredCount">—</strong></article><article><small>Clôtures en attente</small><strong id="driverPendingClosures">—</strong></article></div>
+            <h4>Stock actuel</h4><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produit</th><th>En main</th><th>Réservé</th><th>Disponible</th></tr></thead><tbody id="driverDetailStock"><tr><td colspan="4">Chargement…</td></tr></tbody></table></div>
+            <p class="admin-note">Solde calculé à partir des mouvements financiers enregistrés (encaissements, remises, dépenses et ajustements). Il ne remplace pas un comptage physique de la caisse.</p><h4>Derniers mouvements d’argent</h4><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Note</th></tr></thead><tbody id="driverDetailCash"><tr><td colspan="4">Chargement…</td></tr></tbody></table></div>
+            <h4>Dernières clôtures</h4><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Attendu</th><th>Déclaré</th><th>Écart</th><th>Statut</th></tr></thead><tbody id="driverDetailClosures"><tr><td colspan="5">Chargement…</td></tr></tbody></table></div>
+          </section>
       </section>
       <section class="panel admin-panel legacy-panel tab-panel" data-tab-panel="history"><div><h2>Calculateur historique</h2><p>Outil conservé. Ses données restent sur ce navigateur et ne se synchronisent pas avec Supabase.</p></div><a class="secondary-btn" href="index.html?outil=historique">Ouvrir le calculateur</a></section>
     </section>

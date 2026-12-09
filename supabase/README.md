@@ -80,3 +80,16 @@ Cette étape est indépendante des migrations métier précédentes et ne modifi
 Le pseudo est converti en identifiant technique `pseudo@drivers.tourneo.invalid` pour utiliser Supabase Auth. Cette adresse n'est jamais affichée ni demandée au livreur. La connexion accepte désormais un pseudo ou une adresse e-mail : les comptes administrateurs existants continuent donc à se connecter avec leur e-mail.
 
 La fonction vérifie le JWT de l'appelant puis son profil `admin` actif avant de créer l'utilisateur. La clé `service_role` reste exclusivement côté serveur. Si l'insertion du profil échoue, l'utilisateur Auth nouvellement créé est supprimé pour éviter un compte orphelin.
+
+
+## Gestion avancée des livreurs
+
+La fiche d'un livreur est accessible en cliquant sur **Ouvrir la fiche** dans l'onglet Livreurs. Elle affiche son stock, son solde théorique calculé à partir des écritures de caisse, ses commandes livrées et ses dernières clôtures. Le solde est fiable dans la mesure où tous les encaissements, remises, dépenses et ajustements sont saisis dans TOURNEO ; il ne constitue pas un comptage physique.
+
+Pour activer les commandes de gestion du compte (modifier le nom, réinitialiser le mot de passe, activer/désactiver), déployer aussi la fonction Edge `admin-manage-driver` :
+
+```powershell
+npx supabase functions deploy admin-manage-driver
+```
+
+La fonction contrôle le JWT et le rôle administrateur côté serveur. La désactivation passe par `profiles.active = false` : l'accès est refusé par les contrôles d'accès de l'application et les politiques SQL. La réactivation remet `active = true`.

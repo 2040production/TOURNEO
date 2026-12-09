@@ -96,11 +96,50 @@ document.addEventListener('DOMContentLoaded', async () => {
     const drivers=data||[];
     driversCache=drivers.filter(d=>d.active);
     document.getElementById('statDrivers').textContent=drivers.filter(d=>d.active).length;
-    list.innerHTML=drivers.length?drivers.map(d=>`<li><span><strong>${escape(d.full_name)}</strong><small>${escape(d.username || 'Ancien compte e-mail')}</small></span><i class="${d.active?'is-active':'is-inactive'}">${d.active?'Actif':'Inactif'}</i></li>`).join(''):'<li>Aucun profil livreur.</li>';
+    list.innerHTML=drivers.length?drivers.map(d=>`<li><span><strong>${escape(d.full_name)}</strong><small>${escape(d.username || 'Ancien compte e-mail')}</small></span><span class="driver-list-right"><i class="${d.active?'is-active':'is-inactive'}">${d.active?'Actif':'Inactif'}</i><button type="button" class="text-btn" data-driver-detail="${escape(d.id)}">Ouvrir la fiche</button></span></li>`).join(''):'<li>Aucun profil livreur.</li>';
     const options=driversCache.map(d=>`<option value="${escape(d.id)}">${escape(d.full_name)}</option>`).join('')||'<option value="">Aucun livreur actif</option>';
     ['tourDriver','assignDriver','stockDriver'].forEach(id=>document.getElementById(id).innerHTML=options);
     refreshTourOptions();
   }
+  let selectedDriverId=null;
+  const driverDetail=document.getElementById('driverDetail');
+  const cashTypeLabel={collection:'Encaissement',remittance:'Remise',expense:'Dépense',adjustment:'Ajustement',refund:'Remboursement'};
+  async function loadDriverDetail(driverId){
+    const driver=driversCache.concat([]).find(d=>d.id===driverId) || (await db.from('profiles').select('id,full_name,username,active').eq('id',driverId).maybeSingle()).data;
+    if(!driver)return say('Livreur introuvable.',true);
+    selectedDriverId=driverId;driverDetail.hidden=false;
+    document.getElementById('driverDetailName').textContent=driver.full_name||'Livreur';
+    document.getElementById('driverDetailUsername').textContent=(driver.username||'Compte e-mail')+' · '+(driver.active?'Actif':'Inactif');
+    document.getElementById('toggleDriverActive').textContent=driver.active?'Désactiver le compte':'Réactiver le compte';
+    const stockBody=document.getElementById('driverDetailStock'),cashBody=document.getElementById('driverDetailCash'),closuresBody=document.getElementById('driverDetailClosures');
+    stockBody.innerHTML='<tr><td colspan="4">Chargement…</td></tr>';cashBody.innerHTML='<tr><td colspan="4">Chargement…</td></tr>';closuresBody.innerHTML='<tr><td colspan="5">Chargement…</td></tr>';
+    const [stockRes,cashRes,ordersRes,closuresRes]=await Promise.all([
+      db.from('stock_balances').select('quantity_on_hand,quantity_reserved,products(name,unit)').eq('driver_id',driverId).order('updated_at',{ascending:false}),
+      db.from('cash_entries').select('entry_type,amount,note,created_at,tours!inner(driver_id)').eq('tours.driver_id',driverId).order('created_at',{ascending:false}).limit(1000),
+      db.from('orders').select('id,status,collected_amount').eq('assigned_driver_id',driverId),
+      db.from('tour_closures').select('expected_cash,actual_cash,variance,status,submitted_at').eq('driver_id',driverId).order('submitted_at',{ascending:false}).limit(15)
+    ]);
+    if(stockRes.error||cashRes.error||ordersRes.error||closuresRes.error){say('Certaines données de la fiche sont inaccessibles. Vérifie les droits de lecture Supabase.',true);return;}
+    const stock=stockRes.data||[],cash=cashRes.data||[],orders=ordersRes.data||[],closures=closuresRes.data||[];
+    stockBody.innerHTML=stock.length?stock.map(r=>`<tr><td>${escape(r.products?.name||'Produit')} ${escape(r.products?.unit||'')}</td><td>${escape(r.quantity_on_hand)}</td><td>${escape(r.quantity_reserved)}</td><td>${escape(Number(r.quantity_on_hand)-Number(r.quantity_reserved))}</td></tr>`).join(''):'<tr><td colspan="4">Aucun stock attribué.</td></tr>';
+    const netCash=cash.reduce((sum,c)=>sum+(c.entry_type==='collection'||c.entry_type==='adjustment'?Number(c.amount):-Math.abs(Number(c.amount))),0);
+    document.getElementById('driverCashTotal').textContent=euros(netCash);
+    document.getElementById('driverDeliveredCount').textContent=orders.filter(o=>o.status==='delivered').length;
+    document.getElementById('driverPendingClosures').textContent=closures.filter(c=>c.status==='submitted').length;
+    cashBody.innerHTML=cash.length?cash.slice(0,30).map(c=>`<tr><td>${date(c.created_at)}</td><td>${escape(cashTypeLabel[c.entry_type]||c.entry_type)}</td><td>${euros(c.amount)}</td><td>${escape(c.note||'—')}</td></tr>`).join(''):'<tr><td colspan="4">Aucun mouvement financier enregistré.</td></tr>';
+    closuresBody.innerHTML=closures.length?closures.map(c=>`<tr><td>${date(c.submitted_at)}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${euros(c.variance)}</td><td>${c.status==='submitted'?'À contrôler':c.status==='approved'?'Validée':'Renvoyée'}</td></tr>`).join(''):'<tr><td colspan="5">Aucune clôture enregistrée.</td></tr>';
+  }
+  async function manageDriver(payload){
+    const {data,error}=await db.functions.invoke('admin-manage-driver',{body:payload});
+    if(error){console.error(error);let msg='Opération impossible. Vérifie le déploiement de admin-manage-driver.';try{const d=await error.context?.json?.();if(d?.error==='admin_required')msg='Droits administrateur requis.';else if(d?.error==='invalid_password')msg='Le mot de passe doit contenir entre 10 et 72 caractères.';}catch{}say(msg,true);return false;}
+    return !!data?.success;
+  }
+  document.getElementById('driversList').addEventListener('click',event=>{const b=event.target.closest('[data-driver-detail]');if(b)loadDriverDetail(b.dataset.driverDetail);});
+  document.getElementById('closeDriverDetail').addEventListener('click',()=>{driverDetail.hidden=true;selectedDriverId=null;});
+  document.getElementById('editDriverName').addEventListener('click',async()=>{if(!selectedDriverId)return;const d=driversCache.find(x=>x.id===selectedDriverId);const name=prompt('Nom affiché du livreur :',d?.full_name||'');if(name===null||!name.trim())return;if(await manageDriver({action:'update_name',driver_id:selectedDriverId,full_name:name.trim()})){say('Nom du livreur modifié.');await loadDrivers();await loadDriverDetail(selectedDriverId);}});
+  document.getElementById('resetDriverPassword').addEventListener('click',async()=>{if(!selectedDriverId)return;const password=prompt('Nouveau mot de passe (10 caractères minimum) :');if(password===null)return;if(password.length<10||password.length>72)return say('Le mot de passe doit contenir entre 10 et 72 caractères.',true);if(await manageDriver({action:'reset_password',driver_id:selectedDriverId,password})){say('Mot de passe réinitialisé. Transmets-le au livreur par un canal privé.');}});
+  document.getElementById('toggleDriverActive').addEventListener('click',async()=>{if(!selectedDriverId)return;const d=driversCache.find(x=>x.id===selectedDriverId);const active=!d?.active;if(!confirm(active?'Réactiver ce compte livreur ?':'Désactiver ce compte ? Le livreur ne pourra plus accéder à son espace.'))return;if(await manageDriver({action:'set_active',driver_id:selectedDriverId,active})){say(active?'Compte réactivé.':'Compte désactivé.');await loadDrivers();await loadDriverDetail(selectedDriverId);}});
+
   async function loadTours(){
     const body=document.getElementById('toursTable');
     const {data,error}=await db.from('tours').select('id,driver_id,status,created_at,profiles!tours_driver_id_fkey(full_name)').in('status',['planned','in_progress']).order('created_at',{ascending:false}).limit(150);
@@ -404,5 +443,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     .on('postgres_changes',{event:'*',schema:'public',table:'products'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'stock_balances'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'tours'},refresh)
-    .on('postgres_changes',{event:'*',schema:'public',table:'tour_closures'},refresh).subscribe();
+    .on('postgres_changes',{event:'*',schema:'public',table:'tour_closures'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},refresh).subscribe();
 });

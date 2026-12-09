@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v19-driver-auth';
+const CACHE_NAME = 'tourneo-pwa-v20-driver-management';
 
 const APP_FILES = [
   './',
@@ -14,7 +14,7 @@ const APP_FILES = [
   './assets/tourneo.svg',
   './js/config.js?v=1',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261210-driver-create',
+  './js/admin.js?v=20261210-driver-management',
   './js/admin-tabs.js?v=20261210-v18-repaired',
   './js/driver.js',
   './js/auth.js?v=20261210-pseudo-login',
