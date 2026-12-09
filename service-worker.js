@@ -1,5 +1,9 @@
+<<<<<<< HEAD
 
 const CACHE_NAME = 'tourneo-pwa-v9-admin-stock';
+=======
+const CACHE_NAME = 'tourneo-pwa-v9-admin-dashboard';
+>>>>>>> db7bed5 (features admin)
 
 const APP_FILES = [
   './',
@@ -10,12 +14,12 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css',
+  './css/admin.css?v=20261209-dashboard-stock',
   './css/workflows.css',
   './assets/tourneo.svg',
   './js/config.js?v=1',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261209-central-stock',
+  './js/admin.js?v=20261209-dashboard-stock',
   './js/driver.js',
   './js/auth.js?v=20261209-auth2',
   './js/parser.js?v=20261207-mobile',
