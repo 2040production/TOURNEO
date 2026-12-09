@@ -4,9 +4,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const panels = Array.from(document.querySelectorAll('[data-tab-panel]'));
 
   if (!desktopNav || !mobileNav || !panels.length) {
-    console.error('TOURNEO: navigation admin incomplète', {
-      desktopNav: !!desktopNav,
-      mobileNav: !!mobileNav,
+    console.error('[TOURNEO] Navigation admin introuvable ou incomplète.', {
+      desktopNav: Boolean(desktopNav),
+      mobileNav: Boolean(mobileNav),
       panels: panels.length
     });
     return;
@@ -24,7 +24,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function activateTab(name) {
     const target = panels.find(panel => panel.dataset.tabPanel === name);
-    if (!target) return;
+    if (!target) {
+      console.error('[TOURNEO] Onglet introuvable :', name);
+      return;
+    }
 
     panels.forEach(panel => {
       const active = panel === target;
@@ -40,14 +43,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.documentElement.dataset.adminTab = name;
 
-    // Recalculate the visible Chart.js canvas after its panel becomes visible.
-    if (name === 'orders' && window.salesChart && typeof window.salesChart.resize === 'function') {
-      requestAnimationFrame(() => window.salesChart.resize());
-    }
-    if (name === 'stock' && window.stockDistributionChart &&
-        typeof window.stockDistributionChart.resize === 'function') {
-      requestAnimationFrame(() => window.stockDistributionChart.resize());
-    }
+    // Resize visible charts only after their panel is displayed.
+    requestAnimationFrame(() => {
+      if (name === 'orders' && window.salesChart && typeof window.salesChart.resize === 'function') {
+        window.salesChart.resize();
+      }
+      if (name === 'stock' && window.stockDistributionChart &&
+          typeof window.stockDistributionChart.resize === 'function') {
+        window.stockDistributionChart.resize();
+      }
+    });
   }
 
   desktopNav.querySelectorAll('[data-tab-target]').forEach(button => {
@@ -66,5 +71,6 @@ document.addEventListener('DOMContentLoaded', () => {
     mobileNav.appendChild(button);
   });
 
+  // Default tab: orders, so the sales chart is visible at first load.
   activateTab('orders');
 });

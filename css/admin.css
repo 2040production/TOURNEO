@@ -592,34 +592,50 @@
 }
 
 
-/* V17 — règles prioritaires : sidebar à gauche, contenu à droite */
+/* V18 REPAIR — dashboard layout and tab visibility */
 .admin-workspace {
   display: grid !important;
   grid-template-columns: 238px minmax(0, 1fr) !important;
   align-items: start !important;
   gap: 20px !important;
-  min-height: 640px;
+  min-height: 620px;
 }
 .workspace-tabs-left {
   display: flex !important;
-  position: sticky;
-  top: 16px;
   grid-column: 1;
   grid-row: 1;
+  position: sticky;
+  top: 16px;
+  align-self: start;
 }
+.workspace-tabs-right { display: none !important; }
 .admin-workspace-center {
   display: block !important;
   grid-column: 2;
   grid-row: 1;
   min-width: 0;
+  width: 100%;
 }
-.workspace-tabs-right { display: none !important; }
-.admin-panels { min-width: 0; width: 100%; }
-.admin-panels .admin-grid { display: block !important; width: 100%; }
-.admin-panels .tab-panel { display: none !important; width: 100%; }
-.admin-panels .tab-panel.is-active { display: block !important; }
-.admin-panels .tab-panel[hidden] { display: none !important; }
-.admin-panels .tab-panel.legacy-panel.is-active { display: flex !important; }
+.admin-panels,
+.admin-panels .admin-grid {
+  display: block !important;
+  width: 100%;
+  min-width: 0;
+}
+.admin-panels .tab-panel {
+  display: none !important;
+  width: 100%;
+  margin: 0;
+}
+.admin-panels .tab-panel.is-active {
+  display: block !important;
+}
+.admin-panels .tab-panel[hidden] {
+  display: none !important;
+}
+.admin-panels .tab-panel.legacy-panel.is-active {
+  display: flex !important;
+}
 .workspace-tabs-mobile { display: none !important; }
 
 @media (max-width: 850px) {
@@ -629,10 +645,58 @@
     padding-bottom: 90px;
   }
   .workspace-tabs-left,
-  .workspace-tabs-right { display: none !important; }
+  .workspace-tabs-right {
+    display: none !important;
+  }
   .admin-workspace-center {
     display: block !important;
     width: 100%;
   }
-  .workspace-tabs-mobile { display: flex !important; }
+  .workspace-tabs-mobile {
+    position: fixed;
+    z-index: 1200;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: 8px;
+    display: flex !important;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 7px;
+    border: 1px solid rgba(151,169,205,.18);
+    border-radius: 15px;
+    background: rgba(13,20,36,.97);
+    box-shadow: 0 14px 40px rgba(0,0,0,.42);
+    backdrop-filter: blur(18px);
+    scrollbar-width: none;
+  }
+  .workspace-tabs-mobile::-webkit-scrollbar { display: none; }
+  .workspace-tabs-mobile .workspace-tab {
+    display: flex;
+    flex: 1 0 76px;
+    min-width: 76px;
+    min-height: 51px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 3px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: #aebbd0;
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .workspace-tabs-mobile .workspace-tab[aria-pressed="true"] {
+    border-color: rgba(146,114,245,.25);
+    background: rgba(146,114,245,.18);
+    color: #fff;
+    box-shadow: inset 0 2px #a98aff;
+  }
+  .mobile-tab-number {
+    color: #bca9ff;
+    font-size: 8px;
+    font-weight: 800;
+  }
 }
