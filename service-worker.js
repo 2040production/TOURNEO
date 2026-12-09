@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v3-mobile-fix';
+const CACHE_NAME = 'tourneo-pwa-v4-supabase';
 
 const APP_FILES = [
   './',
@@ -7,7 +7,16 @@ const APP_FILES = [
   './favicon.ico',
   './css/style.css?v=20261207-mobile',
   './css/calculator-modal.css?v=20261207-mobile',
-  './js/auth.js?v=20261207-mobile',
+  './admin.html',
+  './driver.html',
+  './css/admin.css',
+  './css/workflows.css',
+  './assets/tourneo.svg',
+  './js/config.js?v=1',
+  './js/supabase.js?v=1',
+  './js/admin.js',
+  './js/driver.js',
+  './js/auth.js?v=20261209-auth',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
   './js/calculator.js?v=20261207-mobile',

@@ -104,7 +104,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./service-worker.js?v=3', { updateViaCache: 'none' })
+      navigator.serviceWorker.register('./service-worker.js?v=4', { updateViaCache: 'none' })
         .then(registration => {
           console.info('TOURNEO PWA prête.', registration.scope);
         })

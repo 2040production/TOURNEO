@@ -894,6 +894,7 @@ body.login-active { overflow: hidden; }
   line-height: 1.6;
 }
 .login-card form { display: grid; gap: 9px; }
+.login-card form[hidden] { display: none; }
 .login-card form label {
   color: #c6d1e4;
   font-size: 11px;
@@ -922,6 +923,7 @@ body.login-active { overflow: hidden; }
   color: #f09ab3;
   font-size: 11px;
 }
+.login-reset { display: block; margin: 14px auto 0; color: #c6d1e4; }
 .login-submit {
   display: flex;
   justify-content: center;

@@ -5,7 +5,9 @@ Application web légère pour saisir les commandes d'une tournée, consulter l'h
 ## Fichiers
 - `index.html` : interface
 - `css/style.css` : styles
-- `js/auth.js` : écran de connexion de démonstration
+- `js/auth.js` : connexion Supabase et création du mot de passe après récupération
+- `admin.html` : espace administrateur Supabase
+- `driver.html` : espace livreur
 - `js/parser.js` : analyse des commandes
 - `js/app.js` : commandes, tournées, historique et copie des tournées
 - `js/calculator.js` : calculateur global de stock et trésorerie
@@ -13,9 +15,13 @@ Application web légère pour saisir les commandes d'une tournée, consulter l'h
 ## Lancement
 Ouvrir `index.html` avec Live Server dans VS Code.
 
-## Connexion de démonstration
-Mot de passe temporaire : `nemesis777`, défini dans `js/auth.js`.
-Cette vérification est côté navigateur et ne constitue pas une authentification sécurisée.
+## Connexion Supabase
+- Ouvrir le site et se connecter avec l’adresse e-mail et le mot de passe du compte Supabase.
+- Le profil `public.profiles` détermine l’accès : `admin` ouvre `admin.html`, `driver` ouvre `driver.html`.
+- Le lien « Mot de passe oublié ? » revient à l’URL du site et permet de choisir puis confirmer un nouveau mot de passe.
+- Les inscriptions publiques restent désactivées ; les comptes doivent être créés par l’administrateur dans Supabase Auth.
+- La configuration publique Supabase se trouve dans `js/config.js`. Ne jamais y ajouter une clé `service_role`.
+- Voir `supabase/README.md` pour les migrations, les URL Auth et l’accès administrateur.
 
 ## Calculateur global
 Ouvrir **Stock & trésorerie** dans le menu et coller le relevé reçu. Le calculateur comprend les blocs `STOCK`, `RECHARGE` / `RECHARGEMENT` et `TOURNEE`.
@@ -72,7 +78,7 @@ Total : 80+30+40+70+40+70+190+40=560€
 Après **Analyser**, vérifier les mouvements et le stock J+1 proposé. Cliquer sur **Valider les mouvements**, puis sur **Copier le stock J+1** pour récupérer le prochain relevé.
 
 ## Stockage
-Les données sont stockées dans le `localStorage` de ce navigateur. Elles ne sont pas synchronisées entre appareils. Une remise à zéro du stockage du navigateur peut supprimer les données.
+Les commandes, produits, affectations, stocks et clôtures de l’espace admin/livreur sont stockés dans Supabase et synchronisés entre appareils. L’ancienne vue de calcul et son historique local utilisent encore le `localStorage` du navigateur.
 
 
 ## Installation sur iPhone (PWA)
@@ -87,7 +93,7 @@ Après avoir publié les fichiers sur GitHub Pages :
 
 Le Service Worker met en cache l'interface et les fichiers locaux pour permettre le chargement de l'application hors connexion après une première visite en ligne.
 
-**Limite importante :** les données TOURNEO restent enregistrées dans le `localStorage` de chaque appareil. La PWA ne synchronise pas automatiquement les données du PC et de l'iPhone. Une connexion internet est nécessaire pour le premier chargement et les mises à jour.
+Une connexion internet est nécessaire pour la connexion Supabase et la synchronisation des données admin/livreur. La vue historique locale ne se synchronise pas entre le PC et l’iPhone.
 
 
 ## Mise à jour mobile

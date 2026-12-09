@@ -13,8 +13,11 @@
   <title>TOURNEO – Gestion de tournée</title>
   <link rel="stylesheet" href="css/style.css?v=20261207-mobile">
   <link rel="stylesheet" href="css/calculator-modal.css?v=20261207-mobile">
-  <script src="js/pwa.js?v=3" defer></script>
-  <script src="js/auth.js?v=20241207-mobile" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=1" defer></script>
+  <script src="js/supabase.js?v=1" defer></script>
+  <script src="js/pwa.js?v=4" defer></script>
+  <script src="js/auth.js?v=20261209-auth" defer></script>
   <script src="js/parser.js?v=20241207-mobile" defer></script>
   <script src="js/app.js?v=20761207-mobile" defer></script>
   <script src="js/calculator.js?v=20267287-mobile" defer></script>
@@ -28,12 +31,23 @@
     </div>
     <span class="eyebrow">ESPACE SÉCURISÉ</span>
     <h1>Connexion</h1>
-    <p class="login-description">Connecte-toi pour accéder à ton espace de gestion.</p>
+    <p class="login-description">Connecte-toi avec ton compte TOURNEO pour ouvrir ton espace sécurisé.</p>
     <form id="loginForm">
+      <label for="loginEmail">Adresse e-mail</label>
+      <input id="loginEmail" type="email" placeholder="nom@exemple.fr" autocomplete="username" required>
       <label for="loginPassword">Mot de passe</label>
       <input id="loginPassword" type="password" placeholder="Saisir le mot de passe" autocomplete="current-password" required>
-      <p class="login-error" id="loginError" role="alert" hidden>Mot de passe incorrect. Réessaie.</p>
+      <p class="login-error" id="loginError" role="alert" hidden></p>
       <button class="primary-btn login-submit" type="submit">Accéder à TOURNEO <span>→</span></button>
+    </form>
+    <button class="text-btn login-reset" id="resetPasswordBtn" type="button">Mot de passe oublié ?</button>
+    <form id="recoveryForm" hidden>
+      <label for="newPassword">Nouveau mot de passe</label>
+      <input id="newPassword" type="password" placeholder="8 caractères minimum" autocomplete="new-password" minlength="8" required>
+      <label for="confirmPassword">Confirmer le mot de passe</label>
+      <input id="confirmPassword" type="password" placeholder="Saisir à nouveau le mot de passe" autocomplete="new-password" minlength="8" required>
+      <p class="login-error" id="recoveryError" role="alert" hidden></p>
+      <button class="primary-btn login-submit" type="submit">Enregistrer le mot de passe <span>→</span></button>
     </form>
     <div class="login-footer"><span class="login-status-dot"></span> Accès privé · TOURNEO V3</div>
   </div>
