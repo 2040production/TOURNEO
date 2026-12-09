@@ -1,9 +1,4 @@
-<<<<<<< HEAD
-
-const CACHE_NAME = 'tourneo-pwa-v9-admin-stock';
-=======
 const CACHE_NAME = 'tourneo-pwa-v9-admin-dashboard';
->>>>>>> db7bed5 (features admin)
 
 const APP_FILES = [
   './',
