@@ -1,17 +1,17 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const desktopButtons = [...document.querySelectorAll('[data-tab-target]')];
-  const panels = [...document.querySelectorAll('[data-tab-panel]')];
+  const desktopNav = document.querySelector('.workspace-tabs-left');
   const mobileNav = document.getElementById('workspaceTabsMobile');
-  if (!desktopButtons.length || !panels.length || !mobileNav) return;
+  const panels = [...document.querySelectorAll('[data-tab-panel]')];
+  if (!desktopNav || !mobileNav || !panels.length) return;
 
-  const tabNames = [
-    ['orders', 'Commandes'],
-    ['catalogue', 'Catalogue'],
-    ['tours', 'Tournées'],
-    ['stock', 'Stocks'],
-    ['closures', 'Clôtures'],
-    ['drivers', 'Livreurs'],
-    ['history', 'Historique']
+  const tabs = [
+    ['orders', 'Commandes', '01'],
+    ['catalogue', 'Catalogue', '02'],
+    ['tours', 'Tournées', '03'],
+    ['stock', 'Stocks', '04'],
+    ['closures', 'Clôtures', '05'],
+    ['drivers', 'Livreurs', '06'],
+    ['history', 'Historique', '07']
   ];
 
   function activateTab(name) {
@@ -19,23 +19,31 @@ document.addEventListener('DOMContentLoaded', () => {
       const active = panel.dataset.tabPanel === name;
       panel.classList.toggle('is-active', active);
       panel.hidden = !active;
+      panel.setAttribute('aria-hidden', String(!active));
     });
     document.querySelectorAll('[data-tab-target]').forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.tabTarget === name));
+      const active = button.dataset.tabTarget === name;
+      button.setAttribute('aria-pressed', String(active));
+    });
+    document.documentElement.dataset.adminTab = name;
+  }
+
+  function bindButtons(container) {
+    container.querySelectorAll('[data-tab-target]').forEach(button => {
+      button.addEventListener('click', () => activateTab(button.dataset.tabTarget));
     });
   }
 
-  desktopButtons.forEach(button => {
-    button.addEventListener('click', () => activateTab(button.dataset.tabTarget));
-  });
-
-  tabNames.forEach(([key, label]) => {
+  // Desktop navigation is authored in HTML; mobile navigation is generated here.
+  bindButtons(desktopNav);
+  mobileNav.innerHTML = '';
+  tabs.forEach(([key, label, number]) => {
     const button = document.createElement('button');
-    button.className = 'workspace-tab';
     button.type = 'button';
+    button.className = 'workspace-tab';
     button.dataset.tabTarget = key;
-    button.textContent = label;
     button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = `<span class="mobile-tab-number">${number}</span><span>${label}</span>`;
     button.addEventListener('click', () => activateTab(key));
     mobileNav.appendChild(button);
   });

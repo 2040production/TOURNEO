@@ -7,14 +7,14 @@
   <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261210-orbit-orders-chart-v14">
+  <link rel="stylesheet" href="css/admin.css?v=20261210-v16-sidebar">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/admin.js?v=20261210-sales-visual" defer></script>
-  <script src="js/admin-tabs.js?v=20261210-orders-chart-v14" defer></script>
+  <script src="js/admin-tabs.js?v=20261210-v16-sidebar" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -37,7 +37,21 @@
 
 
     <div class="admin-workspace">
-      <nav class="workspace-tabs workspace-tabs-left" aria-label="Navigation administration"><button class="workspace-tab" type="button" data-tab-target="orders" aria-pressed="false"><span class="tab-icon">01</span><span class="tab-copy"><strong>Commandes</strong><small>Créer et suivre</small></span></button><button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false"><span class="tab-icon">02</span><span class="tab-copy"><strong>Catalogue</strong><small>Produits et tarifs</small></span></button><button class="workspace-tab" type="button" data-tab-target="tours" aria-pressed="false"><span class="tab-icon">03</span><span class="tab-copy"><strong>Tournées</strong><small>Affectations</small></span></button><button class="workspace-tab" type="button" data-tab-target="stock" aria-pressed="false"><span class="tab-icon">04</span><span class="tab-copy"><strong>Stocks</strong><small>Réserve et livreurs</small></span></button></nav>
+      <nav class="workspace-tabs workspace-tabs-left" aria-label="Navigation administration">
+        <div class="workspace-brand"><span class="workspace-brand-mark">T</span><div><strong>TOURNEO</strong><small>ESPACE ADMIN</small></div></div>
+        <div class="workspace-nav-group"><span class="workspace-nav-label">GESTION</span>
+          <button class="workspace-tab" type="button" data-tab-target="orders" aria-pressed="false"><span class="tab-icon">01</span><span class="tab-copy"><strong>Commandes</strong><small>Suivi et création</small></span></button>
+          <button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false"><span class="tab-icon">02</span><span class="tab-copy"><strong>Catalogue</strong><small>Produits et tarifs</small></span></button>
+          <button class="workspace-tab" type="button" data-tab-target="tours" aria-pressed="false"><span class="tab-icon">03</span><span class="tab-copy"><strong>Tournées</strong><small>Affectations</small></span></button>
+          <button class="workspace-tab" type="button" data-tab-target="stock" aria-pressed="false"><span class="tab-icon">04</span><span class="tab-copy"><strong>Stocks</strong><small>Réserve et livreurs</small></span></button>
+        </div>
+        <div class="workspace-nav-group"><span class="workspace-nav-label">SUIVI</span>
+          <button class="workspace-tab" type="button" data-tab-target="closures" aria-pressed="false"><span class="tab-icon">05</span><span class="tab-copy"><strong>Clôtures</strong><small>Contrôle des écarts</small></span></button>
+          <button class="workspace-tab" type="button" data-tab-target="drivers" aria-pressed="false"><span class="tab-icon">06</span><span class="tab-copy"><strong>Livreurs</strong><small>Profils actifs</small></span></button>
+          <button class="workspace-tab" type="button" data-tab-target="history" aria-pressed="false"><span class="tab-icon">07</span><span class="tab-copy"><strong>Historique</strong><small>Ancien calculateur</small></span></button>
+        </div>
+        <div class="workspace-sidebar-foot"><span class="sidebar-live-dot"></span> Synchronisation Supabase</div>
+      </nav>
       <div class="admin-workspace-center">
 
         <div class="admin-panels">
@@ -132,7 +146,6 @@
     </section>
         </div>
       </div>
-      <nav class="workspace-tabs workspace-tabs-right" aria-label="Navigation administration"><button class="workspace-tab" type="button" data-tab-target="closures" aria-pressed="false"><span class="tab-icon">05</span><span class="tab-copy"><strong>Clôtures</strong><small>Contrôle des écarts</small></span></button><button class="workspace-tab" type="button" data-tab-target="drivers" aria-pressed="false"><span class="tab-icon">06</span><span class="tab-copy"><strong>Livreurs</strong><small>Profils actifs</small></span></button><button class="workspace-tab" type="button" data-tab-target="history" aria-pressed="false"><span class="tab-icon">07</span><span class="tab-copy"><strong>Historique</strong><small>Ancien calculateur</small></span></button></nav>
       <nav class="workspace-tabs-mobile" id="workspaceTabsMobile" aria-label="Navigation mobile administration"></nav>
     </div>
 

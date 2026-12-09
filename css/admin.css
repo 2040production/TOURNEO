@@ -386,3 +386,207 @@
   color: #c6b8ff;
   font-size: 20px;
 }
+
+
+/* TOURNEO V16 — navigation latérale type dashboard */
+.admin-workspace {
+  display: grid;
+  grid-template-columns: 238px minmax(0,1fr);
+  align-items: stretch;
+  gap: 20px;
+  min-height: 640px;
+}
+.workspace-tabs-left {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 620px;
+  padding: 18px 13px 14px;
+  border: 1px solid rgba(151,169,205,.12);
+  border-radius: 17px;
+  background: linear-gradient(180deg,#171f34 0%,#11192b 100%);
+  box-shadow: 0 16px 42px rgba(0,0,0,.2);
+}
+.workspace-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 8px 17px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.workspace-brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 11px;
+  background: linear-gradient(145deg,#b77aff,#7657e8);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 850;
+  box-shadow: 0 7px 18px rgba(146,114,245,.25);
+}
+.workspace-brand div { display: grid; gap: 3px; }
+.workspace-brand strong { color: #f2f4fb; font-size: 12px; letter-spacing: 1.1px; }
+.workspace-brand small { color: #8290aa; font-size: 8px; letter-spacing: 1.3px; }
+.workspace-nav-group { display: grid; gap: 6px; }
+.workspace-nav-label {
+  padding: 0 10px 5px;
+  color: #7f8da7;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+.workspace-tabs-left .workspace-tab {
+  position: relative;
+  min-height: 57px;
+  padding: 9px 10px;
+  gap: 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+.workspace-tabs-left .workspace-tab:hover {
+  transform: none;
+  background: rgba(146,114,245,.09);
+}
+.workspace-tabs-left .workspace-tab[aria-pressed="true"] {
+  border-color: rgba(170,139,255,.18);
+  background: linear-gradient(100deg,rgba(146,114,245,.25),rgba(146,114,245,.07));
+  box-shadow: inset 3px 0 #a98aff;
+}
+.workspace-tabs-left .tab-icon {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(146,114,245,.12);
+  color: #bca9ff;
+}
+.workspace-tabs-left .tab-copy strong { font-size: 11px; }
+.workspace-tabs-left .tab-copy small { font-size: 9px; }
+.workspace-sidebar-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 9px 3px;
+  border-top: 1px solid rgba(255,255,255,.07);
+  color: #8d9bb4;
+  font-size: 9px;
+}
+.sidebar-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #42c9a0;
+  box-shadow: 0 0 10px rgba(66,201,160,.6);
+}
+.admin-workspace-center { min-width: 0; }
+.admin-panels { min-width: 0; }
+.admin-panels .admin-grid { display: block; }
+.admin-panels .tab-panel { display: none; width: 100%; margin: 0; }
+.admin-panels .tab-panel.is-active { display: block; }
+.admin-panels .tab-panel[hidden] { display: none !important; }
+.admin-panels .tab-panel.legacy-panel.is-active { display: flex; }
+.admin-panels .tab-panel > .panel-heading { margin-bottom: 17px; }
+.admin-panels .tab-panel:not([data-tab-panel="orders"]) {
+  min-height: 320px;
+  padding: 22px;
+  border: 1px solid rgba(151,169,205,.12);
+  border-radius: 16px;
+  background: linear-gradient(155deg,rgba(23,33,53,.98),rgba(15,23,39,.98));
+  box-shadow: 0 14px 35px rgba(0,0,0,.16);
+}
+.admin-panels [data-tab-panel="orders"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.admin-panels [data-tab-panel="orders"] .sales-panel {
+  margin: 0 0 16px;
+  padding: 21px;
+  border: 1px solid rgba(151,169,205,.14);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 75% 0%,rgba(146,114,245,.14),transparent 48%),
+    linear-gradient(155deg,#172139,#10182a);
+  box-shadow: 0 16px 38px rgba(0,0,0,.2);
+}
+.sales-panel-heading h2 { font-size: 18px; }
+.sales-chart-wrap { height: 300px; min-height: 300px; max-height: 300px; }
+.sales-chart-wrap canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+.workspace-tabs-mobile { display: none !important; }
+
+@media (max-width: 1050px) and (min-width: 851px) {
+  .admin-workspace { grid-template-columns: 205px minmax(0,1fr); gap: 13px; }
+  .workspace-tabs-left { padding: 13px 9px; }
+  .workspace-tabs-left .workspace-tab { min-height: 52px; }
+  .sales-chart-wrap { height: 260px; min-height: 260px; max-height: 260px; }
+}
+@media (max-width: 850px) {
+  .admin-workspace { display: block; min-height: 0; padding-bottom: 88px; }
+  .workspace-tabs-left { display: none !important; }
+  .admin-workspace-center { display: block; }
+  .admin-panels .tab-panel:not([data-tab-panel="orders"]) { min-height: 0; padding: 15px; }
+  .admin-panels [data-tab-panel="orders"] .sales-panel { padding: 15px; }
+  .sales-chart-wrap { height: 235px; min-height: 235px; max-height: 235px; }
+  .workspace-tabs-mobile {
+    position: fixed;
+    z-index: 1200;
+    right: 8px;
+    bottom: max(8px,env(safe-area-inset-bottom));
+    left: 8px;
+    display: flex !important;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 7px;
+    border: 1px solid rgba(151,169,205,.18);
+    border-radius: 15px;
+    background: rgba(13,20,36,.97);
+    box-shadow: 0 14px 40px rgba(0,0,0,.42);
+    backdrop-filter: blur(18px);
+    scrollbar-width: none;
+  }
+  .workspace-tabs-mobile::-webkit-scrollbar { display: none; }
+  .workspace-tabs-mobile .workspace-tab {
+    display: flex;
+    flex: 1 0 76px;
+    min-width: 76px;
+    min-height: 51px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 3px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: #aebbd0;
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .workspace-tabs-mobile .workspace-tab[aria-pressed="true"] {
+    border-color: rgba(146,114,245,.25);
+    background: rgba(146,114,245,.18);
+    color: #fff;
+    box-shadow: inset 0 2px #a98aff;
+  }
+  .mobile-tab-number {
+    color: #bca9ff;
+    font-size: 8px;
+    font-weight: 800;
+  }
+}
