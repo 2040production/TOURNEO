@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v9-admin-dashboard';
+const CACHE_NAME = 'tourneo-pwa-v12-admin-tabs';
 
 const APP_FILES = [
   './',
@@ -9,14 +9,15 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css?v=20261209-dashboard-stock',
+  './css/admin.css?v=20261210-tabs',
   './css/workflows.css',
   './assets/tourneo.svg',
   './js/config.js?v=1',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261209-dashboard-stock',
+  './js/admin.js?v=20261210-sales-dashboard',
+  './js/admin-tabs.js?v=20261210-tabs',
   './js/driver.js',
-  './js/auth.js?v=20261209-auth2',
+  './js/auth.js?v=20261210-auth-fix',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
   './js/calculator.js?v=20261207-mobile',
@@ -61,15 +62,21 @@ self.addEventListener('fetch', event => {
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache =>
-              cache.put('./index.html', copy)
-            );
+            // Cache chaque page sous sa propre URL : admin.html ne doit
+            // jamais écraser index.html (et inversement).
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
           }
           return response;
         })
         .catch(async () => {
-          const cachedPage = await caches.match('./index.html');
-          return cachedPage || Response.error();
+          const cachedPage = await caches.match(request);
+          if (cachedPage) return cachedPage;
+
+          // Repli sur l'accueil uniquement pour la racine du site.
+          if (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
+            return (await caches.match('./index.html')) || Response.error();
+          }
+          return Response.error();
         })
     );
     return;

@@ -7,13 +7,14 @@
   <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261210-sales-dashboard">
+  <link rel="stylesheet" href="css/admin.css?v=20261210-tabs">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/admin.js?v=20261210-sales-dashboard" defer></script>
+  <script src="js/admin-tabs.js?v=20261210-tabs" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -35,6 +36,9 @@
     </section>
 
 
+    <div class="admin-workspace">
+      <nav class="workspace-tabs workspace-tabs-left" aria-label="Navigation administration"><button class="workspace-tab" type="button" data-tab-target="orders" aria-pressed="false">Commandes</button><button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false">Catalogue</button><button class="workspace-tab" type="button" data-tab-target="tours" aria-pressed="false">Tournées</button><button class="workspace-tab" type="button" data-tab-target="stock" aria-pressed="false">Stocks</button></nav>
+      <div class="admin-workspace-center">
     <section class="panel sales-panel" aria-label="Graphique des ventes">
       <div class="sales-panel-heading">
         <div>
@@ -58,9 +62,9 @@
         <div class="sales-chart-empty" id="salesChartEmpty">Aucune commande livrée sur cette période.</div>
       </div>
     </section>
-
-    <section class="admin-grid">
-      <section class="panel admin-panel">
+        <div class="admin-panels">
+<section class="admin-grid">
+      <section class="panel admin-panel tab-panel" data-tab-panel="orders">
         <div class="panel-heading"><div><h2>Commandes</h2><p>Liste centralisée des commandes créées dans Supabase.</p></div></div>
         <form class="admin-form order-form" id="orderForm">
           <label>Adresse<input name="address" required maxlength="500" placeholder="Adresse de livraison"></label>
@@ -72,7 +76,7 @@
         <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>N°</th><th>Adresse</th><th>Montant</th><th>Statut</th><th>Créée le</th><th></th></tr></thead><tbody id="ordersTable"><tr><td colspan="6">Chargement…</td></tr></tbody></table></div>
       </section>
 
-      <section class="panel admin-panel catalogue-panel">
+      <section class="panel admin-panel catalogue-panel tab-panel" data-tab-panel="catalogue">
           <div class="panel-heading"><div><h2>Catalogue</h2><p>Créer un produit du catalogue.</p></div></div>
           <form class="admin-form" id="productForm">
             <label>Nom<input name="name" required maxlength="120" placeholder="Nom du produit"></label>
@@ -82,13 +86,13 @@
           </form>
           <ul class="admin-product-list" id="productsList"><li>Chargement…</li></ul>
       </section>
-      <section class="panel admin-panel tours-panel">
+      <section class="panel admin-panel tours-panel tab-panel" data-tab-panel="tours">
         <div class="panel-heading"><div><h2>Tournées et affectations</h2><p>Le stock est vérifié côté serveur avant chaque affectation.</p></div></div>
         <form class="admin-form workflow-form" id="tourForm"><label>Livreur<select name="driver_id" id="tourDriver" required></select></label><button class="primary-btn" type="submit">Créer une tournée</button></form>
         <form class="admin-form workflow-form" id="assignForm"><label>Commande à affecter<select name="order_id" id="assignOrder" required></select></label><label>Livreur<select name="driver_id" id="assignDriver" required></select></label><label>Tournée<select name="tour_id" id="assignTour" required></select></label><button class="primary-btn" type="submit">Vérifier le stock et affecter</button></form>
         <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Livreur</th><th>État</th><th>Créée le</th></tr></thead><tbody id="toursTable"><tr><td colspan="3">Chargement…</td></tr></tbody></table></div>
       </section>
-      <section class="panel admin-panel stock-panel">
+      <section class="panel admin-panel stock-panel tab-panel" data-tab-panel="stock">
         <div class="panel-heading"><div><h2>Gestion des stocks</h2><p>Vue globale de la réserve générale et des stocks individuels des livreurs.</p></div><span class="stock-live">Synchronisation active</span></div>
         <div class="stock-dashboard">
           <div class="stock-operation-card">
@@ -114,17 +118,23 @@
           </div>
         </div>
       </section>
-      <section class="panel admin-panel closures-panel">
+      <section class="panel admin-panel closures-panel tab-panel" data-tab-panel="closures">
         <div class="panel-heading"><div><h2>Clôtures à contrôler</h2><p>Comparer l’écart d’espèces avant validation.</p></div></div>
         <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Livreur</th><th>Attendu</th><th>Déclaré</th><th>Écart</th><th>Note livreur</th><th></th></tr></thead><tbody id="closuresTable"><tr><td colspan="6">Chargement…</td></tr></tbody></table></div>
       </section>
-      <section class="panel admin-panel drivers-panel">
+      <section class="panel admin-panel drivers-panel tab-panel" data-tab-panel="drivers">
           <div class="panel-heading"><div><h2>Livreurs</h2><p>Profils actifs connus de TOURNEO.</p></div></div>
           <ul class="admin-driver-list" id="driversList"><li>Chargement…</li></ul>
           <p class="admin-note">La création et la désactivation des comptes nécessitent une opération côté serveur. Voir le guide Supabase avant d’ajouter un livreur.</p>
       </section>
-      <section class="panel admin-panel legacy-panel"><div><h2>Calculateur historique</h2><p>Outil conservé. Ses données restent sur ce navigateur et ne se synchronisent pas avec Supabase.</p></div><a class="secondary-btn" href="index.html?outil=historique">Ouvrir le calculateur</a></section>
+      <section class="panel admin-panel legacy-panel tab-panel" data-tab-panel="history"><div><h2>Calculateur historique</h2><p>Outil conservé. Ses données restent sur ce navigateur et ne se synchronisent pas avec Supabase.</p></div><a class="secondary-btn" href="index.html?outil=historique">Ouvrir le calculateur</a></section>
     </section>
+        </div>
+      </div>
+      <nav class="workspace-tabs workspace-tabs-right" aria-label="Navigation administration"><button class="workspace-tab" type="button" data-tab-target="closures" aria-pressed="false">Clôtures</button><button class="workspace-tab" type="button" data-tab-target="drivers" aria-pressed="false">Livreurs</button><button class="workspace-tab" type="button" data-tab-target="history" aria-pressed="false">Historique</button></nav>
+      <nav class="workspace-tabs-mobile" id="workspaceTabsMobile" aria-label="Navigation mobile administration"></nav>
+    </div>
+
     <footer class="admin-footer">TOURNEO V3 · Accès réservé aux comptes admin actifs</footer>
   </main>
 </body>
