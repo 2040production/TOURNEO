@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v7-simple-orders';
+const CACHE_NAME = 'tourneo-pwa-v8-central-stock';
 
 const APP_FILES = [
   './',
@@ -14,7 +14,7 @@ const APP_FILES = [
   './assets/tourneo.svg',
   './js/config.js?v=1',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261209-no-customer-name',
+  './js/admin.js?v=20261209-central-stock',
   './js/driver.js',
   './js/auth.js?v=20261209-auth2',
   './js/parser.js?v=20261207-mobile',
