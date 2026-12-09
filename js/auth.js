@@ -1,4 +1,4 @@
-const AUTH_RETURN_PATH = './';
+const AUTH_RETURN_PATH = './?mode=recovery';
 
 document.addEventListener('DOMContentLoaded', () => {
   const client = window.tourneoSupabase;
@@ -10,7 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const recoveryForm = document.getElementById('recoveryForm');
   const recoveryError = document.getElementById('recoveryError');
   const resetButton = document.getElementById('resetPasswordBtn');
-  const recoveryRequested = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+  const recoveryRequested = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery'
+    || new URLSearchParams(location.search).get('mode') === 'recovery';
   let recoveryMode = recoveryRequested;
   document.body.classList.add('login-active');
   const showError = message => {
