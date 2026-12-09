@@ -590,3 +590,49 @@
     font-weight: 800;
   }
 }
+
+
+/* V17 — règles prioritaires : sidebar à gauche, contenu à droite */
+.admin-workspace {
+  display: grid !important;
+  grid-template-columns: 238px minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 20px !important;
+  min-height: 640px;
+}
+.workspace-tabs-left {
+  display: flex !important;
+  position: sticky;
+  top: 16px;
+  grid-column: 1;
+  grid-row: 1;
+}
+.admin-workspace-center {
+  display: block !important;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.workspace-tabs-right { display: none !important; }
+.admin-panels { min-width: 0; width: 100%; }
+.admin-panels .admin-grid { display: block !important; width: 100%; }
+.admin-panels .tab-panel { display: none !important; width: 100%; }
+.admin-panels .tab-panel.is-active { display: block !important; }
+.admin-panels .tab-panel[hidden] { display: none !important; }
+.admin-panels .tab-panel.legacy-panel.is-active { display: flex !important; }
+.workspace-tabs-mobile { display: none !important; }
+
+@media (max-width: 850px) {
+  .admin-workspace {
+    display: block !important;
+    min-height: 0;
+    padding-bottom: 90px;
+  }
+  .workspace-tabs-left,
+  .workspace-tabs-right { display: none !important; }
+  .admin-workspace-center {
+    display: block !important;
+    width: 100%;
+  }
+  .workspace-tabs-mobile { display: flex !important; }
+}

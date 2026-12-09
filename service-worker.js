@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-const CACHE_NAME = 'tourneo-pwa-v16-sidebar-dashboard';
-=======
-const CACHE_NAME = 'tourneo-pwa-v15-dashboard-tabs';
->>>>>>> 7ff2e462f3b04f244b476c08c63c593905267fc8
+const CACHE_NAME = 'tourneo-pwa-v17-dashboard-fixed';
 
 const APP_FILES = [
   './',
@@ -13,21 +9,13 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-<<<<<<< HEAD
-  './css/admin.css?v=20261210-v16-sidebar',
-=======
-  './css/admin.css?v=20261210-v15-orbit',
->>>>>>> 7ff2e462f3b04f244b476c08c63c593905267fc8
+  './css/admin.css?v=20261210-v17-fixed',
   './css/workflows.css',
   './assets/tourneo.svg',
   './js/config.js?v=1',
   './js/supabase.js?v=1',
   './js/admin.js?v=20261210-sales-visual',
-<<<<<<< HEAD
-  './js/admin-tabs.js?v=20261210-v16-sidebar',
-=======
-  './js/admin-tabs.js?v=20261210-v15-orbit',
->>>>>>> 7ff2e462f3b04f244b476c08c63c593905267fc8
+  './js/admin-tabs.js?v=20261210-v17-fixed',
   './js/driver.js',
   './js/auth.js?v=20261210-auth-fix',
   './js/parser.js?v=20261207-mobile',
