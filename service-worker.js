@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v10-sales-dashboard';
+const CACHE_NAME = 'tourneo-pwa-v11-admin-cache-fix';
 
 const APP_FILES = [
   './',
@@ -61,15 +61,21 @@ self.addEventListener('fetch', event => {
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache =>
-              cache.put('./index.html', copy)
-            );
+            // Cache chaque page sous sa propre URL : admin.html ne doit
+            // jamais écraser index.html (et inversement).
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
           }
           return response;
         })
         .catch(async () => {
-          const cachedPage = await caches.match('./index.html');
-          return cachedPage || Response.error();
+          const cachedPage = await caches.match(request);
+          if (cachedPage) return cachedPage;
+
+          // Repli sur l'accueil uniquement pour la racine du site.
+          if (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
+            return (await caches.match('./index.html')) || Response.error();
+          }
+          return Response.error();
         })
     );
     return;
