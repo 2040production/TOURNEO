@@ -65,3 +65,18 @@ Le socle SQL, l'authentification, les écrans admin/livreur et les RPC de base s
 les deux migrations. La création d'utilisateurs livreurs directement depuis l'interface, le suivi
 complet des stocks retournés dans les clôtures, le mode hors connexion et les tests multi-compte
 restent à terminer. Le calculateur historique demeure local au navigateur.
+
+
+## Création des comptes livreurs par pseudo (migration additionnelle)
+
+Cette étape est indépendante des migrations métier précédentes et ne modifie pas les comptes déjà créés.
+
+1. Appliquer `migrations/202612100001_driver_usernames.sql` dans le SQL Editor du projet `tourneo-v3`.
+2. Déployer la fonction Edge `admin-create-driver` depuis le dossier `supabase/functions/admin-create-driver`.
+3. Vérifier que les secrets standards `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` sont configurés côté Edge Functions (Supabase les fournit normalement automatiquement).
+4. Publier les fichiers frontend modifiés.
+5. Depuis l'administration, ouvrir **Livreurs** et créer un compte avec pseudo, nom affiché et mot de passe provisoire (10 caractères minimum).
+
+Le pseudo est converti en identifiant technique `pseudo@drivers.tourneo.invalid` pour utiliser Supabase Auth. Cette adresse n'est jamais affichée ni demandée au livreur. La connexion accepte désormais un pseudo ou une adresse e-mail : les comptes administrateurs existants continuent donc à se connecter avec leur e-mail.
+
+La fonction vérifie le JWT de l'appelant puis son profil `admin` actif avant de créer l'utilisateur. La clé `service_role` reste exclusivement côté serveur. Si l'insertion du profil échoue, l'utilisateur Auth nouvellement créé est supprimé pour éviter un compte orphelin.

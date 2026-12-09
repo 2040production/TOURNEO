@@ -13,7 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261210-sales-visual" defer></script>
+  <script src="js/admin.js?v=20261210-driver-create" defer></script>
   <script src="js/admin-tabs.js?v=20261210-v18-repaired" defer></script>
 </head>
 <body class="admin-body">
@@ -138,9 +138,15 @@
         <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Livreur</th><th>Attendu</th><th>Déclaré</th><th>Écart</th><th>Note livreur</th><th></th></tr></thead><tbody id="closuresTable"><tr><td colspan="6">Chargement…</td></tr></tbody></table></div>
       </section>
       <section class="panel admin-panel drivers-panel tab-panel" data-tab-panel="drivers">
-          <div class="panel-heading"><div><h2>Livreurs</h2><p>Profils actifs connus de TOURNEO.</p></div></div>
+          <div class="panel-heading"><div><h2>Livreurs</h2><p>Créer un accès individuel par pseudo et mot de passe.</p></div></div>
+          <form id="createDriverForm" class="admin-form driver-create-form">
+            <label>Pseudo de connexion<input name="username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" autocomplete="off" placeholder="ex. livreur-brest01" required></label>
+            <label>Nom affiché<input name="full_name" type="text" maxlength="80" placeholder="Nom du livreur" required></label>
+            <label>Mot de passe provisoire<input name="password" type="password" minlength="10" maxlength="72" autocomplete="new-password" placeholder="10 caractères minimum" required></label>
+            <button class="primary-btn" type="submit">Créer le compte livreur</button>
+            <p class="admin-note">Le pseudo doit être unique. Communique le mot de passe au livreur par un canal privé.</p>
+          </form>
           <ul class="admin-driver-list" id="driversList"><li>Chargement…</li></ul>
-          <p class="admin-note">La création et la désactivation des comptes nécessitent une opération côté serveur. Voir le guide Supabase avant d’ajouter un livreur.</p>
       </section>
       <section class="panel admin-panel legacy-panel tab-panel" data-tab-panel="history"><div><h2>Calculateur historique</h2><p>Outil conservé. Ses données restent sur ce navigateur et ne se synchronisent pas avec Supabase.</p></div><a class="secondary-btn" href="index.html?outil=historique">Ouvrir le calculateur</a></section>
     </section>

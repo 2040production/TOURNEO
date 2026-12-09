@@ -20,6 +20,51 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('adminName').textContent = profile.full_name || user.email;
   document.getElementById('adminLogout').addEventListener('click', async () => { await db.auth.signOut(); location.replace('index.html'); });
 
+  const createDriverForm = document.getElementById('createDriverForm');
+  createDriverForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = form.querySelector('button[type="submit"]');
+    const values = new FormData(form);
+    const payload = {
+      username: String(values.get('username') || '').trim().toLowerCase(),
+      full_name: String(values.get('full_name') || '').trim(),
+      password: String(values.get('password') || '')
+    };
+    if (!/^[a-z0-9._-]{3,30}$/.test(payload.username)) {
+      return say('Pseudo invalide : 3 à 30 caractères, lettres sans accent, chiffres, point, tiret ou underscore.', true);
+    }
+    if (payload.password.length < 10 || payload.password.length > 72) {
+      return say('Le mot de passe doit contenir entre 10 et 72 caractères.', true);
+    }
+    submit.disabled = true;
+    submit.textContent = 'Création…';
+    try {
+      const { data, error } = await db.functions.invoke('admin-create-driver', { body: payload });
+      if (error) {
+        console.error('Création livreur:', error);
+        let message = 'Création impossible. Vérifie le déploiement de la fonction et la migration pseudo.';
+        try {
+          const details = await error.context?.json?.();
+          if (details?.error === 'username_exists') message = 'Ce pseudo est déjà utilisé.';
+          else if (details?.error === 'admin_required') message = 'Ton compte ne possède pas les droits administrateur.';
+          else if (details?.error === 'invalid_password') message = 'Le mot de passe doit contenir au moins 10 caractères.';
+        } catch {}
+        return say(message, true);
+      }
+      if (!data?.id) return say('Réponse serveur incomplète : vérifie la liste des livreurs avant de recommencer.', true);
+      form.reset();
+      say(`Compte livreur « ${data.username} » créé.`);
+      await loadDrivers();
+    } catch (error) {
+      console.error(error);
+      say('Erreur réseau pendant la création du compte.', true);
+    } finally {
+      submit.disabled = false;
+      submit.textContent = 'Créer le compte livreur';
+    }
+  });
+
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
     const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at').order('created_at',{ascending:false}).limit(250);
@@ -46,12 +91,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   async function loadDrivers() {
     const list=document.getElementById('driversList');
-    const {data,error}=await db.from('profiles').select('id,full_name,active').eq('role','driver').order('full_name').limit(200);
+    const {data,error}=await db.from('profiles').select('id,full_name,username,active').eq('role','driver').order('full_name').limit(200);
     if(error){list.innerHTML='<li>Lecture des livreurs impossible.</li>'; throw error;}
     const drivers=data||[];
     driversCache=drivers.filter(d=>d.active);
     document.getElementById('statDrivers').textContent=drivers.filter(d=>d.active).length;
-    list.innerHTML=drivers.length?drivers.map(d=>`<li><span><strong>${escape(d.full_name)}</strong></span><i class="${d.active?'is-active':'is-inactive'}">${d.active?'Actif':'Inactif'}</i></li>`).join(''):'<li>Aucun profil livreur.</li>';
+    list.innerHTML=drivers.length?drivers.map(d=>`<li><span><strong>${escape(d.full_name)}</strong><small>${escape(d.username || 'Ancien compte e-mail')}</small></span><i class="${d.active?'is-active':'is-inactive'}">${d.active?'Actif':'Inactif'}</i></li>`).join(''):'<li>Aucun profil livreur.</li>';
     const options=driversCache.map(d=>`<option value="${escape(d.id)}">${escape(d.full_name)}</option>`).join('')||'<option value="">Aucun livreur actif</option>';
     ['tourDriver','assignDriver','stockDriver'].forEach(id=>document.getElementById(id).innerHTML=options);
     refreshTourOptions();

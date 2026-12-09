@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v18-repaired';
+const CACHE_NAME = 'tourneo-pwa-v19-driver-auth';
 
 const APP_FILES = [
   './',
@@ -14,10 +14,10 @@ const APP_FILES = [
   './assets/tourneo.svg',
   './js/config.js?v=1',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261210-sales-visual',
+  './js/admin.js?v=20261210-driver-create',
   './js/admin-tabs.js?v=20261210-v18-repaired',
   './js/driver.js',
-  './js/auth.js?v=20261210-auth-fix',
+  './js/auth.js?v=20261210-pseudo-login',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
   './js/calculator.js?v=20261207-mobile',

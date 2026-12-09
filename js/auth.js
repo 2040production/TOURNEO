@@ -133,7 +133,8 @@ document.addEventListener('DOMContentLoaded', () => {
     submit.disabled = true;
     submit.textContent = 'Connexion…';
 
-    const email = document.getElementById('loginEmail').value.trim();
+    const loginValue = document.getElementById('loginEmail').value.trim();
+    const email = loginValue.includes('@') ? loginValue : `${loginValue.toLowerCase()}@drivers.tourneo.invalid`;
     const password = document.getElementById('loginPassword').value;
 
     const { data, error: signInError } =

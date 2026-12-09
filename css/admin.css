@@ -844,3 +844,30 @@
   .workspace-tabs-left { display: none !important; }
   .workspace-tabs-mobile { display: flex !important; }
 }
+
+/* Création de comptes livreurs */
+.driver-create-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0 24px;
+  padding: 18px;
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, .38);
+}
+.driver-create-form label { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.driver-create-form label:nth-child(3) { grid-column: 1 / -1; }
+.driver-create-form input {
+  width: 100%; min-width: 0; box-sizing: border-box;
+  padding: 12px 13px; border-radius: 9px;
+}
+.driver-create-form button { justify-self: start; }
+.driver-create-form .admin-note { grid-column: 1 / -1; margin: 0; }
+.admin-driver-list li span { display: flex; flex-direction: column; gap: 3px; }
+.admin-driver-list li span small { opacity: .7; font-size: 12px; }
+@media (max-width: 650px) {
+  .driver-create-form { grid-template-columns: 1fr; padding: 14px; }
+  .driver-create-form label:nth-child(3), .driver-create-form .admin-note { grid-column: auto; }
+  .driver-create-form button { width: 100%; }
+}
