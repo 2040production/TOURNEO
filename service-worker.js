@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v4-supabase';
+const CACHE_NAME = 'tourneo-pwa-v10-sales-dashboard';
 
 const APP_FILES = [
   './',
@@ -9,14 +9,14 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css',
+  './css/admin.css?v=20261210-sales-dashboard',
   './css/workflows.css',
   './assets/tourneo.svg',
   './js/config.js?v=1',
   './js/supabase.js?v=1',
-  './js/admin.js',
+  './js/admin.js?v=20261210-sales-dashboard',
   './js/driver.js',
-  './js/auth.js?v=20261209-auth',
+  './js/auth.js?v=20261210-auth-fix',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
   './js/calculator.js?v=20261207-mobile',
@@ -53,7 +53,6 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
 
-  // Ne pas intercepter les ressources externes.
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
@@ -62,7 +61,9 @@ self.addEventListener('fetch', event => {
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
+            caches.open(CACHE_NAME).then(cache =>
+              cache.put('./index.html', copy)
+            );
           }
           return response;
         })
@@ -80,7 +81,9 @@ self.addEventListener('fetch', event => {
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+            caches.open(CACHE_NAME).then(cache =>
+              cache.put(request, copy)
+            );
           }
           return response;
         })

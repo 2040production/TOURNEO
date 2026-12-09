@@ -1,3 +1,4 @@
+
 const AUTH_RETURN_PATH = './?mode=recovery';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -10,121 +11,232 @@ document.addEventListener('DOMContentLoaded', () => {
   const recoveryForm = document.getElementById('recoveryForm');
   const recoveryError = document.getElementById('recoveryError');
   const resetButton = document.getElementById('resetPasswordBtn');
-  const recoveryRequested = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery'
-    || new URLSearchParams(location.search).get('mode') === 'recovery';
+
+  // Détection du retour depuis le lien de récupération Supabase.
+  const recoveryRequested =
+    new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery' ||
+    new URLSearchParams(location.search).get('mode') === 'recovery';
+
   let recoveryMode = recoveryRequested;
+
   document.body.classList.add('login-active');
+
   const showError = message => {
+    if (!error) return;
     error.textContent = message;
     error.hidden = false;
   };
-  const routeFor = profile => profile.role === 'admin' ? 'admin.html' : 'driver.html';
+
+  const routeFor = profile =>
+    profile.role === 'admin' ? 'admin.html' : 'driver.html';
+
   const redirectForSession = async session => {
     if (!session?.user) return false;
+
     const { data: profile, error: profileError } = await client
-      .from('profiles').select('id, full_name, role, active').eq('id', session.user.id).maybeSingle();
-    if (profileError || !profile || !profile.active || !['admin', 'driver'].includes(profile.role)) {
+      .from('profiles')
+      .select('id, full_name, role, active')
+      .eq('id', session.user.id)
+      .maybeSingle();
+
+    if (
+      profileError ||
+      !profile ||
+      !profile.active ||
+      !['admin', 'driver'].includes(profile.role)
+    ) {
       await client.auth.signOut();
-      showError(profileError ? 'Impossible de vérifier le profil. Réessaie dans un instant.' : 'Compte inactif ou profil TOURNEO manquant. Contacte l’administrateur.');
+
+      showError(
+        profileError
+          ? 'Impossible de vérifier le profil. Réessaie dans un instant.'
+          : 'Compte inactif ou profil TOURNEO manquant. Contacte l’administrateur.'
+      );
+
       return false;
     }
-    if (profile.role === 'admin' && new URLSearchParams(location.search).get('outil') === 'historique') {
+
+    if (
+      profile.role === 'admin' &&
+      new URLSearchParams(location.search).get('outil') === 'historique'
+    ) {
       document.getElementById('loginScreen').hidden = true;
       document.getElementById('tourneoApp').hidden = false;
       document.body.classList.remove('login-active');
-      document.getElementById('logoutBtn')?.addEventListener('click', () => client.auth.signOut().then(() => location.replace('index.html')));
+
+      document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+        await client.auth.signOut();
+        location.replace('index.html');
+      });
+
       return true;
     }
+
     window.location.replace(routeFor(profile));
     return true;
   };
 
   if (!client) {
-    showError('La connexion à Supabase n’est pas disponible. Vérifie la configuration puis recharge la page.');
-    submit.disabled = true;
+    showError(
+      'La connexion à Supabase n’est pas disponible. Vérifie la configuration puis recharge la page.'
+    );
+
+    if (submit) submit.disabled = true;
     return;
   }
 
   const showRecoveryForm = () => {
     recoveryMode = true;
-    document.querySelector('.login-card h1').textContent = 'Créer ton mot de passe';
-    document.querySelector('.login-description').textContent = 'Choisis un mot de passe pour accéder à ton espace administrateur.';
+
+    const title = document.querySelector('.login-card h1');
+    const description = document.querySelector('.login-description');
+
+    if (title) title.textContent = 'Créer ton mot de passe';
+
+    if (description) {
+      description.textContent =
+        'Choisis un mot de passe pour accéder à ton espace administrateur.';
+    }
+
     form.hidden = true;
-    resetButton.hidden = true;
-    recoveryForm.hidden = false;
+
+    if (resetButton) resetButton.hidden = true;
+    if (recoveryForm) recoveryForm.hidden = false;
   };
 
-  if (recoveryRequested) showRecoveryForm();
+  if (recoveryRequested) {
+    showRecoveryForm();
+  }
 
-  client.auth.onAuthStateChange((event, session) => {
-    if (event === 'PASSWORD_RECOVERY') showRecoveryForm();
+  client.auth.onAuthStateChange(event => {
+    if (event === 'PASSWORD_RECOVERY') {
+      showRecoveryForm();
+    }
   });
 
   client.auth.getSession().then(({ data, error: sessionError }) => {
-    if (sessionError) showError('La session n’a pas pu être vérifiée. Recharge la page.');
-    else if (recoveryMode) showRecoveryForm();
-    else redirectForSession(data.session);
+    if (sessionError) {
+      showError('La session n’a pas pu être vérifiée. Recharge la page.');
+    } else if (recoveryMode) {
+      showRecoveryForm();
+    } else {
+      redirectForSession(data.session);
+    }
   });
 
+  // CONNEXION
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    error.hidden = true;
+
+    if (error) error.hidden = true;
+
     submit.disabled = true;
     submit.textContent = 'Connexion…';
+
     const email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPassword').value;
-    const { data, error: signInError } = await client.auth.signInWithPassword({ email, password });
+
+    const { data, error: signInError } =
+      await client.auth.signInWithPassword({ email, password });
+
     if (signInError) {
       showError('Connexion impossible. Vérifie ton e-mail et ton mot de passe.');
+
       submit.disabled = false;
       submit.innerHTML = 'Accéder à TOURNEO <span>→</span>';
       return;
     }
+
     await redirectForSession(data.session);
+
     submit.disabled = false;
     submit.innerHTML = 'Accéder à TOURNEO <span>→</span>';
   });
 
+  // MOT DE PASSE OUBLIÉ
   resetButton?.addEventListener('click', async () => {
-    error.hidden = true;
+    if (error) error.hidden = true;
+
     const email = document.getElementById('loginEmail').value.trim();
-    if (!email) return showError('Saisis ton adresse e-mail, puis clique sur « Mot de passe oublié ? ».');
-    const { error: resetError } = await client.auth.resetPasswordForEmail(email, {
-      redirectTo: new URL(AUTH_RETURN_PATH, window.location.href).href
-    });
-    if (resetError) showError('L’envoi du lien a échoué. Vérifie les réglages e-mail Supabase.');
-    else showError('Si cette adresse possède un compte, un lien de réinitialisation vient d’être envoyé.');
+
+    if (!email) {
+      return showError(
+        'Saisis ton adresse e-mail, puis clique sur « Mot de passe oublié ? ».'
+      );
+    }
+
+    const { error: resetError } =
+      await client.auth.resetPasswordForEmail(email, {
+        redirectTo: new URL(AUTH_RETURN_PATH, window.location.href).href
+      });
+
+    if (resetError) {
+      showError(
+        'L’envoi du lien a échoué. Vérifie les réglages e-mail Supabase.'
+      );
+    } else {
+      showError(
+        'Si cette adresse possède un compte, un lien de réinitialisation vient d’être envoyé.'
+      );
+    }
   });
 
+  // NOUVEAU MOT DE PASSE
   recoveryForm?.addEventListener('submit', async event => {
     event.preventDefault();
+
     recoveryError.hidden = true;
-    const newPassword = document.getElementById('newPassword').value;
-    const confirmPassword = document.getElementById('confirmPassword').value;
-    const recoverySubmit = recoveryForm.querySelector('button[type="submit"]');
+
+    const newPassword =
+      document.getElementById('newPassword').value;
+
+    const confirmPassword =
+      document.getElementById('confirmPassword').value;
+
+    const recoverySubmit =
+      recoveryForm.querySelector('button[type="submit"]');
+
     if (newPassword.length < 8) {
-      recoveryError.textContent = 'Le mot de passe doit contenir au moins 8 caractères.';
+      recoveryError.textContent =
+        'Le mot de passe doit contenir au moins 8 caractères.';
+
       recoveryError.hidden = false;
       return;
     }
+
     if (newPassword !== confirmPassword) {
-      recoveryError.textContent = 'Les deux mots de passe ne correspondent pas.';
+      recoveryError.textContent =
+        'Les deux mots de passe ne correspondent pas.';
+
       recoveryError.hidden = false;
       return;
     }
+
     recoverySubmit.disabled = true;
     recoverySubmit.textContent = 'Enregistrement…';
-    const { error: updateError } = await client.auth.updateUser({ password: newPassword });
+
+    const { error: updateError } =
+      await client.auth.updateUser({ password: newPassword });
+
     if (updateError) {
-      recoveryError.textContent = 'Impossible d’enregistrer ce mot de passe. Le lien a peut-être expiré ; demande un nouveau lien.';
+      recoveryError.textContent =
+        'Impossible d’enregistrer ce mot de passe. Le lien a peut-être expiré ; demande un nouveau lien.';
+
       recoveryError.hidden = false;
       recoverySubmit.disabled = false;
-      recoverySubmit.innerHTML = 'Enregistrer le mot de passe <span>→</span>';
+      recoverySubmit.innerHTML =
+        'Enregistrer le mot de passe <span>→</span>';
+
       return;
     }
-    recoveryError.textContent = 'Mot de passe enregistré. Ouverture de ton espace…';
+
+    recoveryError.textContent =
+      'Mot de passe enregistré. Ouverture de ton espace…';
+
     recoveryError.hidden = false;
+
     const { data } = await client.auth.getSession();
+
     await redirectForSession(data.session);
   });
 });

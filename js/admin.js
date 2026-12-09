@@ -5,7 +5,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const euros = value => new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((Number(value)||0)/100);
   const date = value => new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
   const say = (message, bad=false) => { alertBox.textContent=message; alertBox.hidden=false; alertBox.classList.toggle('is-error',bad); };
-  let productCatalog=[], driversCache=[], toursCache=[], ordersCache=[];
+  let productCatalog=[], driversCache=[], toursCache=[], ordersCache=[], stockRows=[], stockChart=null;
+  let salesChart=null;
   if (!db) return say('Supabase ne démarre pas. Vérifie la configuration et recharge.', true);
 
   const { data: sessionData } = await db.auth.getSession();
@@ -21,7 +22,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,customer_name,address,status,expected_total,created_at').order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at').order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
     ordersCache=orders;
@@ -30,8 +31,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('statPending').textContent=orders.filter(o=>o.status==='pending').length;
     document.getElementById('statDelivery').textContent=orders.filter(o=>o.status==='in_delivery').length;
     document.getElementById('statRevenue').textContent=euros(orders.reduce((sum,o)=>sum+Number(o.expected_total||0),0));
-    body.innerHTML=orders.length ? orders.map(o=>`<tr><td>#${escape(o.order_number)}</td><td><strong>${escape(o.customer_name)}</strong><small>${escape(o.address)}</small></td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
-    document.getElementById('assignOrder').innerHTML=orders.filter(o=>['pending','assigned','not_delivered'].includes(o.status)).map(o=>`<option value="${escape(o.id)}">#${escape(o.order_number)} · ${escape(o.customer_name)} · ${escape(statusLabel(o.status))}</option>`).join('')||'<option value="">Aucune commande à affecter</option>';
+    body.innerHTML=orders.length ? orders.map(o=>`<tr><td>#${escape(o.order_number)}</td><td>${escape(o.address)}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
+    document.getElementById('assignOrder').innerHTML=orders.filter(o=>['pending','assigned','not_delivered'].includes(o.status)).map(o=>`<option value="${escape(o.id)}">#${escape(o.order_number)} · ${escape(statusLabel(o.status))}</option>`).join('')||'<option value="">Aucune commande à affecter</option>';
   }
   async function loadProducts() {
     const list=document.getElementById('productsList');
@@ -40,6 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     productCatalog=data||[];
     list.innerHTML=data?.length?data.map(p=>`<li><span><strong>${escape(p.name)}</strong><small>${escape(p.unit)} · ${euros(p.default_price)}</small></span><i class="${p.active?'is-active':'is-inactive'}">${p.active?'Actif':'Inactif'}</i></li>`).join(''):'<li>Aucun produit au catalogue.</li>';
     document.getElementById('stockProduct').innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';
+    const chartSelect=document.getElementById('stockChartProduct');const chartPrevious=chartSelect.value;chartSelect.innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';if(chartPrevious&&productCatalog.some(p=>p.id===chartPrevious&&p.active))chartSelect.value=chartPrevious;if(stockRows.length)renderStockChart();
     refreshOrderLinesOptions();
   }
   async function loadDrivers() {
@@ -79,12 +81,156 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('orderLines').appendChild(row);
     const select=row.querySelector('select');if(select.selectedOptions[0])row.querySelector('[name="unit_price"]').value=select.selectedOptions[0].dataset.price||'0';
   }
+  function renderStockChart(){
+    const select=document.getElementById('stockChartProduct');
+    const selected=select.value||productCatalog.find(p=>p.active)?.id||'';
+    const product=productCatalog.find(p=>p.id===selected);
+    const rows=stockRows.filter(r=>r.product_id===selected);
+    const grouped=new Map();
+    rows.forEach(r=>{
+      const label=r.location==='central'?'Réserve générale':(r.profiles?.full_name||'Livreur');
+      const available=Math.max(0,Number(r.quantity_on_hand||0)-Number(r.quantity_reserved||0));
+      grouped.set(label,(grouped.get(label)||0)+available);
+    });
+    const labels=[...grouped.keys()], values=[...grouped.values()];
+    const empty=document.getElementById('stockChartEmpty');
+    empty.hidden=values.some(v=>v>0);
+    document.getElementById('stockChartLegend').innerHTML=labels.map((label,i)=>`<div class="stock-legend-item"><span class="stock-legend-dot" style="--legend-index:${i}"></span><span>${escape(label)}</span><strong>${values[i].toLocaleString('fr-FR')} ${escape(product?.unit||'')}</strong></div>`).join('')||'<span class="stock-legend-muted">Aucun emplacement pour ce produit.</span>';
+    if(!window.Chart)return;
+    const canvas=document.getElementById('stockDistributionChart');
+    if(stockChart)stockChart.destroy();
+    stockChart=new Chart(canvas,{type:'doughnut',data:{labels,datasets:[{data:values,backgroundColor:['#9272f5','#42c9a0','#5b9de8','#f0b35b','#e879a8','#70c6d8','#a6b0c5'],borderColor:'#151d30',borderWidth:4,hoverOffset:7}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${Number(ctx.raw).toLocaleString('fr-FR')} ${product?.unit||''}`}}}}});
+  }
   async function loadCentralStock(){
     const body=document.getElementById('centralStock');
-    const {data,error}=await db.from('stock_balances').select('id,quantity_on_hand,products(name,unit)').eq('location','central').order('updated_at',{ascending:false}).limit(250);
-    if(error){body.innerHTML='<tr><td colspan="2">Stock central indisponible.</td></tr>';throw error;}
-    body.innerHTML=data?.length?data.map(r=>`<tr><td>${escape(r.products?.name||'Produit')} · ${escape(r.products?.unit||'')}</td><td>${escape(r.quantity_on_hand)}</td></tr>`).join(''):'<tr><td colspan="2">Aucun stock central enregistré.</td></tr>';
+    const {data,error}=await db.from('stock_balances').select('product_id,location,driver_id,quantity_on_hand,quantity_reserved,products(name,unit),profiles(full_name)').order('updated_at',{ascending:false}).limit(500);
+    if(error){body.innerHTML='<tr><td colspan="3">Stocks indisponibles.</td></tr>';throw error;}
+    stockRows=data||[];
+    body.innerHTML=stockRows.length?stockRows.map(r=>{const available=Number(r.quantity_on_hand)-Number(r.quantity_reserved||0);return `<tr><td>${r.location==='central'?'Réserve générale':escape(r.profiles?.full_name||'Livreur')}</td><td>${escape(r.products?.name||'Produit')} <small>${escape(r.products?.unit||'')}</small></td><td><strong>${available.toLocaleString('fr-FR',{maximumFractionDigits:3})}</strong>${Number(r.quantity_reserved||0)>0?` <small>${escape(r.quantity_reserved)} réservé</small>`:''}</td></tr>`}).join(''):'<tr><td colspan="3">Aucun stock enregistré. Ajoute une réception ci-dessus.</td></tr>';
+    document.getElementById('stockLineCount').textContent=`${stockRows.length} ligne${stockRows.length>1?'s':''}`;
+    const chartSelect=document.getElementById('stockChartProduct');
+    const previous=chartSelect.value;
+    chartSelect.innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';
+    if(previous&&productCatalog.some(p=>p.id===previous&&p.active))chartSelect.value=previous;
+    renderStockChart();
   }
+  document.getElementById('stockChartProduct').addEventListener('change',renderStockChart);
+
+  async function loadSalesChart(){
+    const periodSelect=document.getElementById('salesPeriod');
+    const days=Number(periodSelect?.value)||30;
+    const start=new Date();
+    start.setHours(0,0,0,0);
+    start.setDate(start.getDate()-(days-1));
+
+    const {data,error}=await db
+      .from('orders')
+      .select('expected_total,created_at,status')
+      .gte('created_at',start.toISOString())
+      .order('created_at',{ascending:true})
+      .limit(1000);
+
+    const empty=document.getElementById('salesChartEmpty');
+    const revenueNode=document.getElementById('salesRevenue');
+    const countNode=document.getElementById('salesOrderCount');
+
+    if(error){
+      console.error('Chargement du graphique des ventes impossible :',error);
+      empty.textContent='Graphique indisponible : vérifie les droits de lecture des commandes.';
+      empty.hidden=false;
+      revenueNode.textContent='—';
+      countNode.textContent='—';
+      if(salesChart){salesChart.destroy();salesChart=null;}
+      return;
+    }
+
+    const delivered=(data||[]).filter(order=>order.status==='delivered');
+    const buckets=new Map();
+
+    for(let i=0;i<days;i++){
+      const day=new Date(start);
+      day.setDate(start.getDate()+i);
+      const key=day.toLocaleDateString('sv-SE');
+      buckets.set(key,0);
+    }
+
+    delivered.forEach(order=>{
+      const key=new Date(order.created_at).toLocaleDateString('sv-SE');
+      if(buckets.has(key)){
+        buckets.set(key,buckets.get(key)+(Number(order.expected_total)||0)/100);
+      }
+    });
+
+    const labels=[...buckets.keys()];
+    const values=[...buckets.values()];
+    const total=delivered.reduce((sum,order)=>sum+(Number(order.expected_total)||0),0);
+
+    revenueNode.textContent=euros(total);
+    countNode.textContent=String(delivered.length);
+    empty.hidden=delivered.length>0;
+
+    if(!window.Chart)return;
+
+    const canvas=document.getElementById('salesChart');
+    if(salesChart)salesChart.destroy();
+
+    salesChart=new Chart(canvas,{
+      type:'line',
+      data:{
+        labels,
+        datasets:[{
+          label:'Montant des commandes livrées',
+          data:values,
+          borderColor:'#9272f5',
+          backgroundColor:'rgba(146,114,245,.16)',
+          borderWidth:2.5,
+          fill:true,
+          tension:.35,
+          pointRadius:2,
+          pointHoverRadius:5,
+          pointBackgroundColor:'#b9a7ff'
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        interaction:{intersect:false,mode:'index'},
+        plugins:{
+          legend:{display:false},
+          tooltip:{
+            callbacks:{
+              label:context=>' '+new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(context.parsed.y)
+            }
+          }
+        },
+        scales:{
+          x:{
+            grid:{display:false},
+            ticks:{
+              color:'#8f9db5',
+              maxTicksLimit:days===7?7:days===30?10:12,
+              callback:function(value){
+                const label=this.getLabelForValue(value);
+                const parts=label.split('-');
+                return parts.length===3?`${parts[2]}/${parts[1]}`:label;
+              }
+            },
+            border:{display:false}
+          },
+          y:{
+            beginAtZero:true,
+            grid:{color:'rgba(255,255,255,.07)'},
+            ticks:{
+              color:'#8f9db5',
+              callback:value=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(value)+' €'
+            },
+            border:{display:false}
+          }
+        }
+      }
+    });
+  }
+
   async function loadClosures(){
     const body=document.getElementById('closuresTable');
     const {data,error}=await db.from('tour_closures').select('id,expected_cash,actual_cash,variance,driver_note,submitted_at,profiles!tour_closures_driver_id_fkey(full_name)').eq('status','submitted').order('submitted_at',{ascending:false}).limit(100);
@@ -93,11 +239,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   async function refresh() {
     document.getElementById('refreshAdmin').disabled=true;
-    try { await Promise.all([loadOrders(),loadProducts(),loadDrivers(),loadTours(),loadCentralStock(),loadClosures()]); alertBox.hidden=true; }
+    try { await Promise.all([loadOrders(),loadProducts(),loadDrivers(),loadTours(),loadCentralStock(),loadClosures(),loadSalesChart()]); alertBox.hidden=true; }
     catch(error) { console.error(error); say('Certaines données n’ont pas pu être chargées. Recharge ou vérifie la configuration Supabase.',true); }
     finally { document.getElementById('refreshAdmin').disabled=false; }
   }
   document.getElementById('refreshAdmin').addEventListener('click',refresh);
+  document.getElementById('salesPeriod').addEventListener('change',loadSalesChart);
   document.getElementById('productForm').addEventListener('submit',async event=>{
     event.preventDefault(); const form=event.currentTarget; const values=Object.fromEntries(new FormData(form));
     const {error}=await db.from('products').insert({name:values.name.trim(),unit:values.unit.trim(),default_price:Math.round((Number(values.default_price)||0)*100)});
@@ -123,7 +270,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     event.preventDefault(); const form=event.currentTarget; const v=Object.fromEntries(new FormData(form));
     const items=[...document.querySelectorAll('.order-line')].map(line=>({product_id:line.querySelector('[name="product_id"]').value,quantity:Number(line.querySelector('[name="quantity"]').value),unit_price:Number(line.querySelector('[name="unit_price"]').value)}));
     if(!items.length)return say('Ajoute au moins un article à la commande.',true);
-    const {error}=await db.rpc('create_order_with_items',{p_customer_name:v.customer_name.trim(),p_address:v.address.trim(),p_instructions:v.instructions.trim(),p_expected_total:Number(v.expected_total),p_items:items});
+    const {error}=await db.rpc('create_order_with_items',{p_customer_name:'Sans nom',p_address:v.address.trim(),p_instructions:v.instructions.trim(),p_expected_total:Number(v.expected_total),p_items:items});
     if(error){console.error(error);return say('Commande non créée : vérifie que la migration des fonctions métier est installée et que les champs sont valides.',true);}
     form.reset();document.getElementById('orderLines').replaceChildren();document.getElementById('orderTotal').value='0';say('Commande et articles enregistrés dans Supabase.');await Promise.all([loadOrders(),loadClosures()]);
   });
@@ -139,11 +286,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(error){console.error(error);const msg=error.message?.includes('insufficient_driver_stock')?'Stock disponible insuffisant pour cette affectation.':'Affectation refusée : vérifie la tournée, les articles, le stock et la migration RPC.';return say(msg,true);}
     say('Commande affectée et stock réservé.');await Promise.all([loadOrders(),loadTours(),loadCentralStock()]);
   });
+  const stockOperation=document.getElementById('stockOperation');
+  const stockDriverField=document.getElementById('stockDriverField');
+  function updateStockForm(){
+    const needsDriver=stockOperation.value!=='receive_central_stock';
+    stockDriverField.hidden=!needsDriver;
+    stockDriverField.style.display=needsDriver?'':'none';
+    document.getElementById('stockDriver').required=needsDriver;
+  }
+  stockOperation.addEventListener('change',updateStockForm);
+  updateStockForm();
   document.getElementById('stockForm').addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(event.currentTarget));
-    const {error}=await db.rpc(v.operation,{p_driver_id:v.driver_id,p_product_id:v.product_id,p_quantity:Number(v.quantity),p_note:v.note||''});
+    const args={p_product_id:v.product_id,p_quantity:Number(v.quantity),p_note:v.note||''};
+    if(v.operation!=='receive_central_stock')args.p_driver_id=v.driver_id;
+    const {error}=await db.rpc(v.operation,args);
     if(error){console.error(error);return say('Mouvement refusé : quantité, stock disponible ou migration RPC à vérifier.',true);}
-    say(v.operation==='restock_driver'?'Livreur réapprovisionné.':'Stock retourné au dépôt.');event.currentTarget.elements.quantity.value='';await loadCentralStock();
+    say(v.operation==='receive_central_stock'?'Quantité ajoutée à la réserve générale.':v.operation==='restock_driver'?'Stock transféré au livreur.':'Stock retourné à la réserve générale.');event.currentTarget.elements.quantity.value='';event.currentTarget.elements.note.value='';await loadCentralStock();
   });
   document.getElementById('closuresTable').addEventListener('click',async event=>{
     const button=event.target.closest('[data-review]');if(!button)return;
