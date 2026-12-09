@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v4-supabase';
+const CACHE_NAME = 'tourneo-pwa-v5-supabase';
 
 const APP_FILES = [
   './',
