@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v12-admin-tabs';
+const CACHE_NAME = 'tourneo-pwa-v13-orbit-dashboard';
 
 const APP_FILES = [
   './',
@@ -9,13 +9,13 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css?v=20261210-tabs',
+  './css/admin.css?v=20261210-orbit',
   './css/workflows.css',
   './assets/tourneo.svg',
   './js/config.js?v=1',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261210-sales-dashboard',
-  './js/admin-tabs.js?v=20261210-tabs',
+  './js/admin.js?v=20261210-sales-visual',
+  './js/admin-tabs.js?v=20261210-orbit',
   './js/driver.js',
   './js/auth.js?v=20261210-auth-fix',
   './js/parser.js?v=20261207-mobile',

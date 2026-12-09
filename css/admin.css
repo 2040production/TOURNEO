@@ -250,3 +250,139 @@
     box-shadow: inset 0 3px #9272f5;
   }
 }
+
+
+/* TOURNEO — composition desktop : navigation en cartes autour du graphique */
+@media (min-width: 851px) {
+  .admin-workspace {
+    grid-template-columns: minmax(178px, 205px) minmax(480px, 1fr) minmax(178px, 205px);
+    gap: 16px;
+    align-items: center;
+  }
+  .admin-workspace-center {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sales-panel {
+    margin: 0;
+    padding: 22px 24px 18px;
+    border-color: rgba(146,114,245,.22);
+    background:
+      radial-gradient(ellipse at 50% 0%,rgba(146,114,245,.13),transparent 58%),
+      linear-gradient(155deg,#172139,#10192b);
+    box-shadow: 0 18px 48px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.035);
+  }
+  .sales-panel-heading { align-items: center; }
+  .sales-panel-heading h2 { font-size: 19px; letter-spacing: -.3px; }
+  .sales-panel-heading p { font-size: 11px; }
+  .sales-summary {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+    margin: 16px 0 12px;
+  }
+  .sales-summary > div {
+    padding: 11px 13px;
+    border: 1px solid rgba(255,255,255,.065);
+    border-radius: 10px;
+    background: rgba(7,14,27,.42);
+  }
+  .sales-summary span { font-size: 10px; }
+  .sales-summary strong { font-size: 20px; letter-spacing: -.4px; }
+  .sales-chart-wrap { height: 300px; min-height: 300px; max-height: 300px; }
+  .workspace-tabs {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .workspace-tab {
+    min-height: 76px;
+    gap: 12px;
+    padding: 13px;
+    border: 1px solid rgba(255,255,255,.075);
+    border-radius: 13px;
+    background: linear-gradient(145deg,rgba(23,33,53,.96),rgba(15,23,39,.96));
+    box-shadow: 0 8px 22px rgba(0,0,0,.12);
+  }
+  .workspace-tab:hover {
+    transform: translateY(-1px);
+    border-color: rgba(146,114,245,.28);
+    background: linear-gradient(145deg,rgba(30,41,66,.98),rgba(17,26,44,.98));
+  }
+  .workspace-tab[aria-pressed="true"] {
+    border-color: rgba(146,114,245,.55);
+    background: linear-gradient(120deg,rgba(146,114,245,.22),rgba(23,33,53,.98));
+    box-shadow: inset 3px 0 #9272f5, 0 8px 24px rgba(0,0,0,.15);
+  }
+  .tab-icon {
+    display: grid;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid rgba(146,114,245,.25);
+    border-radius: 10px;
+    background: rgba(146,114,245,.12);
+    color: #c6b8ff;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .tab-copy { display: grid; min-width: 0; gap: 4px; }
+  .tab-copy strong { color: #edf2fb; font-size: 12px; }
+  .tab-copy small { color: #8f9db5; font-size: 9px; font-weight: 450; line-height: 1.35; }
+  .workspace-tabs-mobile { display: none !important; }
+  .admin-panels .tab-panel { border-color: rgba(146,114,245,.18); }
+}
+@media (min-width: 851px) and (max-width: 1120px) {
+  .admin-workspace { grid-template-columns: 150px minmax(0,1fr) 150px; gap: 10px; }
+  .workspace-tab { min-height: 66px; padding: 9px; gap: 8px; }
+  .tab-icon { flex-basis: 29px; width: 29px; height: 29px; }
+  .sales-chart-wrap { height: 250px; min-height: 250px; max-height: 250px; }
+}
+@media (max-width: 850px) {
+  .admin-workspace { display: flex; flex-direction: column; gap: 12px; }
+  .admin-workspace-center { display: contents; }
+  .sales-panel { order: 0; width: 100%; }
+  .admin-panels { order: 1; width: 100%; }
+  .workspace-tabs-left, .workspace-tabs-right { display: none !important; }
+  .workspace-tabs-mobile { display: flex !important; }
+  .sales-summary > div {
+    padding: 9px 11px;
+    border: 1px solid rgba(255,255,255,.065);
+    border-radius: 9px;
+    background: rgba(7,14,27,.38);
+  }
+}
+
+.sales-chart-empty {
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 7px;
+  padding: 18px;
+  border: 1px dashed rgba(146,114,245,.25);
+  border-radius: 12px;
+  background: rgba(8,15,28,.28);
+  color: #aebbd0;
+  font-size: 12px;
+  text-align: center;
+}
+.sales-chart-empty::before {
+  content: "—";
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(146,114,245,.13);
+  color: #c6b8ff;
+  font-size: 20px;
+}

@@ -164,42 +164,72 @@ document.addEventListener('DOMContentLoaded', async () => {
     const labels=[...buckets.keys()];
     const values=[...buckets.values()];
     const total=delivered.reduce((sum,order)=>sum+(Number(order.expected_total)||0),0);
+    const totalDaily=values.reduce((sum,value)=>sum+value,0);
+    const hasSales=delivered.length>0 && totalDaily>0;
 
     revenueNode.textContent=euros(total);
     countNode.textContent=String(delivered.length);
-    empty.hidden=delivered.length>0;
+    empty.textContent=hasSales?'':'Aucune vente livrée sur cette période';
+    empty.hidden=hasSales;
 
     if(!window.Chart)return;
 
     const canvas=document.getElementById('salesChart');
-    if(salesChart)salesChart.destroy();
+    if(salesChart){salesChart.destroy();salesChart=null;}
+
+    // Sans vente, on privilégie un état vide propre plutôt qu'une ligne plate
+    // et une échelle trompeuse de 0 à 1 €.
+    canvas.style.display=hasSales?'block':'none';
+    if(!hasSales)return;
+
+    const maxValue=Math.max(...values,0);
+    const niceMax=maxValue<=10?10:maxValue<=25?25:maxValue<=50?50:maxValue<=100?100:Math.ceil(maxValue/100)*100;
+    const currency=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+    const shortDate=value=>{
+      const parts=String(value).split('-');
+      return parts.length===3?`${parts[2]}/${parts[1]}`:value;
+    };
 
     salesChart=new Chart(canvas,{
       type:'line',
       data:{
         labels,
         datasets:[{
-          label:'Montant des commandes livrées',
+          label:'Ventes livrées',
           data:values,
-          borderColor:'#9272f5',
+          borderColor:'#a58bff',
           backgroundColor:'rgba(146,114,245,.16)',
-          borderWidth:2.5,
+          borderWidth:3,
           fill:true,
-          tension:.35,
-          pointRadius:2,
-          pointHoverRadius:5,
-          pointBackgroundColor:'#b9a7ff'
+          tension:.38,
+          cubicInterpolationMode:'monotone',
+          pointRadius:context=>context.raw>0?3:0,
+          pointHoverRadius:6,
+          pointHitRadius:12,
+          pointBackgroundColor:'#d2c5ff',
+          pointBorderColor:'#9272f5',
+          pointBorderWidth:2,
+          spanGaps:false
         }]
       },
       options:{
         responsive:true,
         maintainAspectRatio:false,
         interaction:{intersect:false,mode:'index'},
+        layout:{padding:{top:8,right:12,bottom:0,left:4}},
         plugins:{
           legend:{display:false},
           tooltip:{
+            displayColors:false,
+            backgroundColor:'#111a2b',
+            borderColor:'rgba(165,139,255,.4)',
+            borderWidth:1,
+            padding:11,
+            titleColor:'#c6b8ff',
+            bodyColor:'#fff',
             callbacks:{
-              label:context=>' '+new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(context.parsed.y)
+              title:items=>shortDate(items[0]?.label||''),
+              label:context=>' '+currency.format(context.parsed.y)
             }
           }
         },
@@ -207,22 +237,26 @@ document.addEventListener('DOMContentLoaded', async () => {
           x:{
             grid:{display:false},
             ticks:{
-              color:'#8f9db5',
-              maxTicksLimit:days===7?7:days===30?10:12,
+              color:'#8795ad',
+              maxTicksLimit:days===7?7:days===30?8:10,
+              maxRotation:0,
+              autoSkip:true,
               callback:function(value){
-                const label=this.getLabelForValue(value);
-                const parts=label.split('-');
-                return parts.length===3?`${parts[2]}/${parts[1]}`:label;
+                return shortDate(this.getLabelForValue(value));
               }
             },
             border:{display:false}
           },
           y:{
             beginAtZero:true,
-            grid:{color:'rgba(255,255,255,.07)'},
+            min:0,
+            max:niceMax,
+            grid:{color:'rgba(255,255,255,.065)',drawTicks:false},
             ticks:{
-              color:'#8f9db5',
-              callback:value=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(value)+' €'
+              color:'#8795ad',
+              count:5,
+              padding:10,
+              callback:value=>currency.format(value)
             },
             border:{display:false}
           }
