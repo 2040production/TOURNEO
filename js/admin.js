@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,customer_name,address,status,expected_total,created_at').order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at').order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
     ordersCache=orders;
@@ -30,8 +30,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('statPending').textContent=orders.filter(o=>o.status==='pending').length;
     document.getElementById('statDelivery').textContent=orders.filter(o=>o.status==='in_delivery').length;
     document.getElementById('statRevenue').textContent=euros(orders.reduce((sum,o)=>sum+Number(o.expected_total||0),0));
-    body.innerHTML=orders.length ? orders.map(o=>`<tr><td>#${escape(o.order_number)}</td><td><strong>${escape(o.customer_name)}</strong><small>${escape(o.address)}</small></td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
-    document.getElementById('assignOrder').innerHTML=orders.filter(o=>['pending','assigned','not_delivered'].includes(o.status)).map(o=>`<option value="${escape(o.id)}">#${escape(o.order_number)} · ${escape(o.customer_name)} · ${escape(statusLabel(o.status))}</option>`).join('')||'<option value="">Aucune commande à affecter</option>';
+    body.innerHTML=orders.length ? orders.map(o=>`<tr><td>#${escape(o.order_number)}</td><td>${escape(o.address)}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
+    document.getElementById('assignOrder').innerHTML=orders.filter(o=>['pending','assigned','not_delivered'].includes(o.status)).map(o=>`<option value="${escape(o.id)}">#${escape(o.order_number)} · ${escape(statusLabel(o.status))}</option>`).join('')||'<option value="">Aucune commande à affecter</option>';
   }
   async function loadProducts() {
     const list=document.getElementById('productsList');
@@ -123,7 +123,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     event.preventDefault(); const form=event.currentTarget; const v=Object.fromEntries(new FormData(form));
     const items=[...document.querySelectorAll('.order-line')].map(line=>({product_id:line.querySelector('[name="product_id"]').value,quantity:Number(line.querySelector('[name="quantity"]').value),unit_price:Number(line.querySelector('[name="unit_price"]').value)}));
     if(!items.length)return say('Ajoute au moins un article à la commande.',true);
-    const {error}=await db.rpc('create_order_with_items',{p_customer_name:v.customer_name.trim(),p_address:v.address.trim(),p_instructions:v.instructions.trim(),p_expected_total:Number(v.expected_total),p_items:items});
+    const {error}=await db.rpc('create_order_with_items',{p_customer_name:'Sans nom',p_address:v.address.trim(),p_instructions:v.instructions.trim(),p_expected_total:Number(v.expected_total),p_items:items});
     if(error){console.error(error);return say('Commande non créée : vérifie que la migration des fonctions métier est installée et que les champs sont valides.',true);}
     form.reset();document.getElementById('orderLines').replaceChildren();document.getElementById('orderTotal').value='0';say('Commande et articles enregistrés dans Supabase.');await Promise.all([loadOrders(),loadClosures()]);
   });
