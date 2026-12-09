@@ -81,9 +81,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   async function loadCentralStock(){
     const body=document.getElementById('centralStock');
-    const {data,error}=await db.from('stock_balances').select('id,quantity_on_hand,products(name,unit)').eq('location','central').order('updated_at',{ascending:false}).limit(250);
-    if(error){body.innerHTML='<tr><td colspan="2">Stock central indisponible.</td></tr>';throw error;}
-    body.innerHTML=data?.length?data.map(r=>`<tr><td>${escape(r.products?.name||'Produit')} · ${escape(r.products?.unit||'')}</td><td>${escape(r.quantity_on_hand)}</td></tr>`).join(''):'<tr><td colspan="2">Aucun stock central enregistré.</td></tr>';
+    const {data,error}=await db.from('stock_balances').select('location,driver_id,quantity_on_hand,quantity_reserved,products(name,unit),profiles(full_name)').order('updated_at',{ascending:false}).limit(500);
+    if(error){body.innerHTML='<tr><td colspan="3">Stocks indisponibles.</td></tr>';throw error;}
+    body.innerHTML=data?.length?data.map(r=>`<tr><td>${r.location==='central'?'Réserve générale':escape(r.profiles?.full_name||'Livreur')}</td><td>${escape(r.products?.name||'Produit')} · ${escape(r.products?.unit||'')}</td><td>${escape(Number(r.quantity_on_hand)-Number(r.quantity_reserved||0))}${Number(r.quantity_reserved||0)>0?` <small>(${escape(r.quantity_reserved)} réservé)</small>`:''}</td></tr>`).join(''):'<tr><td colspan="3">Aucun stock enregistré. Ajoute une réception ci-dessus.</td></tr>';
   }
   async function loadClosures(){
     const body=document.getElementById('closuresTable');
@@ -139,11 +139,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(error){console.error(error);const msg=error.message?.includes('insufficient_driver_stock')?'Stock disponible insuffisant pour cette affectation.':'Affectation refusée : vérifie la tournée, les articles, le stock et la migration RPC.';return say(msg,true);}
     say('Commande affectée et stock réservé.');await Promise.all([loadOrders(),loadTours(),loadCentralStock()]);
   });
+  const stockOperation=document.getElementById('stockOperation');
+  const stockDriverField=document.getElementById('stockDriverField');
+  function updateStockForm(){
+    const needsDriver=stockOperation.value!=='receive_central_stock';
+    stockDriverField.hidden=!needsDriver;
+    stockDriverField.style.display=needsDriver?'':'none';
+    document.getElementById('stockDriver').required=needsDriver;
+  }
+  stockOperation.addEventListener('change',updateStockForm);
+  updateStockForm();
   document.getElementById('stockForm').addEventListener('submit',async event=>{
     event.preventDefault();const v=Object.fromEntries(new FormData(event.currentTarget));
-    const {error}=await db.rpc(v.operation,{p_driver_id:v.driver_id,p_product_id:v.product_id,p_quantity:Number(v.quantity),p_note:v.note||''});
+    const args={p_product_id:v.product_id,p_quantity:Number(v.quantity),p_note:v.note||''};
+    if(v.operation!=='receive_central_stock')args.p_driver_id=v.driver_id;
+    const {error}=await db.rpc(v.operation,args);
     if(error){console.error(error);return say('Mouvement refusé : quantité, stock disponible ou migration RPC à vérifier.',true);}
-    say(v.operation==='restock_driver'?'Livreur réapprovisionné.':'Stock retourné au dépôt.');event.currentTarget.elements.quantity.value='';await loadCentralStock();
+    say(v.operation==='receive_central_stock'?'Quantité ajoutée à la réserve générale.':v.operation==='restock_driver'?'Stock transféré au livreur.':'Stock retourné à la réserve générale.');event.currentTarget.elements.quantity.value='';event.currentTarget.elements.note.value='';await loadCentralStock();
   });
   document.getElementById('closuresTable').addEventListener('click',async event=>{
     const button=event.target.closest('[data-review]');if(!button)return;
