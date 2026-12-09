@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v13-orbit-dashboard';
+const CACHE_NAME = 'tourneo-pwa-v14-orders-chart';
 
 const APP_FILES = [
   './',

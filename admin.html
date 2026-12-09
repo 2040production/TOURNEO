@@ -7,14 +7,14 @@
   <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261210-orbit">
+  <link rel="stylesheet" href="css/admin.css?v=20261210-orbit-orders-chart-v14">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/admin.js?v=20261210-sales-visual" defer></script>
-  <script src="js/admin-tabs.js?v=20261210-orbit" defer></script>
+  <script src="js/admin-tabs.js?v=20261210-orders-chart-v14" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -39,6 +39,11 @@
     <div class="admin-workspace">
       <nav class="workspace-tabs workspace-tabs-left" aria-label="Navigation administration"><button class="workspace-tab" type="button" data-tab-target="orders" aria-pressed="false"><span class="tab-icon">01</span><span class="tab-copy"><strong>Commandes</strong><small>Créer et suivre</small></span></button><button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false"><span class="tab-icon">02</span><span class="tab-copy"><strong>Catalogue</strong><small>Produits et tarifs</small></span></button><button class="workspace-tab" type="button" data-tab-target="tours" aria-pressed="false"><span class="tab-icon">03</span><span class="tab-copy"><strong>Tournées</strong><small>Affectations</small></span></button><button class="workspace-tab" type="button" data-tab-target="stock" aria-pressed="false"><span class="tab-icon">04</span><span class="tab-copy"><strong>Stocks</strong><small>Réserve et livreurs</small></span></button></nav>
       <div class="admin-workspace-center">
+
+        <div class="admin-panels">
+<section class="admin-grid">
+      <section class="panel admin-panel tab-panel" data-tab-panel="orders">
+        <div class="panel-heading"><div><h2>Commandes</h2><p>Liste centralisée des commandes créées dans Supabase.</p></div></div>
     <section class="panel sales-panel" aria-label="Graphique des ventes">
       <div class="sales-panel-heading">
         <div>
@@ -62,10 +67,6 @@
         <div class="sales-chart-empty" id="salesChartEmpty">Aucune vente livrée sur cette période</div>
       </div>
     </section>
-        <div class="admin-panels">
-<section class="admin-grid">
-      <section class="panel admin-panel tab-panel" data-tab-panel="orders">
-        <div class="panel-heading"><div><h2>Commandes</h2><p>Liste centralisée des commandes créées dans Supabase.</p></div></div>
         <form class="admin-form order-form" id="orderForm">
           <label>Adresse<input name="address" required maxlength="500" placeholder="Adresse de livraison"></label>
           <label>Instructions<input name="instructions" maxlength="1000" placeholder="Informations utiles"></label>
