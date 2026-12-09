@@ -8,6 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const error = document.getElementById('loginError');
   const submit = form.querySelector('button[type="submit"]');
   const recoveryForm = document.getElementById('recoveryForm');
+    const recoveryError = document.getElementById('recoveryError');
+  
   const recoveryRequested = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery'
     || new URLSearchParams(location.search).get('mode') === 'recovery';
   const resetButton = document.getElementById('resetPasswordBtn');
