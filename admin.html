@@ -100,7 +100,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261209-no-customer-name" defer></script>
+  <script src="js/admin.js?v=20261209-central-stock" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -152,9 +152,9 @@
         <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Livreur</th><th>État</th><th>Créée le</th></tr></thead><tbody id="toursTable"><tr><td colspan="3">Chargement…</td></tr></tbody></table></div>
       </section>
       <section class="panel admin-panel">
-        <div class="panel-heading"><div><h2>Stocks</h2><p>Les transferts passent par une fonction atomique et historisée.</p></div></div>
-        <form class="admin-form workflow-form" id="stockForm"><label>Opération<select name="operation"><option value="restock_driver">Réapprovisionner un livreur</option><option value="return_driver_stock">Récupérer le stock disponible</option></select></label><label>Livreur<select name="driver_id" id="stockDriver" required></select></label><label>Produit<select name="product_id" id="stockProduct" required></select></label><label>Quantité<input name="quantity" type="number" step="0.001" min="0.001" required></label><label>Note<input name="note" maxlength="250"></label><button class="primary-btn" type="submit">Valider le mouvement</button></form>
-        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produit</th><th>Stock central</th></tr></thead><tbody id="centralStock"><tr><td colspan="2">Chargement…</td></tr></tbody></table></div>
+        <div class="panel-heading"><div><h2>Stocks</h2><p>Réceptionne les produits dans la réserve générale ou transfère-les au livreur sélectionné.</p></div></div>
+        <form class="admin-form workflow-form" id="stockForm"><label>Opération<select name="operation" id="stockOperation"><option value="receive_central_stock">Ajouter à la réserve générale</option><option value="restock_driver">Transférer au stock d’un livreur</option><option value="return_driver_stock">Retourner le stock disponible à la réserve</option></select></label><label id="stockDriverField" hidden>Livreur<select name="driver_id" id="stockDriver"></select></label><label>Produit<select name="product_id" id="stockProduct" required></select></label><label>Quantité<input name="quantity" type="number" step="0.001" min="0.001" required></label><label>Note<input name="note" maxlength="250" placeholder="Ex. réception fournisseur"></label><button class="primary-btn" type="submit">Valider le mouvement</button></form>
+        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Emplacement</th><th>Produit</th><th>Quantité disponible</th></tr></thead><tbody id="centralStock"><tr><td colspan="3">Chargement…</td></tr></tbody></table></div>
       </section>
       <section class="panel admin-panel">
         <div class="panel-heading"><div><h2>Clôtures à contrôler</h2><p>Comparer l’écart d’espèces avant validation.</p></div></div>
