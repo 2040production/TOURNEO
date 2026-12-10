@@ -17,7 +17,7 @@
   <script src="js/config.js?v=1" defer></script>
   <script src="js/supabase.js?v=1" defer></script>
   <script src="js/pwa.js?v=4" defer></script>
-    <script src="js/auth.js?v=20261210-pseudo-login" defer></script>
+  <script src="js/auth.js?v=20261210-pseudo-login-fix" defer></script>
   <script src="js/parser.js?v=20241207-mobile" defer></script>
   <script src="js/app.js?v=20761207-mobile" defer></script>
   <script src="js/calculator.js?v=20267287-mobile" defer></script>
@@ -33,8 +33,8 @@
     <h1>Connexion</h1>
     <p class="login-description">Connecte-toi avec ton compte TOURNEO pour ouvrir ton espace sécurisé.</p>
     <form id="loginForm">
-      <label for="loginEmail">Adresse e-mail</label>
-      <input id="loginEmail" type="email" placeholder="nom@exemple.fr" autocomplete="username" required>
+      <label for="loginEmail">Adresse e-mail ou pseudo</label>
+      <input id="loginEmail" type="text" placeholder="E-mail ou pseudo" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       <label for="loginPassword">Mot de passe</label>
       <input id="loginPassword" type="password" placeholder="Saisir le mot de passe" autocomplete="current-password" required>
       <p class="login-error" id="loginError" role="alert" hidden></p>
