@@ -484,7 +484,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const body=document.getElementById('closuresTable');
     const {data,error}=await db.from('tour_closures').select('id,expected_cash,actual_cash,variance,driver_note,submitted_at,profiles!tour_closures_driver_id_fkey(full_name)').eq('status','submitted').order('submitted_at',{ascending:false}).limit(100);
     if(error){body.innerHTML='<tr><td colspan="6">Clôtures indisponibles.</td></tr>';throw error;}
-    body.innerHTML=data?.length?data.map(c=>`<tr><td>${escape(c.profiles?.full_name||'Livreur')}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${euros(c.variance)}</td><td>${escape(c.driver_note||'—')}</td><td><button class="text-btn" data-review="${escape(c.id)}" data-approved="true">Valider</button> <button class="text-btn admin-cancel" data-review="${escape(c.id)}" data-approved="false">Renvoyer</button></td></tr>`).join(''):'<tr><td colspan="6">Aucune clôture en attente.</td></tr>';
+    body.innerHTML=data?.length?data.map(c=>`<tr><td>${escape(c.profiles?.full_name||'Livreur')}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${euros(c.variance)}</td><td>${escape(c.driver_note||'—')}</td><td><button class="text-btn" data-review="${escape(c.id)}" data-actual-cash="${Number(c.actual_cash)}" data-approved="true">Valider et saisir la remise</button> <button class="text-btn admin-cancel" data-review="${escape(c.id)}" data-approved="false">Renvoyer</button></td></tr>`).join(''):'<tr><td colspan="6">Aucune clôture en attente.</td></tr>';
   }
 
   async function refresh() {
@@ -701,13 +701,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(!button)return;
 
     const approved=button.dataset.approved==='true';
+    let receivedAmount=null;
+    if(approved){
+      const entered=prompt('Somme réellement reçue du livreur (€) :', (Number(button.dataset.actualCash||0)/100).toFixed(2).replace('.',','));
+      if(entered===null)return;
+      const normalized=entered.trim().replace(/\s/g,'').replace(',','.');
+      receivedAmount=Number(normalized);
+      if(!normalized||!Number.isFinite(receivedAmount)||receivedAmount<0)return say('Saisis un montant reçu valide.',true);
+    }
     const note=prompt(approved?'Commentaire de validation (facultatif)':'Motif du retour demandé :','')||'';
-    const {error}=await db.rpc('review_tour_closure',{p_closure_id:button.dataset.review,p_approved:approved,p_note:note});
+    const {error}=await db.rpc('review_tour_closure',{p_closure_id:button.dataset.review,p_approved:approved,p_note:note,p_received_amount:receivedAmount});
 
     if(error)return say('La clôture n’a pas pu être traitée. Vérifie qu’elle est encore en attente.',true);
 
-    say(approved?'Clôture validée.':'Clôture renvoyée au livreur.');
-    await loadClosures();
+    say(approved?`Clôture validée. ${euros(Math.round(receivedAmount*100))} enregistrés comme remise et déduits de la caisse du livreur.`:'Clôture renvoyée au livreur.');
+    await Promise.all([loadClosures(),loadDrivers()]);
   });
 
   document.getElementById('ordersTable').addEventListener('click',async event=>{
