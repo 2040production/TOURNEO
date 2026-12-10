@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabs = [
     ['orders', 'Commandes', '01'],
     ['chats', 'Discussions', '08'],
+    ['cali29-orders', 'CALI29', '09'],
     ['catalogue', 'Catalogue', '02'],
     ['tours', 'Tournées', '03'],
     ['stock', 'Stocks', '04'],

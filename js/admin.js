@@ -134,7 +134,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at,source_system,external_reference,order_items(product_name,unit,quantity,unit_price)').order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at,source_system,external_reference,order_items(product_name,unit,quantity,unit_price)').eq('source_system','tourneo').order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
     ordersCache=orders;
@@ -146,6 +146,60 @@ document.addEventListener('DOMContentLoaded', async () => {
     body.innerHTML=orders.length ? orders.map(o=>{const recap=(o.order_items||[]).map(i=>`${escape(i.quantity)} × ${escape(i.product_name)} (${escape(i.unit)})`).join('<br>');const chat=caliChats.find(c=>c.tourneo_order_id===o.id);const terminal=['delivered','cancelled'].includes(o.status);const chatAction=o.source_system==='cali29'?(chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>`:!terminal?`<button class="text-btn" type="button" data-open-chat="${escape(o.id)}">Valider et ouvrir le chat</button>`:'') : '';return `<tr><td>#${escape(o.order_number)}${o.source_system==='cali29'?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${chatAction}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`}).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
     document.getElementById('assignOrder').innerHTML=orders.filter(o=>['pending','assigned','not_delivered'].includes(o.status)).map(o=>`<option value="${escape(o.id)}">#${escape(o.order_number)} · ${escape(statusLabel(o.status))}</option>`).join('')||'<option value="">Aucune commande à affecter</option>';
   }
+
+  const caliAddress = delivery => [delivery?.adresse, delivery?.codePostal, delivery?.ville].filter(Boolean).join(' ');
+  const caliRecap = order => {
+    const items = (order.items || []).map(item => `• ${item.quantity} ${item.unit || 'unité'} × ${item.name} — ${euros(Number(item.unit_price || 0) * 100)} = ${euros(Number(item.quantity || 0) * Number(item.unit_price || 0) * 100)}`).join('\n');
+    const totals = order.totals || {};
+    return [
+      `COMMANDE CALI29 ${order.external_reference}`,
+      `Client : ${order.customer_name || 'Client'}`,
+      order.customer_phone ? `Téléphone : ${order.customer_phone}` : '',
+      `Livraison : ${caliAddress(order.delivery) || 'Adresse non renseignée'}`,
+      order.delivery?.instructions ? `Instructions : ${order.delivery.instructions}` : '',
+      '', items,
+      totals.subtotal != null ? `Sous-total : ${euros(Number(totals.subtotal) * 100)}` : '',
+      totals.discount ? `Remise : ${euros(Number(totals.discount) * 100)}` : '',
+      totals.delivery_fee ? `Livraison : ${euros(Number(totals.delivery_fee) * 100)}` : '',
+      `TOTAL : ${euros(Number(order.total) * 100)}`
+    ].filter(line => line !== '').join('\n');
+  };
+
+  async function loadCaliOrders() {
+    const body = document.getElementById('caliOrdersTable');
+    const { data, error } = await db.from('cali29_confirmed_orders')
+      .select('id,external_reference,customer_name,customer_phone,delivery,items,totals,total,status,received_at,manually_entered_at')
+      .order('received_at', { ascending: false }).limit(300);
+    if (error) {
+      body.innerHTML = '<tr><td colspan="6">File CALI29 indisponible. Applique la migration 202612100006_cali29_inbox.</td></tr>';
+      throw error;
+    }
+    body.innerHTML = data?.length ? data.map(order => {
+      const recap = caliRecap(order);
+      const itemLines = (order.items || []).map(item => `${escape(item.quantity)} ${escape(item.unit || 'unité')} × ${escape(item.name)}<small style="display:block">${euros(Number(item.unit_price || 0) * 100)} / unité</small>`).join('<br>');
+      const isDone = order.status === 'manually_entered';
+      return `<tr><td><strong>${escape(order.external_reference)}</strong><small style="display:block">Reçue le ${date(order.received_at)}</small></td><td>${escape(order.customer_name || 'Client')}${order.customer_phone ? `<small style="display:block">${escape(order.customer_phone)}</small>` : ''}<small style="display:block">${escape(caliAddress(order.delivery))}</small>${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td>${itemLines || '—'}</td><td><strong>${euros(Number(order.total) * 100)}</strong><details><summary>Voir / copier le récap</summary><pre class="cali-order-recap">${escape(recap)}</pre><button class="text-btn" type="button" data-copy-cali="${escape(order.id)}">Copier le récapitulatif</button></details></td><td>${isDone ? '<span class="order-status status-delivered">Ressaisie</span>' : '<span class="order-status status-pending">À ressaisir</span>'}</td><td>${isDone ? `<small>${date(order.manually_entered_at)}</small>` : `<button class="primary-btn" type="button" data-mark-cali-entered="${escape(order.id)}">Marquer ressaisie</button>`}</td></tr>`;
+    }).join('') : '<tr><td colspan="6">Aucune commande CALI29 reçue.</td></tr>';
+  }
+
+  document.getElementById('caliOrdersTable').addEventListener('click', async event => {
+    const copyButton = event.target.closest('[data-copy-cali]');
+    if (copyButton) {
+      const { data } = await db.from('cali29_confirmed_orders').select('id,external_reference,customer_name,customer_phone,delivery,items,totals,total').eq('id', copyButton.dataset.copyCali).maybeSingle();
+      if (!data) return say('Impossible de charger le récapitulatif CALI29.', true);
+      try { await navigator.clipboard.writeText(caliRecap(data)); say('Récapitulatif CALI29 copié.'); }
+      catch { say('Copie impossible dans ce navigateur.', true); }
+      return;
+    }
+    const markButton = event.target.closest('[data-mark-cali-entered]');
+    if (!markButton || !confirm('As-tu déjà ressaisi cette commande dans Commandes TOURNEO ? Cette action ne crée aucune commande et ne touche pas aux stocks.')) return;
+    markButton.disabled = true;
+    const { error } = await db.rpc('mark_cali29_order_manually_entered', { p_order_id: markButton.dataset.markCaliEntered });
+    if (error) { say('Impossible de marquer la commande comme ressaisie.', true); markButton.disabled = false; return; }
+    say('Commande CALI29 marquée comme ressaisie.');
+    await loadCaliOrders();
+  });
+  document.getElementById('refreshCaliOrders').addEventListener('click', loadCaliOrders);
 
   async function loadProducts() {
     const list=document.getElementById('productsList');
@@ -226,7 +280,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const [stockRes,cashRes,ordersRes,closuresRes]=await Promise.all([
       db.from('stock_balances').select('quantity_on_hand,quantity_reserved,products(name,unit)').eq('driver_id',driverId).order('updated_at',{ascending:false}),
       db.from('cash_entries').select('entry_type,amount,note,created_at').eq('driver_id',driverId).order('created_at',{ascending:false}).limit(1000),
-      db.from('orders').select('id,status,collected_amount').eq('assigned_driver_id',driverId),
+      db.from('orders').select('id,status,collected_amount').eq('source_system','tourneo').eq('assigned_driver_id',driverId),
       db.from('tour_closures').select('expected_cash,actual_cash,variance,status,submitted_at').eq('driver_id',driverId).order('submitted_at',{ascending:false}).limit(15)
     ]);
 
@@ -446,6 +500,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const {data,error}=await db
       .from('orders')
       .select('expected_total,created_at,status')
+      .eq('source_system','tourneo')
       .gte('created_at',start.toISOString())
       .order('created_at',{ascending:true})
       .limit(1000);
@@ -594,7 +649,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('refreshAdmin').disabled=true;
     try {
       await loadCaliChats();
-      await Promise.all([loadOrders(),loadProducts(),loadDrivers(),loadTours(),loadCentralStock(),loadClosures(),loadSalesChart()]);
+      await Promise.all([loadOrders(),loadCaliOrders(),loadProducts(),loadDrivers(),loadTours(),loadCentralStock(),loadClosures(),loadSalesChart()]);
       alertBox.hidden=true;
     } catch(error) {
       console.error(error);
@@ -920,6 +975,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   db.channel('tourneo-admin-live')
     .on('postgres_changes',{event:'*',schema:'public',table:'orders'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'cali29_confirmed_orders'},loadCaliOrders)
     .on('postgres_changes',{event:'*',schema:'public',table:'products'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'stock_balances'},refresh)
     .on('postgres_changes',{event:'*',schema:'public',table:'tours'},refresh)

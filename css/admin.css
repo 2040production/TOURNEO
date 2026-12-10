@@ -883,6 +883,9 @@
 .driver-create-form .admin-note { grid-column: 1 / -1; margin: 0; }
 .admin-driver-list li span { display: flex; flex-direction: column; gap: 3px; }
 .admin-driver-list li span small { opacity: .7; font-size: 12px; }
+.cali-order-recap { max-width: 420px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12px; line-height: 1.55; }
+.admin-table details { margin-top: 8px; }
+.admin-table details summary { cursor: pointer; color: #c6b8ff; }
 @media (max-width: 650px) {
   .driver-create-form { grid-template-columns: 1fr; padding: 14px; }
   .driver-create-form label:nth-child(3), .driver-create-form .admin-note { grid-column: auto; }

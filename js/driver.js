@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
 
   async function load(){
     const [{data:orders,error:ordersError},{data:tours,error:toursError}]=await Promise.all([
-      db.from('orders').select('id,order_number,customer_name,address,expected_total,status,created_at,tour_id,source_system').eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
+      db.from('orders').select('id,order_number,customer_name,address,expected_total,status,created_at,tour_id,source_system').eq('source_system','tourneo').eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
       db.from('tours').select('id,status,created_at').eq('driver_id',user.id).in('status',['planned','in_progress']).order('created_at',{ascending:false}).limit(50)
     ]);
     if(ordersError||toursError){say('Les commandes ou tournées ne sont pas disponibles. Recharge ou contacte l’administrateur.',true);return;}

@@ -8,14 +8,14 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261210-cali-chat-1">
+  <link rel="stylesheet" href="css/admin.css?v=20261210-cali-inbox-1">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js?v=20261210-cali-chat-1" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261210-cali-chat-1" defer></script>
-  <script src="js/admin-tabs.js?v=20261210-cali-chat-1" defer></script>
+  <script src="js/admin.js?v=20261210-cali-inbox-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261210-cali-inbox-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -80,6 +80,10 @@
           <button class="workspace-tab" type="button" data-tab-target="chats" aria-pressed="false">
             <span class="tab-icon">08</span>
             <span class="tab-copy"><strong>Discussions</strong><small>Chats CALI29</small></span>
+          </button>
+          <button class="workspace-tab" type="button" data-tab-target="cali29-orders" aria-pressed="false">
+            <span class="tab-icon">09</span>
+            <span class="tab-copy"><strong>Commandes CALI29</strong><small>À ressaisir dans TOURNEO</small></span>
           </button>
           <button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false">
             <span class="tab-icon">02</span>
@@ -201,6 +205,19 @@
               <div class="chat-admin-layout">
                 <div class="chat-admin-list" id="adminChatList"><p>Chargement…</p></div>
                 <section class="chat-admin-thread" id="adminChatThread" aria-live="polite"><p class="empty-state">Choisis une discussion pour consulter son historique.</p></section>
+              </div>
+            </section>
+
+            <section class="panel admin-panel tab-panel" data-tab-panel="cali29-orders">
+              <div class="panel-heading">
+                <div><h2>Commandes confirmées sur CALI29</h2><p>Récapitulatif reçu de CALI29. Ces commandes restent séparées : aucune affectation, tournée, caisse ou modification de stock ne se fait ici. Ressaisis-les dans Commandes, puis marque-les comme reprises.</p></div>
+                <button class="secondary-btn" id="refreshCaliOrders" type="button">Actualiser</button>
+              </div>
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead><tr><th>Référence / date</th><th>Client et livraison</th><th>Articles CALI29</th><th>Récapitulatif</th><th>État</th><th></th></tr></thead>
+                  <tbody id="caliOrdersTable"><tr><td colspan="6">Chargement…</td></tr></tbody>
+                </table>
               </div>
             </section>
 
