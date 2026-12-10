@@ -936,6 +936,7 @@
     right: max(8px, env(safe-area-inset-right)); bottom: 0; left: max(8px, env(safe-area-inset-left));
     display: flex !important; flex-wrap: nowrap; align-items: stretch; justify-content: space-between;
     gap: 3px; overflow: hidden; padding: 6px 7px max(7px, env(safe-area-inset-bottom));
+    height: auto !important; min-height: 0; max-height: none;
     min-height: calc(64px + env(safe-area-inset-bottom));
     border-radius: 15px 15px 0 0; border-bottom: 0;
     background: rgba(13,20,36,.98); backdrop-filter: blur(18px);
