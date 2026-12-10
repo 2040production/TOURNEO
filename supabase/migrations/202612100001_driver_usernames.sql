@@ -1,15 +1,27 @@
--- TOURNEO V3: identifiant pseudo pour les comptes livreurs.
--- Migration additive : ne modifie ni les comptes existants ni les rôles.
-alter table public.profiles
-  add column if not exists username text;
+-- TOURNEO V3 - Ajout des pseudos de connexion des livreurs.
+-- Migration additive compatible avec le schéma historique TOURNEO.
+-- Ne modifie aucune donnée existante et peut être rejouée sans erreur.
 
-create unique index if not exists profiles_username_lower_uidx
-  on public.profiles (lower(username))
-  where username is not null;
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS username text;
 
-alter table public.profiles
-  add constraint profiles_username_format_check
-  check (username is null or username ~ '^[a-z0-9._-]{3,30}$');
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_username_lower_uidx
+  ON public.profiles (lower(username))
+  WHERE username IS NOT NULL;
 
-comment on column public.profiles.username is
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'profiles_username_format_check'
+      AND conrelid = 'public.profiles'::regclass
+  ) THEN
+    ALTER TABLE public.profiles
+      ADD CONSTRAINT profiles_username_format_check
+      CHECK (username IS NULL OR username ~ '^[a-z0-9._-]{3,30}$');
+  END IF;
+END $$;
+
+COMMENT ON COLUMN public.profiles.username IS
   'Pseudo de connexion des livreurs; unique sans distinction de casse.';

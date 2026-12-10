@@ -13,7 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261210-membership-guard" defer></script>
+  <script src="js/admin.js?v=20261210-driver-management" defer></script>
   <script src="js/admin-tabs.js?v=20261210-v18-repaired" defer></script>
 </head>
 <body class="admin-body">
@@ -139,16 +139,14 @@
       </section>
       <section class="panel admin-panel drivers-panel tab-panel" data-tab-panel="drivers">
           <div class="panel-heading"><div><h2>Livreurs</h2><p>Créer un accès individuel par pseudo et mot de passe.</p></div></div>
-          <p class="admin-note">La gestion compatible avec les boutiques et les tournées actuelles se trouve dans l’espace dédié.</p>
-          <a class="primary-btn" href="drivers.html" style="display:inline-flex;text-decoration:none;align-items:center;justify-content:center">Ouvrir la gestion des livreurs</a>
-          <form id="createDriverForm" class="admin-form driver-create-form" hidden>
+          <form id="createDriverForm" class="admin-form driver-create-form">
             <label>Pseudo de connexion<input name="username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" autocomplete="off" placeholder="ex. livreur-brest01" required></label>
             <label>Nom affiché<input name="full_name" type="text" maxlength="80" placeholder="Nom du livreur" required></label>
             <label>Mot de passe provisoire<input name="password" type="password" minlength="10" maxlength="72" autocomplete="new-password" placeholder="10 caractères minimum" required></label>
             <button class="primary-btn" type="submit">Créer le compte livreur</button>
             <p class="admin-note">Le pseudo doit être unique. Communique le mot de passe au livreur par un canal privé.</p>
           </form>
-          <ul class="admin-driver-list" id="driversList" hidden><li>Chargement…</li></ul>
+          <ul class="admin-driver-list" id="driversList"><li>Chargement…</li></ul>
           <section class="driver-detail" id="driverDetail" hidden aria-live="polite">
             <div class="driver-detail-heading"><div><h3 id="driverDetailName">Fiche livreur</h3><p id="driverDetailUsername"></p></div><button type="button" class="secondary-btn" id="closeDriverDetail">Fermer</button></div>
             <div class="driver-detail-actions"><button type="button" class="secondary-btn" id="editDriverName">Modifier le nom</button><button type="button" class="secondary-btn" id="resetDriverPassword">Réinitialiser le mot de passe</button><button type="button" class="secondary-btn admin-cancel" id="toggleDriverActive">Désactiver le compte</button></div>

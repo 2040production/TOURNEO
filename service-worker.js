@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v20-driver-schema-aligned';
+const CACHE_NAME = 'tourneo-pwa-v21-legacy-schema';
 
 const APP_FILES = [
   './',
@@ -9,17 +9,15 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './drivers.html',
   './css/admin.css?v=20261210-v18-repaired',
   './css/workflows.css',
   './assets/tourneo.svg',
   './js/config.js?v=1',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261210-membership-guard',
-  './js/admin-drivers.js?v=20261210-schema-aligned',
+  './js/admin.js?v=20261210-driver-management',
   './js/admin-tabs.js?v=20261210-v18-repaired',
-  './js/driver.js?v=20261210-schema-aligned',
-  './js/auth.js?v=20261210-shop-members-auth',
+  './js/driver.js',
+  './js/auth.js?v=20261210-pseudo-login',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
   './js/calculator.js?v=20261207-mobile',

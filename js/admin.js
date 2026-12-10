@@ -12,16 +12,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const { data: sessionData } = await db.auth.getSession();
   const user = sessionData.session?.user;
   if (!user) return location.replace('index.html');
-  const [{ data: profile, error: profileError }, { data: memberships, error: membershipError }] = await Promise.all([
-    db.from('profiles').select('id,pseudo,first_name,last_name').eq('id',user.id).maybeSingle(),
-    db.from('shop_members').select('shop_id,role,is_active').eq('user_id',user.id).eq('is_active',true).in('role',['owner','admin','manager'])
-  ]);
-  if (profileError || membershipError || !profile || !memberships?.length) {
+  const { data: profile, error: profileError } = await db.from('profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
+  if (profileError || !profile?.active || profile.role !== 'admin') {
     await db.auth.signOut();
     return location.replace('index.html');
   }
-  const adminShopId = memberships[0].shop_id;
-  document.getElementById('adminName').textContent = [profile.first_name,profile.last_name].filter(Boolean).join(' ') || profile.pseudo || user.email;
+  document.getElementById('adminName').textContent = profile.full_name || user.email;
   document.getElementById('adminLogout').addEventListener('click', async () => { await db.auth.signOut(); location.replace('index.html'); });
 
   const createDriverForm = document.getElementById('createDriverForm');
@@ -360,18 +356,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     body.innerHTML=data?.length?data.map(c=>`<tr><td>${escape(c.profiles?.full_name||'Livreur')}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${euros(c.variance)}</td><td>${escape(c.driver_note||'—')}</td><td><button class="text-btn" data-review="${escape(c.id)}" data-approved="true">Valider</button> <button class="text-btn admin-cancel" data-review="${escape(c.id)}" data-approved="false">Renvoyer</button></td></tr>`).join(''):'<tr><td colspan="6">Aucune clôture en attente.</td></tr>';
   }
   async function refresh() {
-    const button=document.getElementById('refreshAdmin');
-    button.disabled=true;
-    try {
-      const {count,error}=await db.from('shop_members').select('id',{count:'exact',head:true})
-        .eq('shop_id',adminShopId).eq('role','driver').eq('is_active',true);
-      if(error) throw error;
-      document.getElementById('statDrivers').textContent=String(count||0);
-      alertBox.hidden=true;
-    } catch(error) {
-      console.error(error);
-      say('Impossible de lire les membres de la boutique. Vérifie les droits Supabase.',true);
-    } finally { button.disabled=false; }
+    document.getElementById('refreshAdmin').disabled=true;
+    try { await Promise.all([loadOrders(),loadProducts(),loadDrivers(),loadTours(),loadCentralStock(),loadClosures(),loadSalesChart()]); alertBox.hidden=true; }
+    catch(error) { console.error(error); say('Certaines données n’ont pas pu être chargées. Recharge ou vérifie la configuration Supabase.',true); }
+    finally { document.getElementById('refreshAdmin').disabled=false; }
   }
   document.getElementById('refreshAdmin').addEventListener('click',refresh);
   document.getElementById('salesPeriod').addEventListener('change',loadSalesChart);
@@ -451,8 +439,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   function statusLabel(status){return ({pending:'À attribuer',assigned:'Attribuée',in_delivery:'En livraison',delivered:'Livrée',not_delivered:'Non livrée',cancelled:'Annulée'})[status]||status;}
   await refresh();
-  db.channel(`tourneo-admin-live-${adminShopId}`).on('postgres_changes',{event:'*',schema:'public',table:'shop_members',filter:`shop_id=eq.${adminShopId}`},refresh)
-    .on('postgres_changes',{event:'*',schema:'public',table:'delivery_routes',filter:`shop_id=eq.${adminShopId}`},refresh)
-    .on('postgres_changes',{event:'*',schema:'public',table:'delivery_stops'},refresh)
-    .on('postgres_changes',{event:'*',schema:'public',table:'inventory',filter:`shop_id=eq.${adminShopId}`},refresh).subscribe();
+  db.channel('tourneo-admin-live').on('postgres_changes',{event:'*',schema:'public',table:'orders'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'products'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'stock_balances'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'tours'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'tour_closures'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},refresh).subscribe();
 });
