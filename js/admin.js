@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const euros = value => new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((Number(value)||0)/100);
   const date = value => new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
   const say = (message, bad=false) => { alertBox.textContent=message; alertBox.hidden=false; alertBox.classList.toggle('is-error',bad); };
-  let productCatalog=[], driversCache=[], toursCache=[], ordersCache=[], stockRows=[], stockChart=null;
+  let productCatalog=[], driversCache=[], toursCache=[], ordersCache=[], caliOrdersCache=[], stockRows=[], stockChart=null;
   let salesChart=null;
   if (!db) return say('Supabase ne démarre pas. Vérifie la configuration et recharge.', true);
 
@@ -134,9 +134,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  function renderOrderRows() {
+    const body = document.getElementById('ordersTable');
+    body.innerHTML=ordersCache.length ? ordersCache.map(o=>{
+      const recap=(o.order_items||[]).map(i=>`${escape(i.quantity)} × ${escape(i.product_name)} (${escape(i.unit)})`).join('<br>');
+      const chat=caliChats.find(c=>c.tourneo_order_id===o.id);
+      const terminal=['delivered','cancelled'].includes(o.status);
+      const linkedCaliOrder=caliOrdersCache.some(c=>c.linked_tourneo_order_id===o.id);
+      const isCaliOrder=o.source_system==='cali29'||linkedCaliOrder;
+      const chatAction=isCaliOrder?(chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>`:!terminal?`<button class="text-btn" type="button" data-open-chat="${escape(o.id)}">Valider et ouvrir le chat</button>`:'') : '';
+      return `<tr><td>#${escape(o.order_number)}${isCaliOrder?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${chatAction}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`;
+    }).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
+  }
+
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at,source_system,external_reference,cali29_order_reference,order_items(product_name,unit,quantity,unit_price)').eq('source_system','tourneo').order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at,source_system,external_reference,order_items(product_name,unit,quantity,unit_price)').eq('source_system','tourneo').order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
     ordersCache=orders;
@@ -145,7 +158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('statPending').textContent=orders.filter(o=>o.status==='pending').length;
     document.getElementById('statDelivery').textContent=orders.filter(o=>o.status==='in_delivery').length;
     document.getElementById('statRevenue').textContent=euros(orders.reduce((sum,o)=>sum+Number(o.expected_total||0),0));
-    body.innerHTML=orders.length ? orders.map(o=>{const recap=(o.order_items||[]).map(i=>`${escape(i.quantity)} × ${escape(i.product_name)} (${escape(i.unit)})`).join('<br>');const chat=caliChats.find(c=>c.tourneo_order_id===o.id);const terminal=['delivered','cancelled'].includes(o.status);const isCaliOrder=o.source_system==='cali29'||Boolean(o.cali29_order_reference);const chatAction=isCaliOrder?(chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>`:!terminal?`<button class="text-btn" type="button" data-open-chat="${escape(o.id)}">Valider et ouvrir le chat</button>`:'') : '';return `<tr><td>#${escape(o.order_number)}${isCaliOrder?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${chatAction}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`}).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
+    renderOrderRows();
     document.getElementById('assignOrder').innerHTML=orders.filter(o=>['pending','assigned','not_delivered'].includes(o.status)).map(o=>`<option value="${escape(o.id)}">#${escape(o.order_number)} · ${escape(statusLabel(o.status))}</option>`).join('')||'<option value="">Aucune commande à affecter</option>';
   }
 
@@ -176,7 +189,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       body.innerHTML = '<tr><td colspan="6">File CALI29 ou lien TOURNEO indisponible. Vérifie les migrations 006 et 008.</td></tr>';
       throw error;
     }
-    const availableOrders = ordersCache.filter(order => !order.cali29_order_reference && !['delivered', 'cancelled'].includes(order.status));
+    caliOrdersCache = data || [];
+    renderOrderRows();
+    const linkedOrderIds = new Set(caliOrdersCache.map(order => order.linked_tourneo_order_id).filter(Boolean));
+    const availableOrders = ordersCache.filter(order => !linkedOrderIds.has(order.id) && !['delivered', 'cancelled'].includes(order.status));
     body.innerHTML = data?.length ? data.map(order => {
       const recap = caliRecap(order);
       const itemLines = (order.items || []).map(item => `${escape(item.quantity)} ${escape(item.unit || 'unité')} × ${escape(item.name)}<small style="display:block">${euros(Number(item.unit_price || 0) * 100)} / unité</small>`).join('<br>');
