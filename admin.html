@@ -208,7 +208,7 @@
               <div class="panel-heading">
                 <div>
                   <h2>Catalogue</h2>
-                  <p>Créer un produit et définir son stock initial.</p>
+                  <p>Crée un produit. Pour une référence existante, lance un réassort sans créer de doublon.</p>
                 </div>
               </div>
 
@@ -219,10 +219,10 @@
                 <label>Unité
                   <input name="unit" required maxlength="40" placeholder="g, pièce…">
                 </label>
-                <label>Stock initial dans la réserve générale
+                <label>Stock initial / quantité à ajouter à la réserve générale
                   <input name="initial_stock" type="number" min="0" step="0.001" value="0" required placeholder="Ex. 250">
                 </label>
-                <button class="primary-btn" type="submit">Ajouter le produit</button>
+                <button class="primary-btn" type="submit">Créer le produit ou préparer le réassort</button>
               </form>
 
               <ul class="admin-product-list" id="productsList">
@@ -301,11 +301,12 @@
                     </label>
 
                     <label>Quantité
-                      <input name="quantity" type="number" step="0.001" min="0.001" required>
+                      <input id="stockQuantity" name="quantity" type="number" step="0.001" min="0.001" required>
                     </label>
+                    <p class="admin-note stock-movement-hint" id="stockMovementHint">La quantité ajoutée ou transférée apparaîtra dans l’inventaire après validation.</p>
 
                     <label>Note
-                      <input name="note" maxlength="250" placeholder="Ex. réception fournisseur">
+                      <input id="stockNote" name="note" maxlength="250" placeholder="Ex. réception fournisseur">
                     </label>
 
                     <button class="primary-btn" type="submit">Valider le mouvement</button>

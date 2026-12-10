@@ -173,8 +173,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const formatted=quantity.toLocaleString('fr-FR',{maximumFractionDigits:3});
 
       return `<li style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
-        <strong>${escape(p.name)}</strong>
-        <strong style="white-space:nowrap;">${formatted} ${escape(p.unit)}</strong>
+        <div><strong>${escape(p.name)}</strong><small style="display:block;color:var(--muted);">${formatted} ${escape(p.unit)} en réserve générale</small></div>
+        ${p.active?`<button class="text-btn" type="button" data-restock-product="${escape(p.id)}">Ajouter du stock</button>`:'<small>Produit inactif</small>'}
       </li>`;
     }).join(''):'<li>Aucun produit au catalogue.</li>';
 
@@ -576,18 +576,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     const form=event.currentTarget;
     const values=Object.fromEntries(new FormData(form));
     const initialStock=Number(values.initial_stock||0);
+    const productName=values.name.trim();
+    const productUnit=values.unit.trim();
 
     if(!Number.isFinite(initialStock)||initialStock<0){
       return say('Le stock initial doit être un nombre positif ou égal à zéro.',true);
     }
 
     const {data:product,error}=await db.from('products')
-      .insert({name:values.name.trim(),unit:values.unit.trim(),default_price:0})
+      .insert({name:productName,unit:productUnit,default_price:0})
       .select('id')
       .single();
 
     if(error){
-      return say(error.code==='23505'?'Ce produit et cette unité existent déjà.':'Produit non ajouté. Vérifie les champs et les droits Supabase.',true);
+      if(error.code==='23505'){
+        const {data:existing,error:lookupError}=await db.from('products')
+          .select('id,active')
+          .eq('name',productName)
+          .eq('unit',productUnit)
+          .maybeSingle();
+        if(lookupError){
+          console.error('Référence existante impossible à charger :',lookupError);
+          return say('Cette référence existe déjà. Ouvre Gestion des stocks pour ajouter sa quantité à la réserve générale.',true);
+        }
+        if(existing?.active){
+          prepareCentralReceipt(existing.id,initialStock);
+          form.reset();
+          return say(initialStock>0
+            ?`Cette référence existe déjà : ${initialStock.toLocaleString('fr-FR')} ${productUnit} sont prêts à être ajoutés. Vérifie la quantité puis valide le mouvement.`
+            :'Cette référence existe déjà. Indique la quantité à ajouter à la réserve générale puis valide le mouvement.');
+        }
+        return say('Cette référence existe déjà mais le produit est inactif. Réactive-le avant de lui ajouter du stock.',true);
+      }
+      return say('Produit non ajouté. Vérifie les champs et les droits Supabase.',true);
     }
 
     if(initialStock>0){
@@ -599,9 +620,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if(stockError){
         console.error('Produit créé mais stock initial non enregistré :',stockError);
-        form.reset();
         await loadProducts();
-        return say('Produit créé, mais le stock initial n’a pas été ajouté à la réserve. Ajoute cette quantité depuis Gestion des stocks.',true);
+        return say('Produit créé, mais sa quantité initiale n’a pas été enregistrée. Réessaie le formulaire pour préparer le réassort.',true);
       }
     }
 
@@ -690,16 +710,42 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const stockOperation=document.getElementById('stockOperation');
   const stockDriverField=document.getElementById('stockDriverField');
+  const stockProduct=document.getElementById('stockProduct');
+  const stockQuantity=document.getElementById('stockQuantity');
+
+  function prepareCentralReceipt(productId,quantity=''){
+    stockOperation.value='receive_central_stock';
+    updateStockForm();
+    stockProduct.value=productId;
+    stockQuantity.value=quantity>0?String(quantity):'';
+    document.getElementById('stockNote').value='';
+    document.querySelector('[data-tab-target="stock"]')?.click();
+    stockQuantity.focus({preventScroll:true});
+    stockQuantity.scrollIntoView({behavior:'smooth',block:'center'});
+  }
 
   function updateStockForm(){
     const needsDriver=stockOperation.value!=='receive_central_stock';
     stockDriverField.hidden=!needsDriver;
     stockDriverField.style.display=needsDriver?'':'none';
     document.getElementById('stockDriver').required=needsDriver;
+    const hint=document.getElementById('stockMovementHint');
+    if(hint)hint.textContent=stockOperation.value==='restock_driver'
+      ?'Après validation, la quantité sera retirée de la réserve générale et ajoutée au stock du livreur.'
+      :stockOperation.value==='receive_central_stock'
+        ?'Cette quantité sera ajoutée au stock de la réserve générale.'
+        :'Cette quantité sera retirée du stock disponible du livreur et rendue à la réserve générale.';
   }
 
   stockOperation.addEventListener('change',updateStockForm);
   updateStockForm();
+
+  document.getElementById('productsList').addEventListener('click',event=>{
+    const button=event.target.closest('[data-restock-product]');
+    if(!button)return;
+    prepareCentralReceipt(button.dataset.restockProduct);
+    say('Produit sélectionné. Saisis la quantité à ajouter à la réserve générale, puis valide le mouvement.');
+  });
 
   // Gestion des mouvements de stock — version corrigée.
   document.getElementById('stockForm').addEventListener('submit',async event=>{
@@ -719,6 +765,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       return say('La quantité doit être supérieure à zéro.',true);
     }
 
+    if(v.operation==='restock_driver'){
+      const product=productCatalog.find(item=>item.id===v.product_id);
+      const central=stockRows.find(row=>row.location==='central'&&row.product_id===v.product_id);
+      const available=Math.max(0,Number(central?.quantity_on_hand||0)-Number(central?.quantity_reserved||0));
+      if(quantity>available){
+        return say(`Réserve générale insuffisante : ${available.toLocaleString('fr-FR',{maximumFractionDigits:3})} ${product?.unit||''} disponibles. Aucun transfert n’a été effectué.`,true);
+      }
+    }
+
     const args={
       p_product_id:v.product_id,
       p_quantity:quantity,
@@ -736,6 +791,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if(error){
         console.error('Erreur mouvement de stock :',error);
+        if(v.operation==='restock_driver'&&/insufficient_central_stock|check constraint/i.test(error.message||'')){
+          return say('Le stock disponible de la réserve générale a changé. Actualise les stocks et réessaie ; aucun transfert partiel n’a été appliqué.',true);
+        }
         return say('Mouvement refusé : quantité, stock disponible ou fonction Supabase à vérifier.',true);
       }
 
@@ -743,7 +801,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         v.operation==='receive_central_stock'
           ?'Quantité ajoutée à la réserve générale.'
           :v.operation==='restock_driver'
-            ?'Stock transféré au livreur.'
+            ?'Transfert effectué : la quantité a été retirée de la réserve générale et ajoutée au stock du livreur.'
             :'Stock retourné à la réserve générale.'
       );
 
