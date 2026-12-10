@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       body: JSON.stringify(payload)
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || 'chat_request_failed');
+    if (!response.ok) throw new Error(result.error || result.code || (response.status === 401 ? 'bridge_unauthorized' : `bridge_http_${response.status}`));
     return result;
   };
 
@@ -39,6 +39,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     connected_customer_required: 'Cette commande n’est pas liée à un compte client CALI29.',
     order_already_closed: 'La commande est déjà terminée.',
     chat_already_closed: 'Cette discussion est déjà terminée.',
+    bridge_unauthorized: 'Supabase refuse l’appel au pont (401). Vérifie le déploiement avec verify_jwt=false et les secrets du pont.',
+    tourneo_orders_unavailable: 'Le pont ne peut pas lire les commandes liées dans TOURNEO. Applique d’abord la migration 008.',
     invalid_tourneo_session: 'Session expirée : reconnecte-toi.'
   })[error.message] || 'La discussion CALI29 est indisponible. Vérifie le déploiement du pont Supabase.';
 
@@ -51,7 +53,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return true;
     } catch (error) {
       console.error('Discussions CALI29:', error);
-      document.getElementById('adminChatList').innerHTML = '<p class="chat-admin-error">Pont de discussion non disponible. La fonction Supabase CALI29 doit être déployée et configurée.</p>';
+      document.getElementById('adminChatList').innerHTML = `<p class="chat-admin-error">${escape(chatErrorLabel(error))}</p>`;
       return false;
     }
   }
@@ -134,7 +136,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at,source_system,external_reference,order_items(product_name,unit,quantity,unit_price)').eq('source_system','tourneo').order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at,source_system,external_reference,cali29_order_reference,order_items(product_name,unit,quantity,unit_price)').eq('source_system','tourneo').order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
     ordersCache=orders;
@@ -143,7 +145,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('statPending').textContent=orders.filter(o=>o.status==='pending').length;
     document.getElementById('statDelivery').textContent=orders.filter(o=>o.status==='in_delivery').length;
     document.getElementById('statRevenue').textContent=euros(orders.reduce((sum,o)=>sum+Number(o.expected_total||0),0));
-    body.innerHTML=orders.length ? orders.map(o=>{const recap=(o.order_items||[]).map(i=>`${escape(i.quantity)} × ${escape(i.product_name)} (${escape(i.unit)})`).join('<br>');const chat=caliChats.find(c=>c.tourneo_order_id===o.id);const terminal=['delivered','cancelled'].includes(o.status);const chatAction=o.source_system==='cali29'?(chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>`:!terminal?`<button class="text-btn" type="button" data-open-chat="${escape(o.id)}">Valider et ouvrir le chat</button>`:'') : '';return `<tr><td>#${escape(o.order_number)}${o.source_system==='cali29'?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${chatAction}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`}).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
+    body.innerHTML=orders.length ? orders.map(o=>{const recap=(o.order_items||[]).map(i=>`${escape(i.quantity)} × ${escape(i.product_name)} (${escape(i.unit)})`).join('<br>');const chat=caliChats.find(c=>c.tourneo_order_id===o.id);const terminal=['delivered','cancelled'].includes(o.status);const isCaliOrder=o.source_system==='cali29'||Boolean(o.cali29_order_reference);const chatAction=isCaliOrder?(chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>`:!terminal?`<button class="text-btn" type="button" data-open-chat="${escape(o.id)}">Valider et ouvrir le chat</button>`:'') : '';return `<tr><td>#${escape(o.order_number)}${isCaliOrder?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${chatAction}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`}).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
     document.getElementById('assignOrder').innerHTML=orders.filter(o=>['pending','assigned','not_delivered'].includes(o.status)).map(o=>`<option value="${escape(o.id)}">#${escape(o.order_number)} · ${escape(statusLabel(o.status))}</option>`).join('')||'<option value="">Aucune commande à affecter</option>';
   }
 
@@ -168,21 +170,57 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadCaliOrders() {
     const body = document.getElementById('caliOrdersTable');
     const { data, error } = await db.from('cali29_confirmed_orders')
-      .select('id,external_reference,customer_name,customer_phone,delivery,items,totals,total,status,received_at,manually_entered_at')
+      .select('id,external_reference,customer_name,customer_phone,delivery,items,totals,total,status,received_at,manually_entered_at,linked_tourneo_order_id,orders!cali29_confirmed_orders_linked_tourneo_order_id_fkey(order_number,address,status)')
       .order('received_at', { ascending: false }).limit(300);
     if (error) {
-      body.innerHTML = '<tr><td colspan="6">File CALI29 indisponible. Applique la migration 202612100006_cali29_inbox.</td></tr>';
+      body.innerHTML = '<tr><td colspan="6">File CALI29 ou lien TOURNEO indisponible. Vérifie les migrations 006 et 008.</td></tr>';
       throw error;
     }
+    const availableOrders = ordersCache.filter(order => !order.cali29_order_reference && !['delivered', 'cancelled'].includes(order.status));
     body.innerHTML = data?.length ? data.map(order => {
       const recap = caliRecap(order);
       const itemLines = (order.items || []).map(item => `${escape(item.quantity)} ${escape(item.unit || 'unité')} × ${escape(item.name)}<small style="display:block">${euros(Number(item.unit_price || 0) * 100)} / unité</small>`).join('<br>');
       const isDone = order.status === 'manually_entered';
-      return `<tr><td><strong>${escape(order.external_reference)}</strong><small style="display:block">Reçue le ${date(order.received_at)}</small></td><td>${escape(order.customer_name || 'Client')}${order.customer_phone ? `<small style="display:block">${escape(order.customer_phone)}</small>` : ''}<small style="display:block">${escape(caliAddress(order.delivery))}</small>${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td>${itemLines || '—'}</td><td><strong>${euros(Number(order.total) * 100)}</strong><details><summary>Voir / copier le récap</summary><pre class="cali-order-recap">${escape(recap)}</pre><button class="text-btn" type="button" data-copy-cali="${escape(order.id)}">Copier le récapitulatif</button></details></td><td>${isDone ? '<span class="order-status status-delivered">Ressaisie</span>' : '<span class="order-status status-pending">À ressaisir</span>'}</td><td>${isDone ? `<small>${date(order.manually_entered_at)}</small>` : `<button class="primary-btn" type="button" data-mark-cali-entered="${escape(order.id)}">Marquer ressaisie</button>`}</td></tr>`;
+      const linkedOrder = Array.isArray(order.orders) ? order.orders[0] : order.orders;
+      const linkControl = order.linked_tourneo_order_id
+        ? `<small>Reliée à TOURNEO #${escape(linkedOrder?.order_number || '—')}</small>`
+        : availableOrders.length
+          ? `<label>Commande TOURNEO<select data-link-cali="${escape(order.id)}" required><option value="">Choisir une commande créée…</option>${availableOrders.map(candidate => `<option value="${escape(candidate.id)}">#${escape(candidate.order_number)} · ${euros(candidate.expected_total)} · ${escape(candidate.address)}</option>`).join('')}</select></label><button class="primary-btn" type="button" data-link-cali-order="${escape(order.id)}">Associer la commande</button>`
+          : '<small>Aucune commande TOURNEO disponible. Crée-la dans l’onglet Commandes.</small>';
+      const markButton = !isDone && !order.linked_tourneo_order_id ? `<button class="text-btn" type="button" data-mark-cali-entered="${escape(order.id)}">Marquer ressaisie seule</button>` : '';
+      return `<tr><td><strong>${escape(order.external_reference)}</strong><small style="display:block">Reçue le ${date(order.received_at)}</small></td><td>${escape(order.customer_name || 'Client')}${order.customer_phone ? `<small style="display:block">${escape(order.customer_phone)}</small>` : ''}<small style="display:block">${escape(caliAddress(order.delivery))}</small>${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td>${itemLines || '—'}</td><td><strong>${euros(Number(order.total) * 100)}</strong><details><summary>Voir / copier le récap</summary><pre class="cali-order-recap">${escape(recap)}</pre><button class="text-btn" type="button" data-copy-cali="${escape(order.id)}">Copier le récapitulatif</button></details></td><td>${order.linked_tourneo_order_id || isDone ? '<span class="order-status status-delivered">Ressaisie</span>' : '<span class="order-status status-pending">À ressaisir</span>'}<br>${linkControl}</td><td>${order.linked_tourneo_order_id ? `<small>${date(order.manually_entered_at)}</small>` : markButton}</td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande CALI29 reçue.</td></tr>';
   }
 
   document.getElementById('caliOrdersTable').addEventListener('click', async event => {
+    const linkButton = event.target.closest('[data-link-cali-order]');
+    if (linkButton) {
+      const caliOrderId = linkButton.dataset.linkCaliOrder;
+      const select = document.querySelector(`select[data-link-cali="${CSS.escape(caliOrderId)}"]`);
+      const tourneoOrderId = select?.value;
+      if (!tourneoOrderId) return say('Choisis d’abord la commande que tu as créée dans TOURNEO.', true);
+      if (!confirm('Associer ces deux commandes ? La commande CALI29 sera marquée comme ressaisie. Aucun stock ni mouvement financier ne sera modifié.')) return;
+      linkButton.disabled = true;
+      const { error } = await db.rpc('link_cali29_order_to_tourneo', {
+        p_cali29_order_id: caliOrderId,
+        p_tourneo_order_id: tourneoOrderId
+      });
+      if (error) {
+        const messages = {
+          cali29_order_already_imported: 'Cette commande a déjà été importée automatiquement dans TOURNEO ; elle ne peut pas être reliée à une seconde commande.',
+          cali29_order_already_linked: 'Cette commande CALI29 est déjà reliée à une autre commande TOURNEO.',
+          tourneo_order_already_linked: 'Cette commande TOURNEO est déjà reliée à une autre commande CALI29.',
+          tourneo_order_already_closed: 'Une commande déjà livrée ou annulée ne peut pas recevoir une nouvelle association.'
+        };
+        say(messages[error.message] || `Association impossible : ${error.message}`, true);
+        linkButton.disabled = false;
+        return;
+      }
+      say('Commandes reliées. Ouvre ensuite la commande TOURNEO et choisis « Valider et ouvrir le chat ».');
+      await Promise.all([loadOrders(), loadCaliChats()]);
+      await loadCaliOrders();
+      return;
+    }
     const copyButton = event.target.closest('[data-copy-cali]');
     if (copyButton) {
       const { data } = await db.from('cali29_confirmed_orders').select('id,external_reference,customer_name,customer_phone,delivery,items,totals,total').eq('id', copyButton.dataset.copyCali).maybeSingle();
@@ -701,7 +739,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('refreshAdmin').disabled=true;
     try {
       await loadCaliChats();
-      await Promise.all([loadOrders(),loadCaliOrders(),loadProducts(),loadDrivers(),loadTours(),loadCentralStock(),loadClosures(),loadSalesChart()]);
+      await Promise.all([loadOrders(),loadProducts(),loadDrivers(),loadTours(),loadCentralStock(),loadClosures(),loadSalesChart()]);
+      await loadCaliOrders();
       alertBox.hidden=true;
     } catch(error) {
       console.error(error);

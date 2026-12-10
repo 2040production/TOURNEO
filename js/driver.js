@@ -33,14 +33,15 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const caliChatRequest=async payload=>{
     const {data:current}=await db.auth.getSession();
     const response=await fetch(window.TOURNEO_CONFIG.cali29ChatBridgeUrl,{method:'POST',headers:{'Content-Type':'application/json',apikey:window.TOURNEO_CONFIG.cali29PublishableKey,Authorization:`Bearer ${current.session?.access_token||''}`},body:JSON.stringify(payload)});
-    const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'chat_request_failed');return result;
+    const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||result.code||(response.status===401?'bridge_unauthorized':`bridge_http_${response.status}`));return result;
   };
+  const chatUnavailableMessage=error=>error.message==='bridge_unauthorized'?'Le pont CALI29 refuse l’appel (401). L’administrateur doit vérifier sa configuration Supabase.':'Discussions momentanément indisponibles.';
   async function loadDriverChats(){
     const list=document.getElementById('driverChatList');
     try{
       const {chats=[]}=await caliChatRequest({action:'list'});driverChats=chats;
       list.innerHTML=chats.length?chats.map(chat=>`<button type="button" class="driver-chat-item${selectedChatOrder===chat.tourneo_order_id?' is-selected':''}" data-chat-order="${escape(chat.tourneo_order_id)}"><strong>Commande #${escape(chat.orders?.order_number||chat.tourneo_order_reference||'CALI29')}</strong><small>${chat.status==='open'?'Discussion ouverte':`Terminée · ${chat.close_reason==='delivered'?'livrée':'annulée'}`}</small></button>`).join(''):'<p class="empty-state">Aucune discussion attribuée pour le moment.</p>';
-    }catch(error){console.error(error);list.innerHTML='<p class="chat-admin-error">Discussions momentanément indisponibles.</p>';}
+    }catch(error){console.error(error);list.innerHTML=`<p class="chat-admin-error">${escape(chatUnavailableMessage(error))}</p>`;}
   }
   async function showDriverChat(orderId){
     selectedChatOrder=orderId;const thread=document.getElementById('driverChatThread');thread.innerHTML='<p class="empty-state">Chargement…</p>';
@@ -50,7 +51,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       const messagesBox=thread.querySelector('.chat-admin-messages');if(messagesBox)messagesBox.scrollTop=messagesBox.scrollHeight;
       document.getElementById('driverChatForm')?.addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,message=new FormData(form).get('message').trim();if(!message)return;const button=form.querySelector('button');button.disabled=true;try{await caliChatRequest({action:'send',tourneo_order_id:orderId,message});await showDriverChat(orderId);}catch(error){say(error.message==='chat_closed'?'Cette discussion est fermée.':'Message non envoyé. Réessaie.',true);button.disabled=false;}});
       document.querySelectorAll('#driverChatList [data-chat-order]').forEach(button=>button.classList.toggle('is-selected',button.dataset.chatOrder===orderId));
-    }catch(error){thread.innerHTML='<p class="chat-admin-error">Impossible de charger cette discussion.</p>';}
+    }catch(error){thread.innerHTML=`<p class="chat-admin-error">${escape(chatUnavailableMessage(error))}</p>`;}
   }
   document.getElementById('driverChatList').addEventListener('click',event=>{const button=event.target.closest('[data-chat-order]');if(button)showDriverChat(button.dataset.chatOrder);});
   document.getElementById('refreshDriverChats').addEventListener('click',async()=>{await loadDriverChats();if(selectedChatOrder)await showDriverChat(selectedChatOrder);});
