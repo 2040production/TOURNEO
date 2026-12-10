@@ -20,6 +20,73 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('adminName').textContent = profile.full_name || user.email;
   document.getElementById('adminLogout').addEventListener('click', async () => { await db.auth.signOut(); location.replace('index.html'); });
 
+  let caliChats = [], selectedCaliChatOrder = null;
+  const caliChatRequest = async payload => {
+    const { data: current } = await db.auth.getSession();
+    const token = current.session?.access_token;
+    if (!token) throw new Error('session_expired');
+    const response = await fetch(window.TOURNEO_CONFIG.cali29ChatBridgeUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: window.TOURNEO_CONFIG.cali29PublishableKey, Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'chat_request_failed');
+    return result;
+  };
+
+  const chatErrorLabel = error => ({
+    connected_customer_required: 'Cette commande n’est pas liée à un compte client CALI29.',
+    order_already_closed: 'La commande est déjà terminée.',
+    chat_already_closed: 'Cette discussion est déjà terminée.',
+    invalid_tourneo_session: 'Session expirée : reconnecte-toi.'
+  })[error.message] || 'La discussion CALI29 est indisponible. Vérifie le déploiement du pont Supabase.';
+
+  async function loadCaliChats() {
+    try {
+      const { chats = [] } = await caliChatRequest({ action: 'list' });
+      caliChats = chats;
+      const list = document.getElementById('adminChatList');
+      list.innerHTML = chats.length ? chats.map(chat => `<button type="button" class="chat-admin-item${chat.tourneo_order_id === selectedCaliChatOrder ? ' is-selected' : ''}" data-chat-order="${escape(chat.tourneo_order_id)}"><strong>Commande #${escape(chat.orders?.order_number || chat.tourneo_order_reference || 'CALI29')}</strong><small>${escape(chat.orders?.customer_name || 'Client connecté')} · ${chat.status === 'open' ? 'Ouverte' : `Terminée · ${chat.close_reason === 'delivered' ? 'livrée' : 'annulée'}`}</small></button>`).join('') : '<p class="empty-state">Aucune discussion. Ouvre un chat depuis une commande CALI29.</p>';
+      return true;
+    } catch (error) {
+      console.error('Discussions CALI29:', error);
+      document.getElementById('adminChatList').innerHTML = '<p class="chat-admin-error">Pont de discussion non disponible. La fonction Supabase CALI29 doit être déployée et configurée.</p>';
+      return false;
+    }
+  }
+
+  async function showAdminChat(orderId) {
+    selectedCaliChatOrder = orderId;
+    const thread = document.getElementById('adminChatThread');
+    thread.innerHTML = '<p class="empty-state">Chargement de la discussion…</p>';
+    try {
+      const { chat, messages = [] } = await caliChatRequest({ action: 'messages', tourneo_order_id: orderId });
+      thread.innerHTML = `<header class="chat-admin-thread-head"><div><strong>Commande #${escape(chat.tourneo_order_reference || '')}</strong><small>${chat.status === 'open' ? 'Discussion ouverte' : 'Historique · discussion terminée'}</small></div></header><div class="chat-admin-messages">${messages.length ? messages.map(message => `<article class="chat-admin-message ${message.sender_role === 'admin' ? 'is-own' : ''}"><strong>${escape(message.sender_name || message.sender_role)}</strong><small>${date(message.created_at)}</small><p>${escape(message.body)}</p></article>`).join('') : '<p class="empty-state">Aucun message pour le moment.</p>'}</div>${chat.status === 'open' ? '<form class="chat-admin-form" id="adminChatForm"><textarea name="message" maxlength="2000" required placeholder="Écrire au client et au livreur…"></textarea><button class="primary-btn" type="submit">Envoyer</button></form>' : ''}`;
+      const messageBox = thread.querySelector('.chat-admin-messages');
+      if (messageBox) messageBox.scrollTop = messageBox.scrollHeight;
+      document.getElementById('adminChatForm')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.currentTarget, message = new FormData(form).get('message').trim();
+        if (!message) return;
+        const button = form.querySelector('button'); button.disabled = true;
+        try { await caliChatRequest({ action: 'send', tourneo_order_id: orderId, message }); await showAdminChat(orderId); }
+        catch (error) { say(chatErrorLabel(error), true); button.disabled = false; }
+      });
+      document.querySelectorAll('[data-chat-order]').forEach(button => button.classList.toggle('is-selected', button.dataset.chatOrder === orderId));
+    } catch (error) { thread.innerHTML = `<p class="chat-admin-error">${escape(chatErrorLabel(error))}</p>`; }
+  }
+
+  document.getElementById('adminChatList').addEventListener('click', event => {
+    const button = event.target.closest('[data-chat-order]');
+    if (button) showAdminChat(button.dataset.chatOrder);
+  });
+  document.getElementById('refreshChats').addEventListener('click', async () => { await loadCaliChats(); if (selectedCaliChatOrder) await showAdminChat(selectedCaliChatOrder); });
+  window.setInterval(() => {
+    const composer = document.querySelector('#adminChatThread textarea');
+    if (selectedCaliChatOrder && (!composer || (document.activeElement !== composer && !composer.value))) showAdminChat(selectedCaliChatOrder);
+  }, 8000);
+
   const createDriverForm = document.getElementById('createDriverForm');
   createDriverForm?.addEventListener('submit', async event => {
     event.preventDefault();
@@ -67,7 +134,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at,source_system,order_items(product_name,unit,quantity,unit_price)').order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at,source_system,external_reference,order_items(product_name,unit,quantity,unit_price)').order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
     ordersCache=orders;
@@ -76,7 +143,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('statPending').textContent=orders.filter(o=>o.status==='pending').length;
     document.getElementById('statDelivery').textContent=orders.filter(o=>o.status==='in_delivery').length;
     document.getElementById('statRevenue').textContent=euros(orders.reduce((sum,o)=>sum+Number(o.expected_total||0),0));
-    body.innerHTML=orders.length ? orders.map(o=>{const recap=(o.order_items||[]).map(i=>`${escape(i.quantity)} × ${escape(i.product_name)} (${escape(i.unit)})`).join('<br>');return `<tr><td>#${escape(o.order_number)}${o.source_system==='cali29'?'<small class=\"muted\"> · CALI29</small>':''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`}).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
+    body.innerHTML=orders.length ? orders.map(o=>{const recap=(o.order_items||[]).map(i=>`${escape(i.quantity)} × ${escape(i.product_name)} (${escape(i.unit)})`).join('<br>');const chat=caliChats.find(c=>c.tourneo_order_id===o.id);const terminal=['delivered','cancelled'].includes(o.status);const chatAction=o.source_system==='cali29'?(chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>`:!terminal?`<button class="text-btn" type="button" data-open-chat="${escape(o.id)}">Valider et ouvrir le chat</button>`:'') : '';return `<tr><td>#${escape(o.order_number)}${o.source_system==='cali29'?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${chatAction}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`}).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
     document.getElementById('assignOrder').innerHTML=orders.filter(o=>['pending','assigned','not_delivered'].includes(o.status)).map(o=>`<option value="${escape(o.id)}">#${escape(o.order_number)} · ${escape(statusLabel(o.status))}</option>`).join('')||'<option value="">Aucune commande à affecter</option>';
   }
 
@@ -490,6 +557,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function refresh() {
     document.getElementById('refreshAdmin').disabled=true;
     try {
+      await loadCaliChats();
       await Promise.all([loadOrders(),loadProducts(),loadDrivers(),loadTours(),loadCentralStock(),loadClosures(),loadSalesChart()]);
       alertBox.hidden=true;
     } catch(error) {
@@ -719,6 +787,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('ordersTable').addEventListener('click',async event=>{
+    const openChat = event.target.closest('[data-open-chat]');
+    if (openChat) {
+      openChat.disabled = true;
+      try {
+        await caliChatRequest({ action: 'open', tourneo_order_id: openChat.dataset.openChat });
+        say('Commande validée : le chat client-livreur est ouvert.');
+        await loadCaliChats(); await loadOrders(); document.querySelector('[data-tab-target="chats"]')?.click(); await showAdminChat(openChat.dataset.openChat);
+      } catch (error) { say(chatErrorLabel(error), true); openChat.disabled = false; }
+      return;
+    }
+    const chatButton = event.target.closest('[data-chat-order]');
+    if (chatButton) { document.querySelector('[data-tab-target="chats"]')?.click(); await showAdminChat(chatButton.dataset.chatOrder); return; }
     const button=event.target.closest('[data-id]');
     if(!button)return;
 
@@ -731,7 +811,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(error)return say('La commande n’a pas pu être annulée.',true);
 
     say('Commande annulée.');
-    await loadOrders();
+    try { await caliChatRequest({ action: 'close', tourneo_order_id: id, reason: 'cancelled' }); } catch (error) { console.warn('Le chat sera fermé à sa prochaine synchronisation:', error); }
+    await Promise.all([loadOrders(), loadCaliChats()]);
   });
 
   function statusLabel(status){

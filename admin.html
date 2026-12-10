@@ -8,14 +8,14 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261210-sidebar-fix">
+  <link rel="stylesheet" href="css/admin.css?v=20261210-cali-chat-1">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <script src="js/config.js" defer></script>
+  <script src="js/config.js?v=20261210-cali-chat-1" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261210-catalogue-stock-fix-4" defer></script>
-  <script src="js/admin-tabs.js?v=20261210-v18-repaired" defer></script>
+  <script src="js/admin.js?v=20261210-cali-chat-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261210-cali-chat-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -76,6 +76,10 @@
           <button class="workspace-tab" type="button" data-tab-target="orders" aria-pressed="false">
             <span class="tab-icon">01</span>
             <span class="tab-copy"><strong>Commandes</strong><small>Suivi et création</small></span>
+          </button>
+          <button class="workspace-tab" type="button" data-tab-target="chats" aria-pressed="false">
+            <span class="tab-icon">08</span>
+            <span class="tab-copy"><strong>Discussions</strong><small>Chats CALI29</small></span>
           </button>
           <button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false">
             <span class="tab-icon">02</span>
@@ -189,6 +193,14 @@
                     <tr><td colspan="6">Chargement…</td></tr>
                   </tbody>
                 </table>
+              </div>
+            </section>
+
+            <section class="panel admin-panel tab-panel" data-tab-panel="chats">
+              <div class="panel-heading"><div><h2>Discussions clients</h2><p>Valide une commande CALI29 pour ouvrir le chat. Les échanges restent consultables après livraison ou annulation.</p></div><button class="secondary-btn" id="refreshChats" type="button">Actualiser</button></div>
+              <div class="chat-admin-layout">
+                <div class="chat-admin-list" id="adminChatList"><p>Chargement…</p></div>
+                <section class="chat-admin-thread" id="adminChatThread" aria-live="polite"><p class="empty-state">Choisis une discussion pour consulter son historique.</p></section>
               </div>
             </section>
 

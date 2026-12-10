@@ -346,6 +346,23 @@
   .tab-icon { flex-basis: 29px; width: 29px; height: 29px; }
   .sales-chart-wrap { height: 250px; min-height: 250px; max-height: 250px; }
 }
+.chat-admin-layout,.driver-chat-layout{display:grid;grid-template-columns:minmax(210px,.34fr) minmax(0,1fr);gap:14px;min-height:320px;margin-top:16px}
+.chat-admin-list,.driver-chat-list{display:grid;align-content:start;gap:8px;max-height:560px;overflow:auto}
+.chat-admin-item,.driver-chat-item{display:grid;gap:5px;width:100%;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:rgba(10,17,30,.55);color:#eaf0fa;text-align:left;cursor:pointer}
+.chat-admin-item:hover,.driver-chat-item:hover,.chat-admin-item.is-selected,.driver-chat-item.is-selected{border-color:rgba(146,114,245,.5);background:rgba(146,114,245,.12)}
+.chat-admin-item small,.driver-chat-item small,.chat-admin-thread-head small{color:#98a7bf;font-size:11px}
+.chat-admin-thread{display:grid;grid-template-rows:auto minmax(150px,1fr) auto;gap:12px;min-width:0;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:13px;background:rgba(10,17,30,.4)}
+.chat-admin-thread-head{display:flex;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.07)}
+.chat-admin-thread-head strong,.chat-admin-thread-head small{display:block}
+.chat-admin-messages{display:grid;align-content:start;gap:9px;max-height:430px;overflow:auto;padding:2px}
+.chat-admin-message{justify-self:start;max-width:min(88%,560px);padding:10px 12px;border:1px solid rgba(255,255,255,.07);border-radius:12px 12px 12px 3px;background:#172238;color:#e9eef8}
+.chat-admin-message.is-own{justify-self:end;border-radius:12px 12px 3px 12px;background:#1a2e4d}
+.chat-admin-message strong,.chat-admin-message small{display:block;color:#aab8cf;font-size:11px}
+.chat-admin-message p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+.chat-admin-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px}
+.chat-admin-form textarea{width:100%;min-height:44px;max-height:130px;padding:11px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:#0d1627;color:#f2f5fb;font:inherit;resize:vertical}
+.chat-admin-error{margin:0;color:#e39aab;font-size:13px;line-height:1.5}
+@media(max-width:600px){.chat-admin-layout,.driver-chat-layout{grid-template-columns:1fr}.chat-admin-list,.driver-chat-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:200px}.chat-admin-thread{min-height:320px}.chat-admin-form{grid-template-columns:1fr}.chat-admin-form button{width:100%}}
 @media (max-width: 850px) {
   .admin-workspace { display: flex; flex-direction: column; gap: 12px; }
   .admin-workspace-center { display: contents; }
