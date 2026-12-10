@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const {data,error}=await db.from('products').select('id,name,unit,default_price,active').order('name').limit(300);
     if(error){list.innerHTML='<li>Lecture du catalogue impossible.</li>'; throw error;}
     productCatalog=data||[];
-    list.innerHTML=data?.length?data.map(p=>`<li><span><strong>${escape(p.name)}</strong><small>${escape(p.unit)} · ${euros(p.default_price)}</small></span><i class="${p.active?'is-active':'is-inactive'}">${p.active?'Actif':'Inactif'}</i></li>`).join(''):'<li>Aucun produit au catalogue.</li>';
+    list.innerHTML=data?.length?data.map(p=>`<li><span><strong>${escape(p.name)}</strong><small>${escape(p.unit)}</small></span><i class="${p.active?'is-active':'is-inactive'}">${p.active?'Actif':'Inactif'}</i></li>`).join(''):'<li>Aucun produit au catalogue.</li>';
     document.getElementById('stockProduct').innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';
     const chartSelect=document.getElementById('stockChartProduct');const chartPrevious=chartSelect.value;chartSelect.innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';if(chartPrevious&&productCatalog.some(p=>p.id===chartPrevious&&p.active))chartSelect.value=chartPrevious;if(stockRows.length)renderStockChart();
     refreshOrderLinesOptions();
@@ -365,9 +365,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('salesPeriod').addEventListener('change',loadSalesChart);
   document.getElementById('productForm').addEventListener('submit',async event=>{
     event.preventDefault(); const form=event.currentTarget; const values=Object.fromEntries(new FormData(form));
-    const {error}=await db.from('products').insert({name:values.name.trim(),unit:values.unit.trim(),default_price:Math.round((Number(values.default_price)||0)*100)});
+    const {error}=await db.from('products').insert({name:values.name.trim(),unit:values.unit.trim(),default_price:0});
     if(error) return say(error.code==='23505'?'Ce produit et cette unité existent déjà.':'Produit non ajouté. Vérifie les champs et les droits Supabase.',true);
-    form.reset(); form.elements.default_price.value='0'; say('Produit ajouté au catalogue.'); await loadProducts();
+    form.reset(); say('Produit ajouté au catalogue.'); await loadProducts();
   });
   document.getElementById('addOrderLine').addEventListener('click',addOrderLine);
   document.getElementById('assignDriver').addEventListener('change',refreshTourOptions);
