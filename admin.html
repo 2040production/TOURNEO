@@ -422,6 +422,24 @@
                   <article><small>Clôtures en attente</small><strong id="driverPendingClosures">—</strong></article>
                 </div>
 
+                <h4>Mouvement d’argent</h4>
+                <form class="admin-form driver-cash-movement-form" id="driverCashMovementForm">
+                  <label>Opération
+                    <select name="entry_type" required>
+                      <option value="remittance">Le livreur remet de l’argent</option>
+                      <option value="payout">Verser une prime / rémunération depuis sa caisse</option>
+                    </select>
+                  </label>
+                  <label>Montant (€)
+                    <input name="amount" type="number" min="0.01" step="0.01" required placeholder="Ex. 20,00">
+                  </label>
+                  <label>Note
+                    <input name="note" maxlength="250" placeholder="Ex. remise espèces ou prime">
+                  </label>
+                  <button class="primary-btn" type="submit">Enregistrer le mouvement</button>
+                  <p class="admin-note">Les remises et paiements diminuent la caisse du livreur. Ils sont refusés si son solde enregistré est insuffisant.</p>
+                </form>
+
                 <h4>Stock actuel</h4>
                 <div class="admin-table-wrap">
                   <table class="admin-table">

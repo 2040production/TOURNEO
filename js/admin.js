@@ -204,7 +204,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let selectedDriverId=null;
   const driverDetail=document.getElementById('driverDetail');
-  const cashTypeLabel={collection:'Encaissement',remittance:'Remise',expense:'Dépense',adjustment:'Ajustement',refund:'Remboursement'};
+  const cashTypeLabel={collection:'Encaissement',remittance:'Remise reçue',expense:'Dépense',adjustment:'Ajustement',refund:'Remboursement',payout:'Prime / rémunération versée'};
 
   async function loadDriverDetail(driverId){
     const driver=driversCache.concat([]).find(d=>d.id===driverId) || (await db.from('profiles').select('id,full_name,username,active').eq('id',driverId).maybeSingle()).data;
@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const [stockRes,cashRes,ordersRes,closuresRes]=await Promise.all([
       db.from('stock_balances').select('quantity_on_hand,quantity_reserved,products(name,unit)').eq('driver_id',driverId).order('updated_at',{ascending:false}),
-      db.from('cash_entries').select('entry_type,amount,note,created_at,tours!inner(driver_id)').eq('tours.driver_id',driverId).order('created_at',{ascending:false}).limit(1000),
+      db.from('cash_entries').select('entry_type,amount,note,created_at').eq('driver_id',driverId).order('created_at',{ascending:false}).limit(1000),
       db.from('orders').select('id,status,collected_amount').eq('assigned_driver_id',driverId),
       db.from('tour_closures').select('expected_cash,actual_cash,variance,status,submitted_at').eq('driver_id',driverId).order('submitted_at',{ascending:false}).limit(15)
     ]);
@@ -276,6 +276,42 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('closeDriverDetail').addEventListener('click',()=>{
     driverDetail.hidden=true;
     selectedDriverId=null;
+  });
+
+  document.getElementById('driverCashMovementForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!selectedDriverId)return say('Sélectionne d’abord un livreur.',true);
+    const form=event.currentTarget;
+    const values=Object.fromEntries(new FormData(form));
+    const amount=Number(values.amount);
+    if(!Number.isFinite(amount)||amount<=0)return say('Saisis un montant supérieur à zéro.',true);
+    const driverId=selectedDriverId;
+    const submit=form.querySelector('button[type="submit"]');
+    submit.disabled=true;
+    try{
+      const {error}=await db.rpc('admin_record_driver_cash_movement',{
+        p_driver_id:driverId,
+        p_entry_type:values.entry_type,
+        p_amount:amount,
+        p_note:values.note||''
+      });
+      if(error){
+        console.error('Mouvement financier livreur refusé :',error);
+        if(error.message?.includes('insufficient_driver_cash')){
+          await loadDriverDetail(driverId);
+          return say('Solde insuffisant : aucun argent n’a été remis ou versé. Vérifie le solde de caisse affiché.',true);
+        }
+        return say('Mouvement non enregistré. Vérifie la migration des mouvements financiers et les droits administrateur.',true);
+      }
+      form.reset();
+      await Promise.all([loadDriverDetail(driverId),loadDrivers()]);
+      say(values.entry_type==='remittance'?'Remise enregistrée et déduite de la caisse du livreur.':'Prime / rémunération enregistrée et déduite de la caisse du livreur.');
+    }catch(error){
+      console.error('Erreur mouvement financier livreur :',error);
+      say('Le mouvement financier n’a pas pu être enregistré.',true);
+    }finally{
+      submit.disabled=false;
+    }
   });
 
   document.getElementById('editDriverName').addEventListener('click',async()=>{
@@ -838,7 +874,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const note=prompt(approved?'Commentaire de validation (facultatif)':'Motif du retour demandé :','')||'';
     const {error}=await db.rpc('review_tour_closure',{p_closure_id:button.dataset.review,p_approved:approved,p_note:note,p_received_amount:receivedAmount});
 
-    if(error)return say('La clôture n’a pas pu être traitée. Vérifie qu’elle est encore en attente.',true);
+    if(error){
+      if(error.message?.includes('insufficient_driver_cash'))return say('La remise dépasse le solde de caisse enregistré pour ce livreur. Vérifie le montant et ses mouvements.',true);
+      return say('La clôture n’a pas pu être traitée. Vérifie qu’elle est encore en attente.',true);
+    }
 
     say(approved?`Clôture validée. ${euros(Math.round(receivedAmount*100))} enregistrés comme remise et déduits de la caisse du livreur.`:'Clôture renvoyée au livreur.');
     await Promise.all([loadClosures(),loadDrivers()]);
