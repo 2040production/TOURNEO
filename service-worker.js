@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v29-cali29-link-reference';
+const CACHE_NAME = 'tourneo-pwa-v30-cali29-inbox-query';
 
 const APP_FILES = [
   './',
@@ -14,7 +14,7 @@ const APP_FILES = [
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-1',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261210-cali-link-2',
+  './js/admin.js?v=20261210-cali-link-3',
   './js/admin-tabs.js?v=20261210-mobile-nav-2',
   './js/driver.js?v=20261210-cali-link-1',
   './js/auth.js?v=20261210-pseudo-login',

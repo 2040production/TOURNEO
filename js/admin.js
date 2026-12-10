@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadCaliOrders() {
     const body = document.getElementById('caliOrdersTable');
     const { data, error } = await db.from('cali29_confirmed_orders')
-      .select('id,external_reference,customer_name,customer_phone,delivery,items,totals,total,status,received_at,manually_entered_at,linked_tourneo_order_id,orders!cali29_confirmed_orders_linked_tourneo_order_id_fkey(order_number,address,status)')
+      .select('id,external_reference,customer_name,customer_phone,delivery,items,totals,total,status,received_at,manually_entered_at,linked_tourneo_order_id')
       .order('received_at', { ascending: false }).limit(300);
     if (error) {
       body.innerHTML = '<tr><td colspan="6">File CALI29 ou lien TOURNEO indisponible. Vérifie les migrations 006 et 008.</td></tr>';
@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const recap = caliRecap(order);
       const itemLines = (order.items || []).map(item => `${escape(item.quantity)} ${escape(item.unit || 'unité')} × ${escape(item.name)}<small style="display:block">${euros(Number(item.unit_price || 0) * 100)} / unité</small>`).join('<br>');
       const isDone = order.status === 'manually_entered';
-      const linkedOrder = Array.isArray(order.orders) ? order.orders[0] : order.orders;
+      const linkedOrder = ordersCache.find(candidate => candidate.id === order.linked_tourneo_order_id);
       const linkControl = order.linked_tourneo_order_id
         ? `<small>Reliée à TOURNEO #${escape(linkedOrder?.order_number || '—')}</small>`
         : availableOrders.length
