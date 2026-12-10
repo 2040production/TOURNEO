@@ -1,0 +1,34 @@
+TOURNEO — corrections ciblées de fiabilité
+
+FICHIERS À REMPLACER
+1) admin.html
+   Remplacer le fichier à la racine du projet.
+
+2) js/admin.js
+   Remplacer le fichier js/admin.js.
+
+3) supabase/migrations/202612110001_management_integrity.sql
+   Ajouter ce nouveau fichier dans supabase/migrations/.
+   Ne remplacez aucune migration existante.
+
+À FAIRE DANS CET ORDRE
+1. Faire une sauvegarde de la base Supabase.
+2. Remplacer admin.html et js/admin.js dans le projet local.
+3. Ajouter la nouvelle migration SQL.
+4. Appliquer la migration sur le projet Supabase TOURNEO actuellement utilisé.
+   Avec Supabase CLI lié au bon projet : npx supabase db push
+   Ou exécuter le contenu du fichier SQL dans le SQL Editor Supabase.
+5. Vérifier les clôtures et créer une commande de test avant de publier le site.
+
+CE QUE CORRIGE CE LOT
+- Une clôture conserve désormais le montant déclaré par le livreur dans actual_cash.
+- Le montant réellement reçu par l'administrateur est stocké séparément dans received_cash.
+- La remise validée reste enregistrée dans cash_entries dans la même transaction.
+- La fiche livreur affiche séparément le montant déclaré et le montant reçu.
+- Le total d'une commande est recalculé dans PostgreSQL depuis les lignes d'articles ; le total transmis par le navigateur n'est plus la source de vérité.
+
+IMPORTANT
+- Cette migration est prévue pour le schéma TOURNEO V3 de l'archive fournie, après les migrations existantes jusqu'à 202612100009.
+- Ne l'appliquez pas sur un autre projet Supabase ou un schéma différent.
+- Le fichier SQL n'a pas été exécuté sur votre base distante. Faites une sauvegarde et vérifiez le résultat sur votre projet avant utilisation réelle.
+- js/admin.js a passé le contrôle syntaxique Node.js. Cela ne remplace pas un test fonctionnel dans le navigateur.

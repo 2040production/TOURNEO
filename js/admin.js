@@ -346,7 +346,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       db.from('stock_balances').select('quantity_on_hand,quantity_reserved,products(name,unit)').eq('driver_id',driverId).order('updated_at',{ascending:false}),
       db.from('cash_entries').select('entry_type,amount,note,created_at').eq('driver_id',driverId).order('created_at',{ascending:false}).limit(1000),
       db.from('orders').select('id,status,collected_amount').eq('source_system','tourneo').eq('assigned_driver_id',driverId),
-      db.from('tour_closures').select('expected_cash,actual_cash,variance,status,submitted_at').eq('driver_id',driverId).order('submitted_at',{ascending:false}).limit(15),
+      db.from('tour_closures').select('expected_cash,actual_cash,received_cash,variance,status,submitted_at').eq('driver_id',driverId).order('submitted_at',{ascending:false}).limit(15),
       db.rpc('admin_get_driver_payroll',{p_driver_id:driverId})
     ]);
 
@@ -369,7 +369,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     cashBody.innerHTML=cash.length?cash.slice(0,30).map(c=>`<tr><td>${date(c.created_at)}</td><td>${escape(cashTypeLabel[c.entry_type]||c.entry_type)}</td><td>${euros(c.amount)}</td><td>${escape(c.note||'—')}</td></tr>`).join(''):'<tr><td colspan="4">Aucun mouvement financier enregistré.</td></tr>';
 
-    closuresBody.innerHTML=closures.length?closures.map(c=>`<tr><td>${date(c.submitted_at)}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${euros(c.variance)}</td><td>${c.status==='submitted'?'À contrôler':c.status==='approved'?'Validée':'Renvoyée'}</td></tr>`).join(''):'<tr><td colspan="5">Aucune clôture enregistrée.</td></tr>';
+    closuresBody.innerHTML=closures.length?closures.map(c=>`<tr><td>${date(c.submitted_at)}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${c.received_cash===null?'—':euros(c.received_cash)}</td><td>${c.status==='submitted'?'À contrôler':c.status==='approved'?'Validée':'Renvoyée'}</td></tr>`).join(''):'<tr><td colspan="5">Aucune clôture enregistrée.</td></tr>'; 
 
     const payroll=payrollRes.data;
     const payrollBody=document.getElementById('driverDetailPayroll');
@@ -755,7 +755,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadClosures(){
     const body=document.getElementById('closuresTable');
-    const {data,error}=await db.from('tour_closures').select('id,expected_cash,actual_cash,variance,driver_note,submitted_at,profiles!tour_closures_driver_id_fkey(full_name)').eq('status','submitted').order('submitted_at',{ascending:false}).limit(100);
+    const {data,error}=await db.from('tour_closures').select('id,expected_cash,actual_cash,received_cash,variance,driver_note,submitted_at,profiles!tour_closures_driver_id_fkey(full_name)').eq('status','submitted').order('submitted_at',{ascending:false}).limit(100);
     if(error){body.innerHTML='<tr><td colspan="6">Clôtures indisponibles.</td></tr>';throw error;}
     body.innerHTML=data?.length?data.map(c=>`<tr><td>${escape(c.profiles?.full_name||'Livreur')}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${euros(c.variance)}</td><td>${escape(c.driver_note||'—')}</td><td><button class="text-btn" data-review="${escape(c.id)}" data-actual-cash="${Number(c.actual_cash)}" data-approved="true">Valider et saisir la remise</button> <button class="text-btn admin-cancel" data-review="${escape(c.id)}" data-approved="false">Renvoyer</button></td></tr>`).join(''):'<tr><td colspan="6">Aucune clôture en attente.</td></tr>';
   }
