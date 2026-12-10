@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v21-legacy-schema';
+const CACHE_NAME = 'tourneo-pwa-v22-driver-actions';
 
 const APP_FILES = [
   './',
@@ -16,7 +16,7 @@ const APP_FILES = [
   './js/supabase.js?v=1',
   './js/admin.js?v=20261210-driver-management',
   './js/admin-tabs.js?v=20261210-v18-repaired',
-  './js/driver.js',
+  './js/driver.js?v=20261210-driver-actions',
   './js/auth.js?v=20261210-pseudo-login',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
