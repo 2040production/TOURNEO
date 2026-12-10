@@ -30,8 +30,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       headers: { 'Content-Type': 'application/json', apikey: window.TOURNEO_CONFIG.cali29PublishableKey, Authorization: `Bearer ${token}` },
       body: JSON.stringify(payload)
     });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || result.code || (response.status === 401 ? 'bridge_unauthorized' : `bridge_http_${response.status}`));
+    const responseText = await response.text();
+    let result = {};
+    try { result = responseText ? JSON.parse(responseText) : {}; }
+    catch { result = { raw: responseText }; }
+    if (!response.ok) {
+      // Ne jamais journaliser les en-têtes (jeton de session / clé publique).
+      console.error('CALI29 chat HTTP error:', { status: response.status, body: responseText });
+      const error = new Error(result.error || result.code || result.message || `bridge_http_${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
     return result;
   };
 

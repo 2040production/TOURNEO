@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const caliChatRequest=async payload=>{
     const {data:current}=await db.auth.getSession();
     const response=await fetch(window.TOURNEO_CONFIG.cali29ChatBridgeUrl,{method:'POST',headers:{'Content-Type':'application/json',apikey:window.TOURNEO_CONFIG.cali29PublishableKey,Authorization:`Bearer ${current.session?.access_token||''}`},body:JSON.stringify(payload)});
-    const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||result.code||(response.status===401?'bridge_unauthorized':`bridge_http_${response.status}`));return result;
+    const responseText=await response.text();let result={};try{result=responseText?JSON.parse(responseText):{};}catch{result={raw:responseText};}if(!response.ok){console.error('CALI29 chat HTTP error:',{status:response.status,body:responseText});const error=new Error(result.error||result.code||result.message||`bridge_http_${response.status}`);error.status=response.status;throw error;}return result;
   };
   const chatUnavailableMessage=error=>error.message==='bridge_unauthorized'?'Le pont CALI29 refuse l’appel (401). L’administrateur doit vérifier sa configuration Supabase.':'Discussions momentanément indisponibles.';
   async function loadDriverChats(){
