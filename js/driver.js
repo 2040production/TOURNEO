@@ -13,6 +13,22 @@ document.addEventListener('DOMContentLoaded',async()=>{
   document.getElementById('driverName').textContent=profile.full_name||user.email;
   document.getElementById('driverLogout').addEventListener('click',async()=>{await db.auth.signOut();location.replace('index.html');});
 
+  const payrollTypeLabel={salary:'Salaire acquis',bonus:'Prime ajoutée',payment:'Paiement versé'};
+  const payrollPeriodLabel=(start,end)=>start&&end?`${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${start}T12:00:00`))} → ${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${end}T12:00:00`))}`:'—';
+  async function loadMyPayroll(){
+    const body=document.getElementById('myPayrollEntries');
+    const {data,error}=await db.rpc('driver_get_my_payroll');
+    if(error||!data){
+      body.innerHTML='<tr><td colspan="5">Suivi de rémunération indisponible. Contacte l’administration.</td></tr>';
+      document.getElementById('myPayrollTotalDue').textContent='—';
+      return;
+    }
+    document.getElementById('myPayrollTotalDue').textContent=euros(data.total_due_cents);
+    document.getElementById('myPayrollPeriod').textContent=payrollPeriodLabel(data.current_period_start,data.current_period_end);
+    document.getElementById('myPayrollPeriodDue').textContent=euros(data.current_period_due_cents);
+    body.innerHTML=data.entries?.length?data.entries.map(entry=>`<tr><td>${date(entry.created_at)}</td><td>${escape(payrollTypeLabel[entry.entry_type]||entry.entry_type)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${entry.entry_type==='payment'?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération enregistré.</td></tr>';
+  }
+
   let driverChats=[], selectedChatOrder=null;
   const caliChatRequest=async payload=>{
     const {data:current}=await db.auth.getSession();
@@ -41,6 +57,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   window.setInterval(()=>{const composer=document.querySelector('#driverChatThread textarea');if(selectedChatOrder&&(!composer||(document.activeElement!==composer&&!composer.value)))showDriverChat(selectedChatOrder);},8000);
 
   async function load(){
+    await loadMyPayroll();
     const [{data:orders,error:ordersError},{data:tours,error:toursError}]=await Promise.all([
       db.from('orders').select('id,order_number,customer_name,address,expected_total,status,created_at,tour_id,source_system').eq('source_system','tourneo').eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
       db.from('tours').select('id,status,created_at').eq('driver_id',user.id).in('status',['planned','in_progress']).order('created_at',{ascending:false}).limit(50)
@@ -90,6 +107,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   await load();
   db.channel(`tourneo-driver-${user.id}`).on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:`assigned_driver_id=eq.${user.id}`},load)
     .on('postgres_changes',{event:'*',schema:'public',table:'stock_balances',filter:`driver_id=eq.${user.id}`},load)
-    .on('postgres_changes',{event:'*',schema:'public',table:'tours',filter:`driver_id=eq.${user.id}`},load).subscribe();
+    .on('postgres_changes',{event:'*',schema:'public',table:'tours',filter:`driver_id=eq.${user.id}`},load)
+    .on('postgres_changes',{event:'*',schema:'public',table:'driver_payroll_entries',filter:`driver_id=eq.${user.id}`},loadMyPayroll).subscribe();
   window.setInterval(loadDriverChats,30000);
 });

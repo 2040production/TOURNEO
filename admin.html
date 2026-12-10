@@ -8,13 +8,13 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261210-cali-inbox-1">
+  <link rel="stylesheet" href="css/admin.css?v=20261210-payroll-1">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js?v=20261210-cali-chat-1" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261210-cali-inbox-1" defer></script>
+  <script src="js/admin.js?v=20261210-payroll-1" defer></script>
   <script src="js/admin-tabs.js?v=20261210-cali-inbox-1" defer></script>
 </head>
 <body class="admin-body">
@@ -444,7 +444,6 @@
                   <label>Opération
                     <select name="entry_type" required>
                       <option value="remittance">Le livreur remet de l’argent</option>
-                      <option value="payout">Verser une prime / rémunération depuis sa caisse</option>
                     </select>
                   </label>
                   <label>Montant (€)
@@ -454,8 +453,37 @@
                     <input name="note" maxlength="250" placeholder="Ex. remise espèces ou prime">
                   </label>
                   <button class="primary-btn" type="submit">Enregistrer le mouvement</button>
-                  <p class="admin-note">Les remises et paiements diminuent la caisse du livreur. Ils sont refusés si son solde enregistré est insuffisant.</p>
+                  <p class="admin-note">Une remise de fonds réduit l’argent que le livreur détient. Les salaires et primes se gèrent dans le suivi de rémunération ci-dessous.</p>
                 </form>
+
+                <h4>Rémunération due</h4>
+                <div class="driver-detail-stats payroll-admin-stats">
+                  <article><small>Reste total à payer</small><strong id="driverPayrollTotalDue">—</strong></article>
+                  <article><small>Période en cours</small><strong id="driverPayrollPeriod">—</strong></article>
+                  <article><small>Reste sur la période</small><strong id="driverPayrollPeriodDue">—</strong></article>
+                </div>
+                <form class="admin-form driver-payroll-form" id="driverPayrollSettingsForm">
+                  <label>Salaire par période (€)<input name="salary_per_period" type="number" min="0.01" step="0.01" value="2000" required></label>
+                  <label>Début du cycle de paie<input name="anchor_date" type="date" required></label>
+                  <button class="secondary-btn" type="submit">Enregistrer les paramètres</button>
+                </form>
+                <form class="admin-form driver-payroll-form" id="driverPayrollMovementForm">
+                  <label>Mouvement de rémunération
+                    <select name="entry_type" required>
+                      <option value="bonus">Ajouter une prime au montant dû</option>
+                      <option value="payment">Verser une somme sur son salaire</option>
+                    </select>
+                  </label>
+                  <label>Montant (€)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="Ex. 100,00"></label>
+                  <label>Note<input name="note" maxlength="250" placeholder="Ex. prime exceptionnelle"></label>
+                  <button class="primary-btn" type="submit">Enregistrer le mouvement</button>
+                  <p class="admin-note">Une prime augmente le dû. Un paiement le réduit et est refusé si le dû ou l’argent disponible dans la caisse du livreur est insuffisant.</p>
+                </form>
+                <div class="admin-table-wrap">
+                  <table class="admin-table"><thead><tr><th>Date</th><th>Mouvement</th><th>Période</th><th>Montant</th><th>Note</th></tr></thead>
+                    <tbody id="driverDetailPayroll"><tr><td colspan="5">Chargement…</td></tr></tbody>
+                  </table>
+                </div>
 
                 <h4>Stock actuel</h4>
                 <div class="admin-table-wrap">

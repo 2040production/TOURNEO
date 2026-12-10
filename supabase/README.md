@@ -20,6 +20,14 @@ La migration `migrations/202612100006_cali29_inbox.sql` crée une file d'adminis
 
 Sur la base existante, applique uniquement cette nouvelle migration dans Supabase → SQL Editor → New query, en copiant son contenu complet. La fonction Edge `import-cali29-order` existante continue d'appeler `receive_cali29_order`; après migration, elle alimente la file dédiée. Garde le secret `CALI29_WEBHOOK_TOKEN` configuré sur TOURNEO et `TOURNEO_WEBHOOK_TOKEN` configuré sur CALI29 identiques.
 
+## Suivi de la rémunération livreur
+
+Applique une seule fois `migrations/202612100007_driver_payroll_ledger.sql` dans le SQL Editor. Chaque période suit le cycle du livreur ; la période du 22/11/2026 au 22/12/2026 est déjà inscrite pour le pseudo `green` : 2 000 € dus et 1 040 € déjà versés, soit 960 € restants. La période suivante s'ouvre le 23/12. Pour les autres livreurs, configure le salaire et la date de début depuis leur fiche d'administration.
+
+L'administrateur peut ajouter une prime au dû ou enregistrer un paiement. Un paiement réduit le dû et le solde de caisse du livreur ; il est refusé si l'un des deux soldes est insuffisant. Le livreur ne dispose que de la consultation de son propre récapitulatif et de ses mouvements de rémunération.
+
+Les périodes se succèdent à partir de la date d'ancrage : 22/11–22/12, puis 23/12–23/01. Les nouveaux profils livreurs reçoivent le salaire par période de 2 000 € par défaut ; règle la date exacte depuis la fiche admin si la date de démarrage réelle diffère. Pour les livreurs déjà présents, définis leur salaire et leur date de cycle dans leur fiche avant d'enregistrer un paiement ou une prime.
+
 ## Ajouter les pseudos livreurs
 
 Le schéma actuel de `profiles` ne contient pas encore la colonne `username`. C'est le seul ajout SQL requis pour la connexion par pseudo :

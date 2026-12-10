@@ -886,6 +886,9 @@
 .cali-order-recap { max-width: 420px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12px; line-height: 1.55; }
 .admin-table details { margin-top: 8px; }
 .admin-table details summary { cursor: pointer; color: #c6b8ff; }
+.payroll-admin-stats,.payroll-driver-stats { margin: 14px 0; }
+.driver-payroll-form { margin: 12px 0 18px; }
+.driver-payroll-panel .admin-table-wrap { margin-top: 16px; }
 @media (max-width: 650px) {
   .driver-create-form { grid-template-columns: 1fr; padding: 14px; }
   .driver-create-form label:nth-child(3), .driver-create-form .admin-note { grid-column: auto; }
