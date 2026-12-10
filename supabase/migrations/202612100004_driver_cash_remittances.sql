@@ -3,7 +3,7 @@
 -- and prevents duplicate remittances on retries.
 drop function if exists public.review_tour_closure(uuid, boolean, text);
 
-create function public.review_tour_closure(
+create or replace function public.review_tour_closure(
   p_closure_id uuid,
   p_approved boolean,
   p_note text default '',

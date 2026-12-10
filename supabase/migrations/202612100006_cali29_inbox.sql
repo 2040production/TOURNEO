@@ -35,6 +35,8 @@ $$;
 alter table public.cali29_confirmed_orders enable row level security;
 revoke all on public.cali29_confirmed_orders from public, anon;
 grant select on public.cali29_confirmed_orders to authenticated;
+drop policy if exists cali29_confirmed_orders_admin_read
+  on public.cali29_confirmed_orders;
 create policy cali29_confirmed_orders_admin_read
   on public.cali29_confirmed_orders for select to authenticated
   using ((select public.is_admin()));

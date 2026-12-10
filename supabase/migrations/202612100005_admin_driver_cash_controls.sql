@@ -15,7 +15,8 @@ alter table public.cash_entries
 
 alter table public.cash_entries
   drop constraint if exists cash_entries_entry_type_check,
-  drop constraint if exists cash_entries_check;
+  drop constraint if exists cash_entries_check,
+  drop constraint if exists cash_entries_amount_check;
 
 alter table public.cash_entries
   add constraint cash_entries_entry_type_check

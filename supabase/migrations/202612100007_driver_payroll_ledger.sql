@@ -1,12 +1,12 @@
 begin;
 
-create table public.driver_payroll_settings (
+create table if not exists public.driver_payroll_settings (
   driver_id uuid primary key references public.profiles(id) on delete cascade,
   salary_per_period_cents bigint not null default 200000 check (salary_per_period_cents > 0),
   anchor_date date not null,
   updated_at timestamptz not null default now()
 );
-create table public.driver_payroll_entries (
+create table if not exists public.driver_payroll_entries (
   id uuid primary key default gen_random_uuid(),
   driver_id uuid not null references public.profiles(id) on delete cascade,
   entry_type text not null check (entry_type in ('salary','bonus','payment')),
@@ -20,18 +20,20 @@ create table public.driver_payroll_entries (
   check ((period_start is null and period_end is null) or
     (period_start is not null and period_end is not null and period_end >= period_start))
 );
-create index driver_payroll_entries_driver_date_idx on public.driver_payroll_entries(driver_id,created_at desc);
-create index driver_payroll_entries_driver_period_idx on public.driver_payroll_entries(driver_id,period_start);
+create index if not exists driver_payroll_entries_driver_date_idx on public.driver_payroll_entries(driver_id,created_at desc);
+create index if not exists driver_payroll_entries_driver_period_idx on public.driver_payroll_entries(driver_id,period_start);
 alter table public.driver_payroll_settings enable row level security;
 alter table public.driver_payroll_entries enable row level security;
 revoke all on public.driver_payroll_settings,public.driver_payroll_entries from public,anon;
 grant select on public.driver_payroll_settings,public.driver_payroll_entries to authenticated;
+drop policy if exists driver_payroll_settings_read_self_admin on public.driver_payroll_settings;
 create policy driver_payroll_settings_read_self_admin on public.driver_payroll_settings for select to authenticated
   using (driver_id=(select auth.uid()) or (select public.is_admin()));
+drop policy if exists driver_payroll_entries_read_self_admin on public.driver_payroll_entries;
 create policy driver_payroll_entries_read_self_admin on public.driver_payroll_entries for select to authenticated
   using (driver_id=(select auth.uid()) or (select public.is_admin()));
 
-create function public.initialize_driver_payroll_settings()
+create or replace function public.initialize_driver_payroll_settings()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if new.role='driver' then
@@ -53,7 +55,7 @@ exception when duplicate_object then null;
 end;
 $$;
 
-create function public.ensure_driver_payroll_periods(p_driver_id uuid)
+create or replace function public.ensure_driver_payroll_periods(p_driver_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_start date; v_end date; v_amount bigint;
 begin
@@ -73,7 +75,7 @@ end;
 $$;
 revoke all on function public.ensure_driver_payroll_periods(uuid) from public,anon,authenticated;
 
-create function public.driver_payroll_snapshot(p_driver_id uuid)
+create or replace function public.driver_payroll_snapshot(p_driver_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_result jsonb;
 begin
@@ -109,7 +111,7 @@ end;
 $$;
 revoke all on function public.driver_payroll_snapshot(uuid) from public,anon,authenticated;
 
-create function public.driver_get_my_payroll()
+create or replace function public.driver_get_my_payroll()
 returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
   if (select auth.uid()) is null or not (select public.is_active_user()) or
@@ -122,7 +124,7 @@ $$;
 revoke all on function public.driver_get_my_payroll() from public,anon;
 grant execute on function public.driver_get_my_payroll() to authenticated;
 
-create function public.admin_get_driver_payroll(p_driver_id uuid)
+create or replace function public.admin_get_driver_payroll(p_driver_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
   if not (select public.is_admin()) then raise exception 'admin_required' using errcode='42501'; end if;
@@ -135,7 +137,7 @@ $$;
 revoke all on function public.admin_get_driver_payroll(uuid) from public,anon;
 grant execute on function public.admin_get_driver_payroll(uuid) to authenticated;
 
-create function public.admin_set_driver_payroll(p_driver_id uuid,p_salary_per_period numeric,p_anchor_date date)
+create or replace function public.admin_set_driver_payroll(p_driver_id uuid,p_salary_per_period numeric,p_anchor_date date)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_salary bigint;
 begin
@@ -155,7 +157,7 @@ $$;
 revoke all on function public.admin_set_driver_payroll(uuid,numeric,date) from public,anon;
 grant execute on function public.admin_set_driver_payroll(uuid,numeric,date) to authenticated;
 
-create function public.admin_record_driver_payroll_movement(p_driver_id uuid,p_entry_type text,p_amount numeric,p_note text default '')
+create or replace function public.admin_record_driver_payroll_movement(p_driver_id uuid,p_entry_type text,p_amount numeric,p_note text default '')
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_amount bigint; v_cash bigint; v_due bigint; v_start date; v_end date; v_entry uuid;
 begin
