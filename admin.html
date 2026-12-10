@@ -4,8 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin.css?v=20261210-sidebar-fix">
@@ -14,379 +13,153 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261210-catalogue-sans-prix-2" defer></script>
+  <script src="js/admin.js?v=20261210-catalogue-stock-initial" defer></script>
   <script src="js/admin-tabs.js?v=20261210-v18-repaired" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
     <header class="admin-topbar">
-      <a class="admin-brand" href="admin.html">
-        <span class="brand-icon">T</span>
-        <span><strong>TOURNEO</strong><small>Administration</small></span>
-      </a>
-      <div class="admin-user">
-        <span id="adminName">Vérification du compte…</span>
-        <button class="secondary-btn" id="adminLogout" type="button">Déconnexion</button>
-      </div>
+      <a class="admin-brand" href="admin.html"><span class="brand-icon">T</span><span><strong>TOURNEO</strong><small>Administration</small></span></a>
+      <div class="admin-user"><span id="adminName">Vérification du compte…</span><button class="secondary-btn" id="adminLogout" type="button">Déconnexion</button></div>
     </header>
-
     <section class="admin-welcome">
-      <div>
-        <span class="eyebrow">ESPACE ADMINISTRATEUR</span>
-        <h1>Vue d’ensemble</h1>
-        <p>Les données ci-dessous sont lues et enregistrées dans le projet Supabase TOURNEO.</p>
-      </div>
+      <div><span class="eyebrow">ESPACE ADMINISTRATEUR</span><h1>Vue d’ensemble</h1><p>Les données ci-dessous sont lues et enregistrées dans le projet Supabase TOURNEO.</p></div>
       <button class="secondary-btn" id="refreshAdmin" type="button">Actualiser</button>
     </section>
-
     <div class="admin-alert" id="adminAlert" role="status" hidden></div>
-
     <section class="admin-stats" aria-label="Statistiques des commandes">
-      <article class="stat-card">
-        <span class="stat-label">Commandes aujourd’hui</span>
-        <strong id="statToday">—</strong>
-      </article>
-      <article class="stat-card">
-        <span class="stat-label">À attribuer</span>
-        <strong id="statPending">—</strong>
-      </article>
-      <article class="stat-card">
-        <span class="stat-label">En livraison</span>
-        <strong id="statDelivery">—</strong>
-      </article>
-      <article class="stat-card highlight-card">
-        <span class="stat-label">Total théorique</span>
-        <strong id="statRevenue">—</strong>
-      </article>
-      <article class="stat-card">
-        <span class="stat-label">Livreurs actifs</span>
-        <strong id="statDrivers">—</strong>
-      </article>
+      <article class="stat-card"><span class="stat-label">Commandes aujourd’hui</span><strong id="statToday">—</strong></article>
+      <article class="stat-card"><span class="stat-label">À attribuer</span><strong id="statPending">—</strong></article>
+      <article class="stat-card"><span class="stat-label">En livraison</span><strong id="statDelivery">—</strong></article>
+      <article class="stat-card highlight-card"><span class="stat-label">Total théorique</span><strong id="statRevenue">—</strong></article>
+      <article class="stat-card"><span class="stat-label">Livreurs actifs</span><strong id="statDrivers">—</strong></article>
     </section>
+
 
     <div class="admin-workspace">
       <nav class="workspace-tabs workspace-tabs-left" aria-label="Navigation administration">
-        <div class="workspace-brand">
-          <span class="workspace-brand-mark">T</span>
-          <div><strong>TOURNEO</strong><small>ESPACE ADMIN</small></div>
+        <div class="workspace-brand"><span class="workspace-brand-mark">T</span><div><strong>TOURNEO</strong><small>ESPACE ADMIN</small></div></div>
+        <div class="workspace-nav-group"><span class="workspace-nav-label">GESTION</span>
+          <button class="workspace-tab" type="button" data-tab-target="orders" aria-pressed="false"><span class="tab-icon">01</span><span class="tab-copy"><strong>Commandes</strong><small>Suivi et création</small></span></button>
+          <button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false"><span class="tab-icon">02</span><span class="tab-copy"><strong>Catalogue</strong><small>Produits et tarifs</small></span></button>
+          <button class="workspace-tab" type="button" data-tab-target="tours" aria-pressed="false"><span class="tab-icon">03</span><span class="tab-copy"><strong>Tournées</strong><small>Affectations</small></span></button>
+          <button class="workspace-tab" type="button" data-tab-target="stock" aria-pressed="false"><span class="tab-icon">04</span><span class="tab-copy"><strong>Stocks</strong><small>Réserve et livreurs</small></span></button>
         </div>
-
-        <div class="workspace-nav-group">
-          <span class="workspace-nav-label">GESTION</span>
-          <button class="workspace-tab" type="button" data-tab-target="orders" aria-pressed="false">
-            <span class="tab-icon">01</span>
-            <span class="tab-copy"><strong>Commandes</strong><small>Suivi et création</small></span>
-          </button>
-          <button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false">
-            <span class="tab-icon">02</span>
-            <span class="tab-copy"><strong>Catalogue</strong><small>Produits</small></span>
-          </button>
-          <button class="workspace-tab" type="button" data-tab-target="tours" aria-pressed="false">
-            <span class="tab-icon">03</span>
-            <span class="tab-copy"><strong>Tournées</strong><small>Affectations</small></span>
-          </button>
-          <button class="workspace-tab" type="button" data-tab-target="stock" aria-pressed="false">
-            <span class="tab-icon">04</span>
-            <span class="tab-copy"><strong>Stocks</strong><small>Réserve et livreurs</small></span>
-          </button>
+        <div class="workspace-nav-group"><span class="workspace-nav-label">SUIVI</span>
+          <button class="workspace-tab" type="button" data-tab-target="closures" aria-pressed="false"><span class="tab-icon">05</span><span class="tab-copy"><strong>Clôtures</strong><small>Contrôle des écarts</small></span></button>
+          <button class="workspace-tab" type="button" data-tab-target="drivers" aria-pressed="false"><span class="tab-icon">06</span><span class="tab-copy"><strong>Livreurs</strong><small>Profils actifs</small></span></button>
+          <button class="workspace-tab" type="button" data-tab-target="history" aria-pressed="false"><span class="tab-icon">07</span><span class="tab-copy"><strong>Historique</strong><small>Ancien calculateur</small></span></button>
         </div>
-
-        <div class="workspace-nav-group">
-          <span class="workspace-nav-label">SUIVI</span>
-          <button class="workspace-tab" type="button" data-tab-target="closures" aria-pressed="false">
-            <span class="tab-icon">05</span>
-            <span class="tab-copy"><strong>Clôtures</strong><small>Contrôle des écarts</small></span>
-          </button>
-          <button class="workspace-tab" type="button" data-tab-target="drivers" aria-pressed="false">
-            <span class="tab-icon">06</span>
-            <span class="tab-copy"><strong>Livreurs</strong><small>Profils actifs</small></span>
-          </button>
-          <button class="workspace-tab" type="button" data-tab-target="history" aria-pressed="false">
-            <span class="tab-icon">07</span>
-            <span class="tab-copy"><strong>Historique</strong><small>Ancien calculateur</small></span>
-          </button>
-        </div>
-
-        <div class="workspace-sidebar-foot">
-          <span class="sidebar-live-dot"></span> Synchronisation Supabase
-        </div>
+        <div class="workspace-sidebar-foot"><span class="sidebar-live-dot"></span> Synchronisation Supabase</div>
       </nav>
-
       <div class="admin-workspace-center">
+
         <div class="admin-panels">
-          <section class="admin-grid">
+<section class="admin-grid">
+      <section class="panel admin-panel tab-panel" data-tab-panel="orders">
+        <div class="panel-heading"><div><h2>Commandes</h2><p>Liste centralisée des commandes créées dans Supabase.</p></div></div>
+    <section class="panel sales-panel" aria-label="Graphique des ventes">
+      <div class="sales-panel-heading">
+        <div>
+          <h2>Ventes livrées</h2>
+          <p>Suivi du chiffre d’affaires livré · évolution quotidienne.</p>
+        </div>
+        <label class="sales-period">Période
+          <select id="salesPeriod">
+            <option value="7">7 derniers jours</option>
+            <option value="30" selected>30 derniers jours</option>
+            <option value="90">90 derniers jours</option>
+          </select>
+        </label>
+      </div>
+      <div class="sales-summary">
+        <div><span>Montant livré</span><strong id="salesRevenue">—</strong></div>
+        <div><span>Commandes livrées</span><strong id="salesOrderCount">—</strong></div>
+      </div>
+      <div class="sales-chart-wrap">
+        <canvas id="salesChart" aria-label="Évolution quotidienne du montant des commandes livrées"></canvas>
+        <div class="sales-chart-empty" id="salesChartEmpty">Aucune vente livrée sur cette période</div>
+      </div>
+    </section>
+        <form class="admin-form order-form" id="orderForm">
+          <label>Adresse<input name="address" required maxlength="500" placeholder="Adresse de livraison"></label>
+          <label>Instructions<input name="instructions" maxlength="1000" placeholder="Informations utiles"></label>
+          <div class="order-lines-wrap"><div class="line-heading"><strong>Articles</strong><button class="text-btn" id="addOrderLine" type="button">＋ Ajouter un article</button></div><div id="orderLines"></div></div>
+          <label>Total de la commande (€)<input name="expected_total" id="orderTotal" required type="number" min="0" step="0.01" value="0"></label>
+          <button class="primary-btn" type="submit">Créer la commande</button>
+        </form>
+        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>N°</th><th>Adresse</th><th>Montant</th><th>Statut</th><th>Créée le</th><th></th></tr></thead><tbody id="ordersTable"><tr><td colspan="6">Chargement…</td></tr></tbody></table></div>
+      </section>
 
-            <section class="panel admin-panel tab-panel" data-tab-panel="orders">
-              <div class="panel-heading">
-                <div>
-                  <h2>Commandes</h2>
-                  <p>Liste centralisée des commandes créées dans Supabase.</p>
-                </div>
-              </div>
-
-              <section class="panel sales-panel" aria-label="Graphique des ventes">
-                <div class="sales-panel-heading">
-                  <div>
-                    <h2>Ventes livrées</h2>
-                    <p>Suivi du chiffre d’affaires livré · évolution quotidienne.</p>
-                  </div>
-                  <label class="sales-period">Période
-                    <select id="salesPeriod">
-                      <option value="7">7 derniers jours</option>
-                      <option value="30" selected>30 derniers jours</option>
-                      <option value="90">90 derniers jours</option>
-                    </select>
-                  </label>
-                </div>
-
-                <div class="sales-summary">
-                  <div><span>Montant livré</span><strong id="salesRevenue">—</strong></div>
-                  <div><span>Commandes livrées</span><strong id="salesOrderCount">—</strong></div>
-                </div>
-
-                <div class="sales-chart-wrap">
-                  <canvas id="salesChart" aria-label="Évolution quotidienne du montant des commandes livrées"></canvas>
-                  <div class="sales-chart-empty" id="salesChartEmpty">Aucune vente livrée sur cette période</div>
-                </div>
-              </section>
-
-              <form class="admin-form order-form" id="orderForm">
-                <label>Adresse
-                  <input name="address" required maxlength="500" placeholder="Adresse de livraison">
-                </label>
-                <label>Instructions
-                  <input name="instructions" maxlength="1000" placeholder="Informations utiles">
-                </label>
-                <div class="order-lines-wrap">
-                  <div class="line-heading">
-                    <strong>Articles</strong>
-                    <button class="text-btn" id="addOrderLine" type="button">＋ Ajouter un article</button>
-                  </div>
-                  <div id="orderLines"></div>
-                </div>
-                <label>Total de la commande (€)
-                  <input name="expected_total" id="orderTotal" required type="number" min="0" step="0.01" value="0">
-                </label>
-                <button class="primary-btn" type="submit">Créer la commande</button>
-              </form>
-
-              <div class="admin-table-wrap">
-                <table class="admin-table">
-                  <thead>
-                    <tr><th>N°</th><th>Adresse</th><th>Montant</th><th>Statut</th><th>Créée le</th><th></th></tr>
-                  </thead>
-                  <tbody id="ordersTable">
-                    <tr><td colspan="6">Chargement…</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            <section class="panel admin-panel catalogue-panel tab-panel" data-tab-panel="catalogue">
-              <div class="panel-heading">
-                <div>
-                  <h2>Catalogue</h2>
-                  <p>Créer un produit avec son unité de mesure. Les prix sont définis lors de la création des commandes.</p>
-                </div>
-              </div>
-
-              <form class="admin-form" id="productForm">
-                <label>Nom
-                  <input name="name" required maxlength="120" placeholder="Nom du produit">
-                </label>
-                <label>Unité
-                  <input name="unit" required maxlength="40" placeholder="g, pièce…">
-                </label>
-                <button class="primary-btn" type="submit">Ajouter le produit</button>
-              </form>
-
-              <ul class="admin-product-list" id="productsList">
-                <li>Chargement…</li>
-              </ul>
-            </section>
-
-            <section class="panel admin-panel tours-panel tab-panel" data-tab-panel="tours">
-              <div class="panel-heading">
-                <div>
-                  <h2>Tournées et affectations</h2>
-                  <p>Le stock est vérifié côté serveur avant chaque affectation.</p>
-                </div>
-              </div>
-              <form class="admin-form workflow-form" id="tourForm">
-                <label>Livreur<select name="driver_id" id="tourDriver" required></select></label>
-                <button class="primary-btn" type="submit">Créer une tournée</button>
-              </form>
-              <form class="admin-form workflow-form" id="assignForm">
-                <label>Commande à affecter<select name="order_id" id="assignOrder" required></select></label>
-                <label>Livreur<select name="driver_id" id="assignDriver" required></select></label>
-                <label>Tournée<select name="tour_id" id="assignTour" required></select></label>
-                <button class="primary-btn" type="submit">Vérifier le stock et affecter</button>
-              </form>
-              <div class="admin-table-wrap">
-                <table class="admin-table">
-                  <thead><tr><th>Livreur</th><th>État</th><th>Créée le</th></tr></thead>
-                  <tbody id="toursTable"><tr><td colspan="3">Chargement…</td></tr></tbody>
-                </table>
-              </div>
-            </section>
-
-            <section class="panel admin-panel stock-panel tab-panel" data-tab-panel="stock">
-              <div class="panel-heading">
-                <div>
-                  <h2>Gestion des stocks</h2>
-                  <p>Vue globale de la réserve générale et des stocks individuels des livreurs.</p>
-                </div>
-                <span class="stock-live">Synchronisation active</span>
-              </div>
-
-              <div class="stock-dashboard">
-                <div class="stock-operation-card">
-                  <h3>Mouvement de stock</h3>
-                  <form class="admin-form workflow-form" id="stockForm">
-                    <label>Opération
-                      <select name="operation" id="stockOperation">
-                        <option value="receive_central_stock">Ajouter à la réserve générale</option>
-                        <option value="restock_driver">Transférer au stock d’un livreur</option>
-                        <option value="return_driver_stock">Retourner le stock disponible à la réserve</option>
-                      </select>
-                    </label>
-                    <label id="stockDriverField" hidden>Livreur
-                      <select name="driver_id" id="stockDriver"></select>
-                    </label>
-                    <label>Produit
-                      <select name="product_id" id="stockProduct" required></select>
-                    </label>
-                    <label>Quantité
-                      <input name="quantity" type="number" step="0.001" min="0.001" required>
-                    </label>
-                    <label>Note
-                      <input name="note" maxlength="250" placeholder="Ex. réception fournisseur">
-                    </label>
-                    <button class="primary-btn" type="submit">Valider le mouvement</button>
-                  </form>
-                </div>
-
-                <div class="stock-chart-card">
-                  <div class="stock-chart-heading">
-                    <div>
-                      <h3>Répartition du stock</h3>
-                      <p>Choisis un produit pour comparer les emplacements.</p>
-                    </div>
-                  </div>
-                  <label class="stock-chart-select">Produit<select id="stockChartProduct"></select></label>
-                  <div class="stock-chart-wrap">
-                    <canvas id="stockDistributionChart" aria-label="Répartition du stock par emplacement"></canvas>
-                    <div class="stock-chart-empty" id="stockChartEmpty">Aucune donnée de stock</div>
-                  </div>
-                  <div class="stock-chart-legend" id="stockChartLegend"></div>
-                </div>
-
-                <div class="stock-inventory-card">
-                  <div class="stock-inventory-heading">
-                    <h3>Inventaire disponible</h3>
-                    <span id="stockLineCount">—</span>
-                  </div>
-                  <div class="admin-table-wrap">
-                    <table class="admin-table stock-table">
-                      <thead><tr><th>Emplacement</th><th>Produit</th><th>Disponible</th></tr></thead>
-                      <tbody id="centralStock"><tr><td colspan="3">Chargement…</td></tr></tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section class="panel admin-panel closures-panel tab-panel" data-tab-panel="closures">
-              <div class="panel-heading">
-                <div>
-                  <h2>Clôtures à contrôler</h2>
-                  <p>Comparer l’écart d’espèces avant validation.</p>
-                </div>
-              </div>
-              <div class="admin-table-wrap">
-                <table class="admin-table">
-                  <thead><tr><th>Livreur</th><th>Attendu</th><th>Déclaré</th><th>Écart</th><th>Note livreur</th><th></th></tr></thead>
-                  <tbody id="closuresTable"><tr><td colspan="6">Chargement…</td></tr></tbody>
-                </table>
-              </div>
-            </section>
-
-            <section class="panel admin-panel drivers-panel tab-panel" data-tab-panel="drivers">
-              <div class="panel-heading">
-                <div>
-                  <h2>Livreurs</h2>
-                  <p>Créer un accès individuel par pseudo et mot de passe.</p>
-                </div>
-              </div>
-
-              <form id="createDriverForm" class="admin-form driver-create-form">
-                <label>Pseudo de connexion
-                  <input name="username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" autocomplete="off" placeholder="ex. livreur-brest01" required>
-                </label>
-                <label>Nom affiché
-                  <input name="full_name" type="text" maxlength="80" placeholder="Nom du livreur" required>
-                </label>
-                <label>Mot de passe provisoire
-                  <input name="password" type="password" minlength="10" maxlength="72" autocomplete="new-password" placeholder="10 caractères minimum" required>
-                </label>
-                <button class="primary-btn" type="submit">Créer le compte livreur</button>
-                <p class="admin-note">Le pseudo doit être unique. Communique le mot de passe au livreur par un canal privé.</p>
-              </form>
-
-              <ul class="admin-driver-list" id="driversList"><li>Chargement…</li></ul>
-
-              <section class="driver-detail" id="driverDetail" hidden aria-live="polite">
-                <div class="driver-detail-heading">
-                  <div><h3 id="driverDetailName">Fiche livreur</h3><p id="driverDetailUsername"></p></div>
-                  <button type="button" class="secondary-btn" id="closeDriverDetail">Fermer</button>
-                </div>
-                <div class="driver-detail-actions">
-                  <button type="button" class="secondary-btn" id="editDriverName">Modifier le nom</button>
-                  <button type="button" class="secondary-btn" id="resetDriverPassword">Réinitialiser le mot de passe</button>
-                  <button type="button" class="secondary-btn admin-cancel" id="toggleDriverActive">Désactiver le compte</button>
-                </div>
-                <div class="driver-detail-stats">
-                  <article><small>Solde théorique de caisse</small><strong id="driverCashTotal">—</strong></article>
-                  <article><small>Commandes livrées</small><strong id="driverDeliveredCount">—</strong></article>
-                  <article><small>Clôtures en attente</small><strong id="driverPendingClosures">—</strong></article>
-                </div>
-                <h4>Stock actuel</h4>
-                <div class="admin-table-wrap">
-                  <table class="admin-table">
-                    <thead><tr><th>Produit</th><th>En main</th><th>Réservé</th><th>Disponible</th></tr></thead>
-                    <tbody id="driverDetailStock"><tr><td colspan="4">Chargement…</td></tr></tbody>
-                  </table>
-                </div>
-                <p class="admin-note">Solde calculé à partir des mouvements financiers enregistrés (encaissements, remises, dépenses et ajustements). Il ne remplace pas un comptage physique de la caisse.</p>
-                <h4>Derniers mouvements d’argent</h4>
-                <div class="admin-table-wrap">
-                  <table class="admin-table">
-                    <thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Note</th></tr></thead>
-                    <tbody id="driverDetailCash"><tr><td colspan="4">Chargement…</td></tr></tbody>
-                  </table>
-                </div>
-                <h4>Dernières clôtures</h4>
-                <div class="admin-table-wrap">
-                  <table class="admin-table">
-                    <thead><tr><th>Date</th><th>Attendu</th><th>Déclaré</th><th>Écart</th><th>Statut</th></tr></thead>
-                    <tbody id="driverDetailClosures"><tr><td colspan="5">Chargement…</td></tr></tbody>
-                  </table>
-                </div>
-              </section>
-            </section>
-
-            <section class="panel admin-panel legacy-panel tab-panel" data-tab-panel="history">
-              <div>
-                <h2>Calculateur historique</h2>
-                <p>Outil conservé. Ses données restent sur ce navigateur et ne se synchronisent pas avec Supabase.</p>
-              </div>
-              <a class="secondary-btn" href="index.html?outil=historique">Ouvrir le calculateur</a>
-            </section>
-
+      <section class="panel admin-panel catalogue-panel tab-panel" data-tab-panel="catalogue">
+          <div class="panel-heading"><div><h2>Catalogue</h2><p>Créer un produit du catalogue.</p></div></div>
+          <form class="admin-form" id="productForm">
+            <label>Nom<input name="name" required maxlength="120" placeholder="Nom du produit"></label>
+            <label>Unité<input name="unit" required maxlength="40" placeholder="g, pièce…"></label>
+            <label>Stock initial dans la réserve générale<input name="initial_stock" type="number" min="0" step="0.001" value="0" required placeholder="Ex. 250"></label>
+            <button class="primary-btn" type="submit">Ajouter le produit</button>
+          </form>
+          <ul class="admin-product-list" id="productsList"><li>Chargement…</li></ul>
+      </section>
+      <section class="panel admin-panel tours-panel tab-panel" data-tab-panel="tours">
+        <div class="panel-heading"><div><h2>Tournées et affectations</h2><p>Le stock est vérifié côté serveur avant chaque affectation.</p></div></div>
+        <form class="admin-form workflow-form" id="tourForm"><label>Livreur<select name="driver_id" id="tourDriver" required></select></label><button class="primary-btn" type="submit">Créer une tournée</button></form>
+        <form class="admin-form workflow-form" id="assignForm"><label>Commande à affecter<select name="order_id" id="assignOrder" required></select></label><label>Livreur<select name="driver_id" id="assignDriver" required></select></label><label>Tournée<select name="tour_id" id="assignTour" required></select></label><button class="primary-btn" type="submit">Vérifier le stock et affecter</button></form>
+        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Livreur</th><th>État</th><th>Créée le</th></tr></thead><tbody id="toursTable"><tr><td colspan="3">Chargement…</td></tr></tbody></table></div>
+      </section>
+      <section class="panel admin-panel stock-panel tab-panel" data-tab-panel="stock">
+        <div class="panel-heading"><div><h2>Gestion des stocks</h2><p>Vue globale de la réserve générale et des stocks individuels des livreurs.</p></div><span class="stock-live">Synchronisation active</span></div>
+        <div class="stock-dashboard">
+          <div class="stock-operation-card">
+            <h3>Mouvement de stock</h3>
+            <form class="admin-form workflow-form" id="stockForm">
+              <label>Opération<select name="operation" id="stockOperation"><option value="receive_central_stock">Ajouter à la réserve générale</option><option value="restock_driver">Transférer au stock d’un livreur</option><option value="return_driver_stock">Retourner le stock disponible à la réserve</option></select></label>
+              <label id="stockDriverField" hidden>Livreur<select name="driver_id" id="stockDriver"></select></label>
+              <label>Produit<select name="product_id" id="stockProduct" required></select></label>
+              <label>Quantité<input name="quantity" type="number" step="0.001" min="0.001" required></label>
+              <label>Note<input name="note" maxlength="250" placeholder="Ex. réception fournisseur"></label>
+              <button class="primary-btn" type="submit">Valider le mouvement</button>
+            </form>
+          </div>
+          <div class="stock-chart-card">
+            <div class="stock-chart-heading"><div><h3>Répartition du stock</h3><p>Choisis un produit pour comparer les emplacements.</p></div></div>
+            <label class="stock-chart-select">Produit<select id="stockChartProduct"></select></label>
+            <div class="stock-chart-wrap"><canvas id="stockDistributionChart" aria-label="Répartition du stock par emplacement"></canvas><div class="stock-chart-empty" id="stockChartEmpty">Aucune donnée de stock</div></div>
+            <div class="stock-chart-legend" id="stockChartLegend"></div>
+          </div>
+          <div class="stock-inventory-card">
+            <div class="stock-inventory-heading"><h3>Inventaire disponible</h3><span id="stockLineCount">—</span></div>
+            <div class="admin-table-wrap"><table class="admin-table stock-table"><thead><tr><th>Emplacement</th><th>Produit</th><th>Disponible</th></tr></thead><tbody id="centralStock"><tr><td colspan="3">Chargement…</td></tr></tbody></table></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel admin-panel closures-panel tab-panel" data-tab-panel="closures">
+        <div class="panel-heading"><div><h2>Clôtures à contrôler</h2><p>Comparer l’écart d’espèces avant validation.</p></div></div>
+        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Livreur</th><th>Attendu</th><th>Déclaré</th><th>Écart</th><th>Note livreur</th><th></th></tr></thead><tbody id="closuresTable"><tr><td colspan="6">Chargement…</td></tr></tbody></table></div>
+      </section>
+      <section class="panel admin-panel drivers-panel tab-panel" data-tab-panel="drivers">
+          <div class="panel-heading"><div><h2>Livreurs</h2><p>Créer un accès individuel par pseudo et mot de passe.</p></div></div>
+          <form id="createDriverForm" class="admin-form driver-create-form">
+            <label>Pseudo de connexion<input name="username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" autocomplete="off" placeholder="ex. livreur-brest01" required></label>
+            <label>Nom affiché<input name="full_name" type="text" maxlength="80" placeholder="Nom du livreur" required></label>
+            <label>Mot de passe provisoire<input name="password" type="password" minlength="10" maxlength="72" autocomplete="new-password" placeholder="10 caractères minimum" required></label>
+            <button class="primary-btn" type="submit">Créer le compte livreur</button>
+            <p class="admin-note">Le pseudo doit être unique. Communique le mot de passe au livreur par un canal privé.</p>
+          </form>
+          <ul class="admin-driver-list" id="driversList"><li>Chargement…</li></ul>
+          <section class="driver-detail" id="driverDetail" hidden aria-live="polite">
+            <div class="driver-detail-heading"><div><h3 id="driverDetailName">Fiche livreur</h3><p id="driverDetailUsername"></p></div><button type="button" class="secondary-btn" id="closeDriverDetail">Fermer</button></div>
+            <div class="driver-detail-actions"><button type="button" class="secondary-btn" id="editDriverName">Modifier le nom</button><button type="button" class="secondary-btn" id="resetDriverPassword">Réinitialiser le mot de passe</button><button type="button" class="secondary-btn admin-cancel" id="toggleDriverActive">Désactiver le compte</button></div>
+            <div class="driver-detail-stats"><article><small>Solde théorique de caisse</small><strong id="driverCashTotal">—</strong></article><article><small>Commandes livrées</small><strong id="driverDeliveredCount">—</strong></article><article><small>Clôtures en attente</small><strong id="driverPendingClosures">—</strong></article></div>
+            <h4>Stock actuel</h4><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produit</th><th>En main</th><th>Réservé</th><th>Disponible</th></tr></thead><tbody id="driverDetailStock"><tr><td colspan="4">Chargement…</td></tr></tbody></table></div>
+            <p class="admin-note">Solde calculé à partir des mouvements financiers enregistrés (encaissements, remises, dépenses et ajustements). Il ne remplace pas un comptage physique de la caisse.</p><h4>Derniers mouvements d’argent</h4><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Note</th></tr></thead><tbody id="driverDetailCash"><tr><td colspan="4">Chargement…</td></tr></tbody></table></div>
+            <h4>Dernières clôtures</h4><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Attendu</th><th>Déclaré</th><th>Écart</th><th>Statut</th></tr></thead><tbody id="driverDetailClosures"><tr><td colspan="5">Chargement…</td></tr></tbody></table></div>
           </section>
+      </section>
+      <section class="panel admin-panel legacy-panel tab-panel" data-tab-panel="history"><div><h2>Calculateur historique</h2><p>Outil conservé. Ses données restent sur ce navigateur et ne se synchronisent pas avec Supabase.</p></div><a class="secondary-btn" href="index.html?outil=historique">Ouvrir le calculateur</a></section>
+    </section>
         </div>
       </div>
-
       <nav class="workspace-tabs-mobile" id="workspaceTabsMobile" aria-label="Navigation mobile administration"></nav>
     </div>
 

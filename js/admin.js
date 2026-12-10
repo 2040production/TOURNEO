@@ -364,10 +364,57 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('refreshAdmin').addEventListener('click',refresh);
   document.getElementById('salesPeriod').addEventListener('change',loadSalesChart);
   document.getElementById('productForm').addEventListener('submit',async event=>{
-    event.preventDefault(); const form=event.currentTarget; const values=Object.fromEntries(new FormData(form));
-    const {error}=await db.from('products').insert({name:values.name.trim(),unit:values.unit.trim(),default_price:0});
-    if(error) return say(error.code==='23505'?'Ce produit et cette unité existent déjà.':'Produit non ajouté. Vérifie les champs et les droits Supabase.',true);
-    form.reset(); say('Produit ajouté au catalogue.'); await loadProducts();
+    event.preventDefault();
+    const form=event.currentTarget;
+    const values=Object.fromEntries(new FormData(form));
+    const initialStock=Number(values.initial_stock)||0;
+
+    if(!Number.isFinite(initialStock)||initialStock<0){
+      return say('Le stock initial doit être un nombre positif ou égal à zéro.',true);
+    }
+
+    const submit=form.querySelector('button[type="submit"]');
+    submit.disabled=true;
+    submit.textContent='Ajout…';
+
+    try{
+      const {data:product,error}=await db
+        .from('products')
+        .insert({name:values.name.trim(),unit:values.unit.trim(),default_price:0})
+        .select('id,name,unit')
+        .single();
+
+      if(error){
+        return say(error.code==='23505'?'Ce produit et cette unité existent déjà.':'Produit non ajouté. Vérifie les champs et les droits Supabase.',true);
+      }
+
+      if(initialStock>0){
+        const {error:stockError}=await db.rpc('receive_central_stock',{
+          p_product_id:product.id,
+          p_quantity:initialStock,
+          p_note:'Stock initial à la création du produit'
+        });
+
+        if(stockError){
+          console.error('Produit créé mais stock initial non enregistré :',stockError);
+          form.reset();
+          form.elements.initial_stock.value='0';
+          await loadProducts();
+          return say('Produit créé, mais le stock initial n’a pas été enregistré. Ajoute-le depuis l’onglet Stocks.',true);
+        }
+      }
+
+      form.reset();
+      form.elements.initial_stock.value='0';
+      say(initialStock>0?`Produit créé et ${initialStock} ${product.unit} ajoutés à la réserve générale.`:'Produit ajouté au catalogue.');
+      await Promise.all([loadProducts(),loadCentralStock()]);
+    }catch(error){
+      console.error(error);
+      say('Erreur pendant la création du produit ou du stock initial.',true);
+    }finally{
+      submit.disabled=false;
+      submit.textContent='Ajouter le produit';
+    }
   });
   document.getElementById('addOrderLine').addEventListener('click',addOrderLine);
   document.getElementById('assignDriver').addEventListener('change',refreshTourOptions);
