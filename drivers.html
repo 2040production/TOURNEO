@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1020">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
+  <title>Gestion des livreurs — TOURNEO</title>
+  <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/admin.css"><link rel="stylesheet" href="css/workflows.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js" defer></script><script src="js/supabase.js" defer></script><script src="js/admin-drivers.js?v=20261210-schema-aligned" defer></script>
+</head>
+<body class="admin-body"><main class="admin-shell">
+  <header class="admin-topbar"><a class="admin-brand" href="admin.html"><span class="brand-icon">T</span><span><strong>TOURNEO</strong><small>Gestion des livreurs</small></span></a><div class="admin-user"><span id="adminDriverName">Vérification…</span><a class="secondary-btn" href="admin.html">Administration</a><button class="secondary-btn" id="adminDriverLogout" type="button">Déconnexion</button></div></header>
+  <section class="admin-welcome"><div><span class="eyebrow">ESPACE ADMINISTRATEUR</span><h1>Gestion des livreurs</h1><p>Comptes, stocks confiés, mouvements de caisse et clôtures de tournée.</p></div><button class="secondary-btn" id="reloadDrivers" type="button">Actualiser</button></section>
+  <div class="admin-alert" id="driverAdminAlert" role="status" hidden></div>
+  <section class="panel admin-panel"><div class="panel-heading"><div><h2>Créer un compte livreur</h2><p>Le livreur se connectera avec son pseudo et son mot de passe.</p></div></div>
+    <form class="admin-form driver-create-form" id="driverCreateForm">
+      <label>Pseudo<input name="username" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" required autocomplete="off" placeholder="ex. livreur-brest01"></label>
+      <label>Nom affiché<input name="full_name" maxlength="80" required placeholder="Prénom Nom"></label>
+      <label>Mot de passe provisoire<input name="password" type="password" minlength="10" maxlength="72" required autocomplete="new-password"></label>
+      <button class="primary-btn" type="submit">Créer le compte</button>
+    </form>
+  </section>
+  <section class="panel admin-panel"><div class="panel-heading"><div><h2>Préparer et affecter une tournée</h2><p>Sélectionne un livreur et les commandes à intégrer. La tournée sera publiée après création.</p></div></div>
+    <form class="admin-form workflow-form" id="createDeliveryRouteForm"><label>Livreur<select name="driver_id" id="routeDriverSelect" required></select></label><label>Point de départ<input name="start_point" maxlength="250" required placeholder="Adresse ou lieu de départ"></label><label>Départ prévu<input name="departure_at" type="datetime-local"></label><label class="driver-inline-check"><input name="return_to_start" type="checkbox" checked> Retour au point de départ</label><label>Commandes à affecter<select name="order_ids" id="routeOrdersSelect" multiple required size="6"></select></label><button class="primary-btn" type="submit">Créer et affecter la tournée</button></form>
+  </section>
+  <section class="panel admin-panel"><div class="panel-heading"><div><h2>Équipe de livraison</h2><p>Clique sur un livreur pour ouvrir sa fiche complète.</p></div><strong id="driverAdminCount">—</strong></div><ul class="admin-driver-list" id="managedDrivers"><li>Chargement…</li></ul></section>
+  <section class="panel admin-panel driver-detail" id="managedDriverDetail" hidden>
+    <div class="driver-detail-heading"><div><h2 id="managedDriverName">Fiche livreur</h2><p id="managedDriverMeta"></p></div><button class="secondary-btn" id="closeManagedDriver" type="button">Fermer</button></div>
+    <div class="driver-detail-actions"><button class="secondary-btn" id="renameManagedDriver" type="button">Modifier le nom</button><button class="secondary-btn" id="passwordManagedDriver" type="button">Réinitialiser le mot de passe</button><button class="secondary-btn admin-cancel" id="toggleManagedDriver" type="button">Désactiver</button></div>
+    <div class="driver-detail-stats"><article><small>Solde théorique</small><strong id="managedCashBalance">—</strong></article><article><small>Commandes livrées</small><strong id="managedDeliveredCount">—</strong></article><article><small>Clôtures en attente</small><strong id="managedClosureCount">—</strong></article></div>
+    <h3>Stock confié</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produit</th><th>En main</th><th>Réservé</th><th>Disponible</th></tr></thead><tbody id="managedStock"><tr><td colspan="4">Chargement…</td></tr></tbody></table></div>
+    <div class="driver-stock-transfer"><h3>Mouvement de stock</h3><form class="admin-form workflow-form" id="driverStockTransferForm"><label>Opération<select name="operation"><option value="in">Transférer depuis la réserve boutique</option><option value="out">Retourner à la réserve boutique</option></select></label><label>Produit<select name="product_id" id="managedStockProduct" required></select></label><label>Quantité<input name="quantity" type="number" min="0.001" step="0.001" required></label><label>Note<input name="note" maxlength="300"></label><button class="primary-btn" type="submit">Enregistrer le mouvement</button></form></div>
+    <h3>Historique du stock confié</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Produit</th><th>Mouvement</th><th>Quantité</th><th>Note</th></tr></thead><tbody id="managedStockMovements"><tr><td colspan="5">Chargement…</td></tr></tbody></table></div>
+    <h3>Ajouter un mouvement de caisse</h3><form class="admin-form workflow-form" id="driverCashEntryForm"><label>Type<select name="entry_type"><option value="remittance">Remise d’argent par le livreur</option><option value="expense">Dépense</option><option value="refund">Remboursement</option><option value="adjustment">Ajustement positif</option></select></label><label>Tournée<select name="route_id" id="managedCashRoute"><option value="">Mouvement global (sans tournée)</option></select></label><label>Montant (€)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Note<input name="note" maxlength="300"></label><button class="primary-btn" type="submit">Enregistrer le mouvement</button></form>
+    <h3>Mouvements de caisse</h3><p class="admin-note">Le solde est calculé à partir des encaissements, remises, dépenses et ajustements enregistrés dans TOURNEO.</p><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Note</th></tr></thead><tbody id="managedCashEntries"><tr><td colspan="4">Chargement…</td></tr></tbody></table></div>
+    <h3>Clôtures</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Tournée</th><th>Attendu</th><th>Déclaré</th><th>Écart</th><th>Statut</th><th></th></tr></thead><tbody id="managedClosures"><tr><td colspan="7">Chargement…</td></tr></tbody></table></div>
+    <h3>Tournées récentes</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Créée le</th><th>Statut</th><th>Arrêts</th></tr></thead><tbody id="managedRoutes"><tr><td colspan="3">Chargement…</td></tr></tbody></table></div>
+  </section>
+  <footer class="admin-footer"><a href="admin.html">Retour à l’administration</a> · TOURNEO V3</footer>
+</main></body></html>

@@ -17,9 +17,9 @@ Ouvrir `index.html` avec Live Server dans VS Code.
 
 ## Connexion Supabase
 - Ouvrir le site et se connecter avec l’adresse e-mail et le mot de passe du compte Supabase.
-- Le profil `public.profiles` détermine l’accès : `admin` ouvre `admin.html`, `driver` ouvre `driver.html`.
+- `public.profiles` contient l’identité (`pseudo`, prénom, nom) et `public.shop_members` détermine les rôles actifs par boutique (`owner`, `admin`, `manager`, `driver`). Les responsables ouvrent `admin.html`, les livreurs ouvrent `driver.html`.
 - Le lien « Mot de passe oublié ? » revient à l’URL du site et permet de choisir puis confirmer un nouveau mot de passe.
-- Les inscriptions publiques restent désactivées ; les comptes doivent être créés par l’administrateur dans Supabase Auth.
+- Les comptes livreurs sont créés par une Edge Function depuis l’espace de gestion dédié. Les inscriptions publiques restent désactivées.
 - La configuration publique Supabase se trouve dans `js/config.js`. Ne jamais y ajouter une clé `service_role`.
 - Voir `supabase/README.md` pour les migrations, les URL Auth et l’accès administrateur.
 
@@ -106,3 +106,9 @@ Une connexion internet est nécessaire pour la connexion Supabase et la synchron
 - Le titre Stock & trésorerie est rétabli dans la page du calculateur.
 
 Après publication, ouvrir le site sur mobile avec une connexion Internet et recharger la page. Si une ancienne version de l'application est déjà installée, fermer complètement l'application puis la rouvrir en ligne pour laisser le nouveau Service Worker s'activer.
+
+## Gestion livreurs — schéma multi-boutique
+
+L'administration des livreurs est accessible depuis **Administration → Livreurs → Ouvrir la gestion des livreurs**. La page dédiée `drivers.html` utilise `profiles` et `shop_members`, les tournées `delivery_routes` et les arrêts `delivery_stops`.
+
+La migration additive et les déploiements Edge requis sont décrits dans `supabase/README.md`. Attention : le stock confié est suivi séparément du stock boutique ; sa déduction automatique à la livraison reste à terminer tant que les lignes `order_items` ne sont pas reliées à `products` par un identifiant produit confirmé.
