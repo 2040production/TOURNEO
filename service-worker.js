@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v23-cali-chat';
+const CACHE_NAME = 'tourneo-pwa-v24-payroll-inbox';
 
 const APP_FILES = [
   './',
@@ -9,14 +9,14 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css?v=20261210-cali-chat-1',
+  './css/admin.css?v=20261210-payroll-1',
   './css/workflows.css',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-1',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261210-cali-chat-1',
-  './js/admin-tabs.js?v=20261210-cali-chat-1',
-  './js/driver.js?v=20261210-cali-chat-1',
+  './js/admin.js?v=20261210-payroll-1',
+  './js/admin-tabs.js?v=20261210-cali-inbox-1',
+  './js/driver.js?v=20261210-payroll-1',
   './js/auth.js?v=20261210-pseudo-login',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
