@@ -14,6 +14,12 @@ La base de données actuelle contient déjà les tables métier et les colonnes 
 
 Ne lance pas non plus de migration fondée sur `shop_members`, `delivery_routes`, `delivery_stops` ou `inventory` : ces tables ne font pas partie du schéma TOURNEO actuel.
 
+## Réception séparée des commandes CALI29
+
+La migration `migrations/202612100006_cali29_inbox.sql` crée une file d'administration distincte. Les commandes reçues depuis CALI29 ne sont pas créées dans `orders` et n'entrent donc pas dans les tournées, les stocks ou les mouvements financiers. Depuis l'onglet « Commandes CALI29 », l'administrateur peut copier le récapitulatif puis marquer la commande après l'avoir ressaisie dans TOURNEO.
+
+Sur la base existante, applique uniquement cette nouvelle migration dans Supabase → SQL Editor → New query, en copiant son contenu complet. La fonction Edge `import-cali29-order` existante continue d'appeler `receive_cali29_order`; après migration, elle alimente la file dédiée. Garde le secret `CALI29_WEBHOOK_TOKEN` configuré sur TOURNEO et `TOURNEO_WEBHOOK_TOKEN` configuré sur CALI29 identiques.
+
 ## Ajouter les pseudos livreurs
 
 Le schéma actuel de `profiles` ne contient pas encore la colonne `username`. C'est le seul ajout SQL requis pour la connexion par pseudo :
