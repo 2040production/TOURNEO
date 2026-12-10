@@ -141,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
       await client.auth.signInWithPassword({ email, password });
 
     if (signInError) {
-      showError('Connexion impossible. Vérifie ton e-mail et ton mot de passe.');
+      showError('Connexion impossible. Vérifie ton pseudo ou ton e-mail et ton mot de passe.');
 
       submit.disabled = false;
       submit.innerHTML = 'Accéder à TOURNEO <span>→</span>';
