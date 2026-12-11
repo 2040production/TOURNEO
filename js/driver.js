@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   document.getElementById('driverName').textContent=profile.full_name||user.email;
   document.getElementById('driverLogout').addEventListener('click',async()=>{await db.auth.signOut();location.replace('index.html');});
 
-  const payrollTypeLabel={salary:'Salaire acquis',bonus:'Prime ajoutée',payment:'Paiement versé'};
+  const payrollTypeLabel={salary:'Salaire acquis',bonus:'Prime exceptionnelle',payment:'Paiement versé'};
   const payrollPeriodLabel=(start,end)=>start&&end?`${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${start}T12:00:00`))} → ${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${end}T12:00:00`))}`:'—';
   async function loadMyPayroll(){
     const body=document.getElementById('myPayrollEntries');
@@ -21,19 +21,25 @@ document.addEventListener('DOMContentLoaded',async()=>{
     if(error||!data){
       body.innerHTML='<tr><td colspan="5">Suivi de rémunération indisponible. Contacte l’administration.</td></tr>';
       document.getElementById('myPayrollTotalDue').textContent='—';
+      document.getElementById('myPayrollMonthlySalary').textContent='—';
+      document.getElementById('myPayrollTotalPaid').textContent='—';
       return;
     }
     if(!data.configured){
+      document.getElementById('myPayrollMonthlySalary').textContent='Non configuré';
+      document.getElementById('myPayrollTotalPaid').textContent=euros(data.total_paid_cents);
       document.getElementById('myPayrollTotalDue').textContent='Non configurée';
       document.getElementById('myPayrollPeriod').textContent='—';
       document.getElementById('myPayrollPeriodDue').textContent='—';
       body.innerHTML='<tr><td colspan="5">La rémunération n’a pas encore été configurée par l’administration.</td></tr>';
       return;
     }
+    document.getElementById('myPayrollMonthlySalary').textContent=euros(data.salary_monthly_cents??data.salary_per_period_cents);
+    document.getElementById('myPayrollTotalPaid').textContent=euros(data.total_paid_cents);
     document.getElementById('myPayrollTotalDue').textContent=euros(data.total_due_cents);
     document.getElementById('myPayrollPeriod').textContent=payrollPeriodLabel(data.current_period_start,data.current_period_end);
     document.getElementById('myPayrollPeriodDue').textContent=euros(data.current_period_due_cents);
-    body.innerHTML=data.entries?.length?data.entries.map(entry=>`<tr><td>${date(entry.created_at)}</td><td>${escape(payrollTypeLabel[entry.entry_type]||entry.entry_type)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${entry.entry_type==='payment'?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération enregistré.</td></tr>';
+    body.innerHTML=data.entries?.length?data.entries.map(entry=>{const label=entry.entry_type==='payment'&&entry.payment_source==='cash'?'Paiement depuis la caisse':entry.entry_type==='payment'&&entry.payment_source==='external'?'Paiement externe':entry.entry_type==='payment'&&entry.payment_source==='historical'?'Paiement antérieur':payrollTypeLabel[entry.entry_type]||entry.entry_type;return `<tr><td>${date(entry.created_at)}</td><td>${escape(label)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${entry.entry_type==='payment'?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`;}).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération enregistré.</td></tr>';
   }
 
   let driverChats=[], selectedChatOrder=null;

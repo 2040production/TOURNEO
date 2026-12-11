@@ -14,7 +14,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js?v=20261210-cali-chat-2" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261211-management-2-refresh-fix1" defer></script>
+  <script src="js/admin.js?v=20261211-finance-3" defer></script>
   <script src="js/admin-tabs.js?v=20261210-mobile-nav-2" defer></script>
 </head>
 <body class="admin-body">
@@ -437,12 +437,41 @@
                 </div>
 
                 <div class="driver-detail-stats">
-                  <article><small>Solde théorique de caisse</small><strong id="driverCashTotal">—</strong></article>
+                  <article><small>Solde de caisse</small><strong id="driverCashTotal">—</strong></article>
                   <article><small>Commandes livrées</small><strong id="driverDeliveredCount">—</strong></article>
                   <article><small>Clôtures en attente</small><strong id="driverPendingClosures">—</strong></article>
                 </div>
 
-                <h4>Mouvement d’argent</h4>
+                <p class="admin-note" id="driverCashOpeningStatus">Chargement du solde initial…</p>
+                <form class="admin-form driver-cash-movement-form" id="driverCashOpeningForm">
+                  <label>Solde initial (€)
+                    <input name="amount" type="number" min="0" step="0.01" required placeholder="Ex. 150,00">
+                  </label>
+                  <label>Note facultative
+                    <input name="note" maxlength="250" placeholder="Ex. comptage de départ">
+                  </label>
+                  <button class="secondary-btn" type="submit">Enregistrer le solde initial</button>
+                  <p class="admin-note">À définir une seule fois. Une correction ultérieure crée un mouvement distinct.</p>
+                </form>
+
+                <h4>Correction manuelle de caisse</h4>
+                <form class="admin-form driver-cash-movement-form" id="driverCashAdjustmentForm">
+                  <label>Sens
+                    <select name="direction" required>
+                      <option value="increase">Augmenter le solde</option>
+                      <option value="decrease">Diminuer le solde</option>
+                    </select>
+                  </label>
+                  <label>Montant (€)
+                    <input name="amount" type="number" min="0.01" step="0.01" required placeholder="Ex. 20,00">
+                  </label>
+                  <label>Justification
+                    <input name="note" maxlength="250" required placeholder="Explique la correction">
+                  </label>
+                  <button class="secondary-btn" type="submit">Enregistrer la correction</button>
+                </form>
+
+                <h4>Remise d’argent</h4>
                 <form class="admin-form driver-cash-movement-form" id="driverCashMovementForm">
                   <label>Opération
                     <select name="entry_type" required>
@@ -456,19 +485,22 @@
                     <input name="note" maxlength="250" placeholder="Ex. remise espèces ou prime">
                   </label>
                   <button class="primary-btn" type="submit">Enregistrer le mouvement</button>
-                  <p class="admin-note">Une remise de fonds réduit l’argent que le livreur détient. Les salaires et primes se gèrent dans le suivi de rémunération ci-dessous.</p>
+                  <p class="admin-note">La remise réduit la caisse du livreur. La prime et le salaire se gèrent séparément dans le suivi de rémunération.</p>
                 </form>
 
                 <h4>Rémunération due</h4>
                 <div class="driver-detail-stats payroll-admin-stats">
+                  <article><small>Salaire mensuel configuré</small><strong id="driverPayrollMonthlySalary">—</strong></article>
+                  <article><small>Total déjà payé</small><strong id="driverPayrollTotalPaid">—</strong></article>
                   <article><small>Reste total à payer</small><strong id="driverPayrollTotalDue">—</strong></article>
                   <article><small>Période en cours</small><strong id="driverPayrollPeriod">—</strong></article>
                   <article><small>Reste sur la période</small><strong id="driverPayrollPeriodDue">—</strong></article>
                 </div>
                 <form class="admin-form driver-payroll-form" id="driverPayrollSettingsForm">
-                  <label>Salaire par période (€)<input name="salary_per_period" type="number" min="0.01" step="0.01" placeholder="À définir" required></label>
-                  <label>Début du cycle de paie<input name="anchor_date" type="date" required></label>
+                  <label>Salaire mensuel (€)<input name="salary_monthly" type="number" min="0.01" step="0.01" placeholder="Ex. 2 000,00" required></label>
+                  <label>Début du suivi<input name="anchor_date" type="date" required></label>
                   <button class="secondary-btn" type="submit">Enregistrer les paramètres</button>
+                  <p class="admin-note" id="driverPayrollSettingsNote">Les changements de salaire s’appliquent aux périodes non encore acquises. La date de début se verrouille après la première période.</p>
                 </form>
                 <form class="admin-form driver-payroll-form" id="driverPayrollMovementForm">
                   <label>Mouvement de rémunération
@@ -477,10 +509,16 @@
                       <option value="payment">Verser une somme sur son salaire</option>
                     </select>
                   </label>
+                  <label>Origine du paiement
+                    <select name="paid_from_cash" id="driverPayrollPaymentSource">
+                      <option value="true">Depuis la caisse du livreur</option>
+                      <option value="false">Paiement externe (virement, etc.)</option>
+                    </select>
+                  </label>
                   <label>Montant (€)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="Ex. 100,00"></label>
                   <label>Note<input name="note" maxlength="250" placeholder="Ex. prime exceptionnelle"></label>
                   <button class="primary-btn" type="submit">Enregistrer le mouvement</button>
-                  <p class="admin-note">Une prime augmente le dû. Un paiement le réduit et est refusé si le dû ou l’argent disponible dans la caisse du livreur est insuffisant.</p>
+                  <p class="admin-note">Une prime augmente le dû sans toucher à la caisse. Un paiement diminue le dû; la caisse n’est débitée que si l’origine sélectionnée est la caisse du livreur.</p>
                 </form>
                 <div class="admin-table-wrap">
                   <table class="admin-table"><thead><tr><th>Date</th><th>Mouvement</th><th>Période</th><th>Montant</th><th>Note</th></tr></thead>
@@ -498,7 +536,7 @@
 
                 <p class="admin-note">Solde calculé à partir des mouvements financiers enregistrés (encaissements, remises, dépenses et ajustements). Il ne remplace pas un comptage physique de la caisse.</p>
 
-                <h4>Derniers mouvements d’argent</h4>
+                <h4>Historique complet de caisse</h4>
                 <div class="admin-table-wrap">
                   <table class="admin-table">
                     <thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Note</th></tr></thead>

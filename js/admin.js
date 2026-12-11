@@ -321,9 +321,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let selectedDriverId=null;
   const driverDetail=document.getElementById('driverDetail');
-  const cashTypeLabel={collection:'Encaissement',remittance:'Remise reçue',expense:'Dépense',adjustment:'Ajustement',refund:'Remboursement',payout:'Prime / rémunération versée'};
-  const payrollTypeLabel={salary:'Salaire acquis',bonus:'Prime ajoutée',payment:'Paiement versé'};
+  const cashTypeLabel={collection:'Encaissement',opening_balance:'Solde initial',remittance:'Remise reçue',expense:'Dépense',adjustment:'Correction de caisse',refund:'Remboursement',payout:'Paiement depuis la caisse'};
+  const payrollTypeLabel={salary:'Salaire acquis',bonus:'Prime exceptionnelle',payment:'Paiement versé'};
   const payrollPeriodLabel=(start,end)=>start&&end?`${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${start}T12:00:00`))} → ${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${end}T12:00:00`))}`:'—';
+  async function loadAllCashEntries(driverId){
+    const rows=[];let offset=0;const pageSize=1000;
+    while(true){
+      const {data,error}=await db.from('cash_entries').select('id,entry_type,amount,note,created_at')
+        .eq('driver_id',driverId).order('created_at',{ascending:false}).order('id',{ascending:false})
+        .range(offset,offset+pageSize-1);
+      if(error)return {data:null,error};
+      rows.push(...(data||[]));
+      if(!data||data.length<pageSize)break;
+      offset+=pageSize;
+    }
+    return {data:rows,error:null};
+  }
+  const signedCashAmount=entry=>{
+    const amount=Number(entry.amount)||0;
+    if(['remittance','expense','refund','payout'].includes(entry.entry_type))return `−${euros(Math.abs(amount))}`;
+    return `${amount>0?'+':''}${euros(amount)}`;
+  };
 
   async function loadDriverDetail(driverId){
     const driver=driversCache.concat([]).find(d=>d.id===driverId) || (await db.from('profiles').select('id,full_name,username,active').eq('id',driverId).maybeSingle()).data;
@@ -342,32 +360,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     cashBody.innerHTML='<tr><td colspan="4">Chargement…</td></tr>';
     closuresBody.innerHTML='<tr><td colspan="5">Chargement…</td></tr>';
 
-    const [stockRes,cashRes,ordersRes,closuresRes,payrollRes]=await Promise.all([
+    const [stockRes,cashRes,ordersRes,closuresRes,payrollRes,cashSnapshotRes]=await Promise.all([
       db.from('stock_balances').select('quantity_on_hand,quantity_reserved,products(name,unit)').eq('driver_id',driverId).order('updated_at',{ascending:false}),
-      db.from('cash_entries').select('entry_type,amount,note,created_at').eq('driver_id',driverId).order('created_at',{ascending:false}).limit(1000),
-      db.from('orders').select('id,status,collected_amount').eq('source_system','tourneo').eq('assigned_driver_id',driverId),
+      loadAllCashEntries(driverId),
+      db.from('orders').select('id',{count:'exact',head:true}).eq('source_system','tourneo').eq('assigned_driver_id',driverId).eq('status','delivered'),
       db.from('tour_closures').select('expected_cash,actual_cash,received_cash,variance,status,submitted_at').eq('driver_id',driverId).order('submitted_at',{ascending:false}).limit(15),
-      db.rpc('admin_get_driver_payroll',{p_driver_id:driverId})
+      db.rpc('admin_get_driver_payroll',{p_driver_id:driverId}),
+      db.rpc('admin_get_driver_cash_snapshot',{p_driver_id:driverId})
     ]);
 
-    if(stockRes.error||cashRes.error||ordersRes.error||closuresRes.error){
+    if(stockRes.error||cashRes.error||ordersRes.error||closuresRes.error||cashSnapshotRes.error){
       say('Certaines données de la fiche sont inaccessibles. Vérifie les droits de lecture Supabase.',true);
       return;
     }
 
     const stock=stockRes.data||[];
     const cash=cashRes.data||[];
-    const orders=ordersRes.data||[];
     const closures=closuresRes.data||[];
 
     stockBody.innerHTML=stock.length?stock.map(r=>`<tr><td>${escape(r.products?.name||'Produit')} ${escape(r.products?.unit||'')}</td><td>${escape(r.quantity_on_hand)}</td><td>${escape(r.quantity_reserved)}</td><td>${escape(Number(r.quantity_on_hand)-Number(r.quantity_reserved))}</td></tr>`).join(''):'<tr><td colspan="4">Aucun stock attribué.</td></tr>';
 
-    const netCash=cash.reduce((sum,c)=>sum+(c.entry_type==='collection'||c.entry_type==='adjustment'?Number(c.amount):-Math.abs(Number(c.amount))),0);
-    document.getElementById('driverCashTotal').textContent=euros(netCash);
-    document.getElementById('driverDeliveredCount').textContent=orders.filter(o=>o.status==='delivered').length;
+    document.getElementById('driverCashTotal').textContent=euros(cashSnapshotRes.data?.balance_cents);
+    document.getElementById('driverDeliveredCount').textContent=ordersRes.count||0;
     document.getElementById('driverPendingClosures').textContent=closures.filter(c=>c.status==='submitted').length;
+    const openingForm=document.getElementById('driverCashOpeningForm');
+    const openingSet=Boolean(cashSnapshotRes.data?.opening_balance_set);
+    const openingAvailable=Boolean(cashSnapshotRes.data?.opening_balance_available);
+    openingForm.elements.amount.disabled=openingSet||!openingAvailable;
+    openingForm.elements.note.disabled=openingSet||!openingAvailable;
+    openingForm.querySelector('button[type="submit"]').disabled=openingSet||!openingAvailable;
+    document.getElementById('driverCashOpeningStatus').textContent=openingSet
+      ? 'Solde initial déjà enregistré. Les ajustements suivants restent historisés séparément.'
+      : openingAvailable
+        ? 'Aucun mouvement enregistré : tu peux définir le solde de départ une seule fois.'
+        : 'La caisse a déjà un historique. Utilise une correction pour la mettre au bon solde sans fausser les mouvements passés.';
 
-    cashBody.innerHTML=cash.length?cash.slice(0,30).map(c=>`<tr><td>${date(c.created_at)}</td><td>${escape(cashTypeLabel[c.entry_type]||c.entry_type)}</td><td>${euros(c.amount)}</td><td>${escape(c.note||'—')}</td></tr>`).join(''):'<tr><td colspan="4">Aucun mouvement financier enregistré.</td></tr>';
+    cashBody.innerHTML=cash.length?cash.map(c=>`<tr><td>${date(c.created_at)}</td><td>${escape(cashTypeLabel[c.entry_type]||c.entry_type)}</td><td>${signedCashAmount(c)}</td><td>${escape(c.note||'—')}</td></tr>`).join(''):'<tr><td colspan="4">Aucun mouvement financier enregistré.</td></tr>';
 
     closuresBody.innerHTML=closures.length?closures.map(c=>`<tr><td>${date(c.submitted_at)}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${c.received_cash===null?'—':euros(c.received_cash)}</td><td>${c.status==='submitted'?'À contrôler':c.status==='approved'?'Validée':'Renvoyée'}</td></tr>`).join(''):'<tr><td colspan="5">Aucune clôture enregistrée.</td></tr>'; 
 
@@ -376,16 +404,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(payrollRes.error||!payroll){
       payrollBody.innerHTML='<tr><td colspan="5">Suivi indisponible : applique la migration de rémunération.</td></tr>';
       document.getElementById('driverPayrollTotalDue').textContent='—';
+      document.getElementById('driverPayrollTotalPaid').textContent='—';
+      document.getElementById('driverPayrollMonthlySalary').textContent='—';
       document.getElementById('driverPayrollPeriod').textContent='—';
       document.getElementById('driverPayrollPeriodDue').textContent='—';
     }else{
+      document.getElementById('driverPayrollMonthlySalary').textContent=payroll.configured?euros(payroll.salary_monthly_cents??payroll.salary_per_period_cents):'Non configuré';
+      document.getElementById('driverPayrollTotalPaid').textContent=euros(payroll.total_paid_cents);
       document.getElementById('driverPayrollTotalDue').textContent=euros(payroll.total_due_cents);
       document.getElementById('driverPayrollPeriod').textContent=payrollPeriodLabel(payroll.current_period_start,payroll.current_period_end);
       document.getElementById('driverPayrollPeriodDue').textContent=euros(payroll.current_period_due_cents);
       const settingsForm=document.getElementById('driverPayrollSettingsForm');
-      settingsForm.elements.salary_per_period.value=payroll.configured&&payroll.salary_per_period_cents?Number(payroll.salary_per_period_cents)/100:'';
+      settingsForm.elements.salary_monthly.value=payroll.configured&&payroll.salary_monthly_cents?Number(payroll.salary_monthly_cents)/100:'';
       settingsForm.elements.anchor_date.value=payroll.anchor_date||new Date().toLocaleDateString('sv-SE');
-      payrollBody.innerHTML=payroll.entries?.length?payroll.entries.map(entry=>`<tr><td>${date(entry.created_at)}</td><td>${escape(payrollTypeLabel[entry.entry_type]||entry.entry_type)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${entry.entry_type==='payment'?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération.</td></tr>';
+      settingsForm.elements.anchor_date.readOnly=Boolean(payroll.anchor_locked);
+      document.getElementById('driverPayrollSettingsNote').textContent=payroll.anchor_locked
+        ? 'Le salaire modifié s’appliquera aux périodes à venir. La date de début est verrouillée car l’historique a commencé.'
+        : 'Le salaire est acquis par cycle mensuel. La date de début reste modifiable jusqu’à la première période.';
+      payrollBody.innerHTML=payroll.entries?.length?payroll.entries.map(entry=>{
+        const label=entry.entry_type==='payment'&&entry.payment_source==='cash'?'Paiement depuis la caisse':entry.entry_type==='payment'&&entry.payment_source==='external'?'Paiement externe':entry.entry_type==='payment'&&entry.payment_source==='historical'?'Paiement antérieur':payrollTypeLabel[entry.entry_type]||entry.entry_type;
+        return `<tr><td>${date(entry.created_at)}</td><td>${escape(label)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${entry.entry_type==='payment'?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`;
+      }).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération.</td></tr>';
     }
   }
 
@@ -394,11 +433,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(!selectedDriverId)return say('Sélectionne d’abord un livreur.',true);
     const form=event.currentTarget,values=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type="submit"]');
     button.disabled=true;
-    const {error}=await db.rpc('admin_set_driver_payroll',{p_driver_id:selectedDriverId,p_salary_per_period:Number(values.salary_per_period),p_anchor_date:values.anchor_date});
-    button.disabled=false;
-    if(error)return say('Paramètres de rémunération non enregistrés. Vérifie la date et la migration.',true);
-    say('Paramètres de rémunération enregistrés.');
-    await loadDriverDetail(selectedDriverId);
+    try{
+      const {error}=await db.rpc('admin_set_driver_payroll',{p_driver_id:selectedDriverId,p_salary_per_period:Number(values.salary_monthly),p_anchor_date:values.anchor_date});
+      if(error)return say(error.message?.includes('payroll_anchor_locked')?'La date de début ne peut plus changer après la première période. Le salaire mensuel, lui, peut être modifié.':'Paramètres de rémunération non enregistrés. Vérifie la date et la migration.',true);
+      say('Paramètres de rémunération enregistrés.');
+      await loadDriverDetail(selectedDriverId);
+    }catch(error){console.error(error);say('Paramètres de rémunération non enregistrés : connexion indisponible.',true);}
+    finally{button.disabled=false;}
   });
 
   document.getElementById('driverPayrollMovementForm').addEventListener('submit',async event=>{
@@ -406,20 +447,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(!selectedDriverId)return say('Sélectionne d’abord un livreur.',true);
     const form=event.currentTarget,values=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type="submit"]');
     button.disabled=true;
+    try{
     const {error}=await db.rpc('admin_record_driver_payroll_movement',{
-      p_driver_id:selectedDriverId,p_entry_type:values.entry_type,p_amount:Number(values.amount),p_note:values.note||''
+      p_driver_id:selectedDriverId,p_entry_type:values.entry_type,p_amount:Number(values.amount),p_note:values.note||'',
+      p_paid_from_cash:values.paid_from_cash==='true',p_action_id:form.dataset.actionId||(form.dataset.actionId=crypto.randomUUID())
     });
     button.disabled=false;
     if(error){
       if(error.message?.includes('insufficient_driver_cash'))return say('Paiement refusé : le solde de caisse du livreur est insuffisant.',true);
       if(error.message?.includes('payment_exceeds_payroll_due'))return say('Paiement refusé : le montant dépasse ce qui reste à lui verser.',true);
       if(error.message?.includes('payroll_not_configured'))return say('Enregistre d’abord la date de début et le salaire de ce livreur.',true);
+      if(error.message?.includes('payroll_allocation_failed'))return say('Paiement refusé : le grand livre contient une période à réconcilier. Aucun mouvement n’a été enregistré.',true);
       return say('Mouvement de rémunération non enregistré. Vérifie la migration et le montant.',true);
     }
+    delete form.dataset.actionId;
     form.reset();
+    form.elements.entry_type.dispatchEvent(new Event('change'));
     await loadDriverDetail(selectedDriverId);
-    say(values.entry_type==='bonus'?'Prime ajoutée au montant dû.':'Paiement enregistré et déduit du solde de rémunération et de sa caisse.');
+    say(values.entry_type==='bonus'?'Prime ajoutée au montant dû, sans modifier la caisse.':values.paid_from_cash==='true'?'Paiement enregistré, réparti sur les périodes les plus anciennes et déduit de la caisse.':'Paiement externe enregistré et réparti sur les périodes les plus anciennes.');
+    }catch(error){console.error(error);say('Mouvement de rémunération non enregistré : connexion indisponible.',true);}
+    finally{button.disabled=false;}
   });
+
+  document.getElementById('driverPayrollMovementForm').elements.entry_type.addEventListener('change',event=>{
+    const select=document.getElementById('driverPayrollPaymentSource');
+    select.closest('label').hidden=event.currentTarget.value!=='payment';
+  });
+  document.getElementById('driverPayrollPaymentSource').closest('label').hidden=true;
 
   async function manageDriver(payload){
     const {data,error}=await db.functions.invoke('admin-manage-driver',{body:payload});
@@ -447,6 +501,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     selectedDriverId=null;
   });
 
+  document.getElementById('driverCashOpeningForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!selectedDriverId)return say('Sélectionne d’abord un livreur.',true);
+    const form=event.currentTarget,values=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type="submit"]');
+    button.disabled=true;
+    try{
+    const {error}=await db.rpc('admin_set_driver_initial_cash',{
+      p_driver_id:selectedDriverId,p_amount:Number(values.amount),p_note:values.note||'',p_action_id:form.dataset.actionId||(form.dataset.actionId=crypto.randomUUID())
+    });
+    if(error){if(error.message?.includes('initial_cash_already_set')){await loadDriverDetail(selectedDriverId);return say('Le solde initial est déjà enregistré. Utilise une correction pour le modifier.',true);}if(error.message?.includes('cash_opening_requires_empty_ledger')){await loadDriverDetail(selectedDriverId);return say('La caisse a déjà un historique. Utilise une correction pour définir le solde actuel.',true);}return say('Solde initial non enregistré. Vérifie le montant et la migration.',true);}
+    delete form.dataset.actionId;form.reset();await loadDriverDetail(selectedDriverId);say('Solde initial enregistré dans la caisse et l’historique.');
+    }catch(error){console.error(error);say('Solde initial non enregistré : connexion indisponible.',true);}
+    finally{button.disabled=Boolean(form.elements.amount.disabled);}
+  });
+
+  document.getElementById('driverCashAdjustmentForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!selectedDriverId)return say('Sélectionne d’abord un livreur.',true);
+    const form=event.currentTarget,values=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type="submit"]');
+    const amount=Number(values.amount)*(values.direction==='decrease'?-1:1);
+    button.disabled=true;
+    try{
+    const {error}=await db.rpc('admin_adjust_driver_cash',{
+      p_driver_id:selectedDriverId,p_amount:amount,p_note:values.note,p_action_id:form.dataset.actionId||(form.dataset.actionId=crypto.randomUUID())
+    });
+    if(error){if(error.message?.includes('insufficient_driver_cash'))return say('Correction refusée : elle ferait passer la caisse sous zéro.',true);return say('Correction non enregistrée. Vérifie le motif et la migration.',true);}
+    delete form.dataset.actionId;form.reset();await loadDriverDetail(selectedDriverId);say('Correction enregistrée et ajoutée à l’historique.');
+    }catch(error){console.error(error);say('Correction non enregistrée : connexion indisponible.',true);}
+    finally{button.disabled=false;}
+  });
+
   document.getElementById('driverCashMovementForm').addEventListener('submit',async event=>{
     event.preventDefault();
     if(!selectedDriverId)return say('Sélectionne d’abord un livreur.',true);
@@ -462,7 +547,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         p_driver_id:driverId,
         p_entry_type:values.entry_type,
         p_amount:amount,
-        p_note:values.note||''
+        p_note:values.note||'',
+        p_action_id:form.dataset.actionId||(form.dataset.actionId=crypto.randomUUID())
       });
       if(error){
         console.error('Mouvement financier livreur refusé :',error);
@@ -473,6 +559,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return say('Mouvement non enregistré. Vérifie la migration des mouvements financiers et les droits administrateur.',true);
       }
       form.reset();
+      delete form.dataset.actionId;
       await Promise.all([loadDriverDetail(driverId),loadDrivers()]);
       say(values.entry_type==='remittance'?'Remise enregistrée et déduite de la caisse du livreur.':'Prime / rémunération enregistrée et déduite de la caisse du livreur.');
     }catch(error){
