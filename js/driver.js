@@ -23,6 +23,13 @@ document.addEventListener('DOMContentLoaded',async()=>{
       document.getElementById('myPayrollTotalDue').textContent='—';
       return;
     }
+    if(!data.configured){
+      document.getElementById('myPayrollTotalDue').textContent='Non configurée';
+      document.getElementById('myPayrollPeriod').textContent='—';
+      document.getElementById('myPayrollPeriodDue').textContent='—';
+      body.innerHTML='<tr><td colspan="5">La rémunération n’a pas encore été configurée par l’administration.</td></tr>';
+      return;
+    }
     document.getElementById('myPayrollTotalDue').textContent=euros(data.total_due_cents);
     document.getElementById('myPayrollPeriod').textContent=payrollPeriodLabel(data.current_period_start,data.current_period_end);
     document.getElementById('myPayrollPeriodDue').textContent=euros(data.current_period_due_cents);
@@ -61,7 +68,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     await loadMyPayroll();
     const [{data:orders,error:ordersError},{data:tours,error:toursError}]=await Promise.all([
       db.from('orders').select('id,order_number,customer_name,address,expected_total,status,created_at,tour_id,source_system').eq('source_system','tourneo').eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
-      db.from('tours').select('id,status,created_at').eq('driver_id',user.id).in('status',['planned','in_progress']).order('created_at',{ascending:false}).limit(50)
+      db.from('tours').select('id,status,created_at').eq('driver_id',user.id).in('status',['planned','in_progress','submitted']).order('created_at',{ascending:false}).limit(50)
     ]);
     if(ordersError||toursError){say('Les commandes ou tournées ne sont pas disponibles. Recharge ou contacte l’administrateur.',true);return;}
     const rows=orders||[],openTours=tours||[];document.getElementById('driverOrdersCount').textContent=rows.length;
@@ -71,8 +78,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
       if(o.status==='in_delivery')action=`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Livrée</button><button class="secondary-btn driver-action" data-action="not_delivered" data-id="${escape(o.id)}">Non livrée</button>`;
       return `<tr><td>#${escape(o.order_number)}${o.source_system==='cali29'?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span>${action?`<div class="driver-row-actions">${action}</div>`:''}</td></tr>`;
     }).join(''):'<tr><td colspan="4">Aucune commande attribuée pour le moment.</td></tr>';
-    document.getElementById('driverTours').innerHTML=openTours.length?openTours.map(t=>`<div class="driver-tour-row"><span><strong>${t.status==='in_progress'?'Tournée en cours':'Tournée prévue'}</strong><small>${new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.created_at))}</small></span>${t.status==='planned'?`<button class="primary-btn start-tour" data-id="${escape(t.id)}">Démarrer</button>`:'<span class="is-active">Active</span>'}</div>`).join(''):'<p class="empty-state">Aucune tournée ouverte.</p>';
-    const currentTour=openTours.find(t=>t.status==='in_progress')||openTours.find(t=>t.status==='planned');
+    document.getElementById('driverTours').innerHTML=openTours.length?openTours.map(t=>`<div class="driver-tour-row"><span><strong>${t.status==='in_progress'?'Tournée en cours':t.status==='submitted'?'Clôture envoyée · en attente de validation':'Tournée prévue'}</strong><small>${new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.created_at))}</small></span>${t.status==='planned'?`<button class="primary-btn start-tour" data-id="${escape(t.id)}">Démarrer</button>`:t.status==='submitted'?'<span class="order-status status-pending">En attente</span>':'<span class="is-active">Active</span>'}</div>`).join(''):'<p class="empty-state">Aucune tournée ouverte.</p>';
+    const liveTours=openTours.filter(t=>['planned','in_progress'].includes(t.status));
+    const currentTour=liveTours.length===1?liveTours[0]:null;
+    if(liveTours.length>1)say('Plusieurs tournées ouvertes sont associées à ton compte. Contacte l’administration avant toute nouvelle opération.',true);
     const closureForm=document.getElementById('closureForm');closureForm.hidden=!currentTour;closureForm.dataset.tourId=currentTour?.id||'';
     const {data:stock,error:stockError}=await db.from('stock_balances').select('id,quantity_on_hand,quantity_reserved,products(name,unit)').eq('driver_id',user.id).order('updated_at',{ascending:false}).limit(300);
     if(stockError){document.getElementById('driverStock').innerHTML='<tr><td colspan="4">Stock indisponible.</td></tr>';document.getElementById('driverStockCount').textContent='—';return;}

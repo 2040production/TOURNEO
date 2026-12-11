@@ -158,7 +158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,created_at,source_system,external_reference,order_items(product_name,unit,quantity,unit_price)').eq('source_system','tourneo').order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,collected_amount,created_at,source_system,external_reference,order_items(product_name,unit,quantity,unit_price)').eq('source_system','tourneo').order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
     ordersCache=orders;
@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('statToday').textContent=orders.filter(o=>new Date(o.created_at).toLocaleDateString('sv-SE')===today).length;
     document.getElementById('statPending').textContent=orders.filter(o=>o.status==='pending').length;
     document.getElementById('statDelivery').textContent=orders.filter(o=>o.status==='in_delivery').length;
-    document.getElementById('statRevenue').textContent=euros(orders.reduce((sum,o)=>sum+Number(o.expected_total||0),0));
+    document.getElementById('statRevenue').textContent=euros(orders.filter(o=>o.status==='delivered').reduce((sum,o)=>sum+Number(o.collected_amount||0),0));
     renderOrderRows();
     document.getElementById('assignOrder').innerHTML=orders.filter(o=>['pending','assigned','not_delivered'].includes(o.status)).map(o=>`<option value="${escape(o.id)}">#${escape(o.order_number)} · ${escape(statusLabel(o.status))}</option>`).join('')||'<option value="">Aucune commande à affecter</option>';
   }
@@ -383,7 +383,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('driverPayrollPeriod').textContent=payrollPeriodLabel(payroll.current_period_start,payroll.current_period_end);
       document.getElementById('driverPayrollPeriodDue').textContent=euros(payroll.current_period_due_cents);
       const settingsForm=document.getElementById('driverPayrollSettingsForm');
-      settingsForm.elements.salary_per_period.value=payroll.salary_per_period_cents?Number(payroll.salary_per_period_cents)/100:'2000';
+      settingsForm.elements.salary_per_period.value=payroll.configured&&payroll.salary_per_period_cents?Number(payroll.salary_per_period_cents)/100:'';
       settingsForm.elements.anchor_date.value=payroll.anchor_date||new Date().toLocaleDateString('sv-SE');
       payrollBody.innerHTML=payroll.entries?.length?payroll.entries.map(entry=>`<tr><td>${date(entry.created_at)}</td><td>${escape(payrollTypeLabel[entry.entry_type]||entry.entry_type)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${entry.entry_type==='payment'?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération.</td></tr>';
     }
@@ -519,16 +519,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadTours(){
     const body=document.getElementById('toursTable');
-    const {data,error}=await db.from('tours').select('id,driver_id,status,created_at,profiles!tours_driver_id_fkey(full_name)').in('status',['planned','in_progress']).order('created_at',{ascending:false}).limit(150);
+    const {data,error}=await db.from('tours').select('id,driver_id,status,created_at,profiles!tours_driver_id_fkey(full_name)').in('status',['planned','in_progress','submitted']).order('created_at',{ascending:false}).limit(150);
     if(error){body.innerHTML='<tr><td colspan="3">Chargement des tournées impossible.</td></tr>';throw error;}
     toursCache=data||[];
-    body.innerHTML=toursCache.length?toursCache.map(t=>`<tr><td>${escape(t.profiles?.full_name||'Livreur')}</td><td>${t.status==='in_progress'?'En cours':'Prévue'}</td><td>${date(t.created_at)}</td></tr>`).join(''):'<tr><td colspan="3">Aucune tournée ouverte.</td></tr>';
+    body.innerHTML=toursCache.length?toursCache.map(t=>`<tr><td>${escape(t.profiles?.full_name||'Livreur')}</td><td>${t.status==='in_progress'?'En cours':t.status==='submitted'?'Clôture à valider':'Prévue'}</td><td>${date(t.created_at)}</td></tr>`).join(''):'<tr><td colspan="3">Aucune tournée ouverte.</td></tr>';
     refreshTourOptions();
   }
 
   function refreshTourOptions(){
     const driverId=document.getElementById('assignDriver')?.value;
-    const list=toursCache.filter(t=>!driverId||t.driver_id===driverId);
+    const list=toursCache.filter(t=>['planned','in_progress'].includes(t.status)&&(!driverId||t.driver_id===driverId));
     document.getElementById('assignTour').innerHTML=list.map(t=>`<option value="${escape(t.id)}">${escape(t.profiles?.full_name||'Livreur')} · ${t.status==='in_progress'?'En cours':'Prévue'}</option>`).join('')||'<option value="">Crée une tournée pour ce livreur</option>';
   }
 
@@ -608,25 +608,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadSalesChart(){
     const periodSelect=document.getElementById('salesPeriod');
     const days=Number(periodSelect?.value)||30;
-    const start=new Date();
-    start.setHours(0,0,0,0);
-    start.setDate(start.getDate()-(days-1));
-
-    const {data,error}=await db
-      .from('orders')
-      .select('expected_total,created_at,status')
-      .eq('source_system','tourneo')
-      .gte('created_at',start.toISOString())
-      .order('created_at',{ascending:true})
-      .limit(1000);
+    const {data:summary,error}=await db.rpc('admin_get_sales_summary',{p_days:days});
 
     const empty=document.getElementById('salesChartEmpty');
     const revenueNode=document.getElementById('salesRevenue');
     const countNode=document.getElementById('salesOrderCount');
 
-    if(error){
-      console.error('Chargement du graphique des ventes impossible :',error);
-      empty.textContent='Graphique indisponible : vérifie les droits de lecture des commandes.';
+    if(error||!summary){
+      console.error('Chargement du résumé des encaissements impossible :',error);
+      empty.textContent='Graphique indisponible : vérifie la migration de gestion.';
       empty.hidden=false;
       revenueNode.textContent='—';
       countNode.textContent='—';
@@ -634,32 +624,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    const delivered=(data||[]).filter(order=>order.status==='delivered');
-    const buckets=new Map();
-
-    for(let i=0;i<days;i++){
-      const day=new Date(start);
-      day.setDate(start.getDate()+i);
-      const key=day.toLocaleDateString('sv-SE');
-      buckets.set(key,0);
-    }
-
-    delivered.forEach(order=>{
-      const key=new Date(order.created_at).toLocaleDateString('sv-SE');
-      if(buckets.has(key)){
-        buckets.set(key,buckets.get(key)+(Number(order.expected_total)||0)/100);
-      }
-    });
-
-    const labels=[...buckets.keys()];
-    const values=[...buckets.values()];
-    const total=delivered.reduce((sum,order)=>sum+(Number(order.expected_total)||0),0);
-    const totalDaily=values.reduce((sum,value)=>sum+value,0);
-    const hasSales=delivered.length>0 && totalDaily>0;
+    const dailyRows=Array.isArray(summary.days)?summary.days:[];
+    const labels=dailyRows.map(day=>day.day);
+    const values=dailyRows.map(day=>(Number(day.amount_cents)||0)/100);
+    const total=Number(summary.total_cents)||0;
+    const deliveryCount=Number(summary.deliveries_count)||0;
+    const hasSales=deliveryCount>0;
 
     revenueNode.textContent=euros(total);
-    countNode.textContent=String(delivered.length);
-    empty.textContent=hasSales?'':'Aucune vente livrée sur cette période';
+    countNode.textContent=String(deliveryCount);
+    empty.textContent=hasSales?'':'Aucune livraison datée sur cette période';
     empty.hidden=hasSales;
 
     if(!window.Chart)return;
@@ -683,7 +657,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       data:{
         labels,
         datasets:[{
-          label:'Ventes livrées',
+          label:'Montant encaissé',
           data:values,
           borderColor:'#a58bff',
           backgroundColor:'rgba(146,114,245,.16)',
@@ -729,9 +703,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               maxTicksLimit:days===7?7:days===30?8:10,
               maxRotation:0,
               autoSkip:true,
-              callback:function(value){
-                return shortDate(this.getLabelForValue(value));
-              }
+              callback:function(value){return shortDate(this.getLabelForValue(value));}
             },
             border:{display:false}
           },
@@ -740,39 +712,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             min:0,
             max:niceMax,
             grid:{color:'rgba(255,255,255,.065)',drawTicks:false},
-            ticks:{
-              color:'#8795ad',
-              count:5,
-              padding:10,
-              callback:value=>currency.format(value)
-            },
+            ticks:{color:'#8795ad',count:5,padding:10,callback:value=>currency.format(value)},
             border:{display:false}
           }
         }
       }
-          });
-  }
-
-  async function loadClosures(){
-    const body=document.getElementById('closuresTable');
-    const {data,error}=await db.from('tour_closures').select('id,expected_cash,actual_cash,received_cash,variance,driver_note,submitted_at,profiles!tour_closures_driver_id_fkey(full_name)').eq('status','submitted').order('submitted_at',{ascending:false}).limit(100);
-    if(error){body.innerHTML='<tr><td colspan="6">Clôtures indisponibles.</td></tr>';throw error;}
-    body.innerHTML=data?.length?data.map(c=>`<tr><td>${escape(c.profiles?.full_name||'Livreur')}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${euros(c.variance)}</td><td>${escape(c.driver_note||'—')}</td><td><button class="text-btn" data-review="${escape(c.id)}" data-actual-cash="${Number(c.actual_cash)}" data-approved="true">Valider et saisir la remise</button> <button class="text-btn admin-cancel" data-review="${escape(c.id)}" data-approved="false">Renvoyer</button></td></tr>`).join(''):'<tr><td colspan="6">Aucune clôture en attente.</td></tr>';
-  }
-
-  async function refresh() {
-    document.getElementById('refreshAdmin').disabled=true;
-    try {
-      await loadCaliChats();
-      await Promise.all([loadOrders(),loadProducts(),loadDrivers(),loadTours(),loadCentralStock(),loadClosures(),loadSalesChart()]);
-      await loadCaliOrders();
-      alertBox.hidden=true;
-    } catch(error) {
-      console.error(error);
-      say('Certaines données n’ont pas pu être chargées. Recharge ou vérifie la configuration Supabase.',true);
-    } finally {
-      document.getElementById('refreshAdmin').disabled=false;
-    }
+    });
   }
 
   document.getElementById('refreshAdmin').addEventListener('click',refresh);
@@ -783,29 +728,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     const form=event.currentTarget;
     const values=Object.fromEntries(new FormData(form));
     const initialStock=Number(values.initial_stock||0);
-    const productName=values.name.trim();
-    const productUnit=values.unit.trim();
+    const productName=String(values.name||'').trim();
+    const productUnit=String(values.unit||'').trim();
 
+    if(!productName||!productUnit)return say('Le nom et l’unité du produit sont obligatoires.',true);
     if(!Number.isFinite(initialStock)||initialStock<0){
       return say('Le stock initial doit être un nombre positif ou égal à zéro.',true);
     }
 
-    const {data:product,error}=await db.from('products')
-      .insert({name:productName,unit:productUnit,default_price:0})
-      .select('id')
-      .single();
+    const {data:productId,error}=await db.rpc('create_product_with_initial_stock',{
+      p_name:productName,
+      p_unit:productUnit,
+      p_initial_stock:initialStock
+    });
 
     if(error){
-      if(error.code==='23505'){
-        const {data:existing,error:lookupError}=await db.from('products')
-          .select('id,active')
-          .eq('name',productName)
-          .eq('unit',productUnit)
-          .maybeSingle();
-        if(lookupError){
-          console.error('Référence existante impossible à charger :',lookupError);
-          return say('Cette référence existe déjà. Ouvre Gestion des stocks pour ajouter sa quantité à la réserve générale.',true);
-        }
+      if(error.code==='23505'||error.message?.includes('product_already_exists')){
+        try{await loadProducts();}catch(loadError){console.error(loadError);}
+        const normalize=value=>String(value||'').trim().toLocaleLowerCase('fr-FR');
+        const existing=productCatalog.find(product=>normalize(product.name)===normalize(productName)&&normalize(product.unit)===normalize(productUnit));
         if(existing?.active){
           prepareCentralReceipt(existing.id,initialStock);
           form.reset();
@@ -813,27 +754,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             ?`Cette référence existe déjà : ${initialStock.toLocaleString('fr-FR')} ${productUnit} sont prêts à être ajoutés. Vérifie la quantité puis valide le mouvement.`
             :'Cette référence existe déjà. Indique la quantité à ajouter à la réserve générale puis valide le mouvement.');
         }
-        return say('Cette référence existe déjà mais le produit est inactif. Réactive-le avant de lui ajouter du stock.',true);
+        if(existing)return say('Cette référence existe déjà mais le produit est inactif. Réactive-le avant de lui ajouter du stock.',true);
       }
-      return say('Produit non ajouté. Vérifie les champs et les droits Supabase.',true);
+      console.error('Création atomique du produit :',error);
+      return say('Produit non ajouté. Vérifie le nom, l’unité et la migration de gestion.',true);
     }
 
-    if(initialStock>0){
-      const {error:stockError}=await db.rpc('receive_central_stock',{
-        p_product_id:product.id,
-        p_quantity:initialStock,
-        p_note:'Stock initial à la création du produit'
-      });
-
-      if(stockError){
-        console.error('Produit créé mais stock initial non enregistré :',stockError);
-        await loadProducts();
-        return say('Produit créé, mais sa quantité initiale n’a pas été enregistrée. Réessaie le formulaire pour préparer le réassort.',true);
-      }
+    if(!productId){
+      console.error('Réponse incomplète de create_product_with_initial_stock.');
+      return say('Réponse serveur incomplète : vérifie le catalogue avant de recommencer.',true);
     }
 
     form.reset();
-    say(initialStock>0?'Produit créé et stock initial ajouté à la réserve générale.':'Produit ajouté au catalogue.');
+    say(initialStock>0?'Produit créé et stock initial ajouté à la réserve dans une seule opération.':'Produit ajouté au catalogue.');
     await Promise.all([loadProducts(),loadCentralStock()]);
   });
 
@@ -855,8 +788,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   function updateOrderTotal(){
-    const total=[...document.querySelectorAll('.order-line')].reduce((sum,line)=>sum+(Number(line.querySelector('[name="quantity"]').value)||0)*(Number(line.querySelector('[name="unit_price"]').value)||0),0);
-    document.getElementById('orderTotal').value=total.toFixed(2);
+    const total=[...document.querySelectorAll('.order-line')].reduce((sum,line)=>{
+      const quantity=Number(line.querySelector('[name="quantity"]').value)||0;
+      const unitPriceCents=Math.round((Number(line.querySelector('[name="unit_price"]').value)||0)*100);
+      return sum+Math.round(quantity*unitPriceCents);
+    },0);
+    document.getElementById('orderTotal').value=(total/100).toFixed(2);
   }
 
   document.getElementById('orderForm').addEventListener('submit',async event=>{
@@ -872,7 +809,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(!items.length)return say('Ajoute au moins un article à la commande.',true);
 
     const {error}=await db.rpc('create_order_with_items',{
-      p_customer_name:'Sans nom',
+      p_customer_name:v.customer_name.trim(),
       p_address:v.address.trim(),
       p_instructions:v.instructions.trim(),
       p_expected_total:Number(v.expected_total),
@@ -895,7 +832,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     event.preventDefault();
     const driverId=new FormData(event.currentTarget).get('driver_id');
     const {error}=await db.rpc('create_tour',{p_driver_id:driverId});
-    if(error)return say('Tournée non créée : vérifie que la migration des fonctions métier est installée.',true);
+    if(error){
+      console.error('Création tournée refusée :',error);
+      if(error.message?.includes('driver_has_open_tour'))return say('Ce livreur possède déjà une tournée ouverte ou en attente de validation. Termine ou fais valider cette tournée avant d’en créer une autre.',true);
+      return say('Tournée non créée : vérifie le livreur, les droits et la migration de gestion.',true);
+    }
     say('Tournée créée.');
     await loadTours();
   });

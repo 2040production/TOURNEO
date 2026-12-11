@@ -1,0 +1,72 @@
+TOURNEO — LOT DE FIABILISATION 2
+=================================
+
+Ce ZIP est à extraire à la racine du dossier TOURNEO. Il ne contient que les
+fichiers remplacés ou ajoutés ; il ne remplace pas l'ensemble du projet.
+
+FICHIERS MODIFIÉS
+- admin.html
+- driver.html
+- js/admin.js
+- js/driver.js
+- service-worker.js
+
+NOUVELLE MIGRATION
+- supabase/migrations/202612110002_management_integrity_v2.sql
+
+INSTALLATION
+1. Fais une copie du dossier TOURNEO et une sauvegarde Supabase.
+2. Extrais le ZIP dans le dossier TOURNEO et accepte le remplacement.
+3. Dans Supabase, vérifie que le projet est TOURNEO (référence btrzviszmgqeirijyjaw).
+4. Avant d'exécuter la migration, vérifie qu'il n'existe pas plusieurs tournées
+   planifiées/en cours/en attente pour le même livreur avec cette requête :
+
+   select driver_id, count(*) as open_tours,
+          array_agg(id order by created_at) as tour_ids
+   from public.tours
+   where status in ('planned','in_progress','submitted')
+   group by driver_id
+   having count(*) > 1;
+
+   Si cette requête renvoie une ligne, ne lance pas la migration : il faut
+   examiner les tournées concernées avant d'en fermer une.
+5. Ouvre le nouveau fichier SQL et exécute son contenu une seule fois dans
+   Supabase > SQL Editor. Ne relance pas en cas d'erreur ; conserve le message.
+6. Pousse ensuite les fichiers du projet vers GitHub :
+   git add .
+   git commit -m "Fiabilisation gestion commandes stocks et tournees"
+   git push
+7. Sur mobile, ferme complètement la PWA puis rouvre-la. Le cache a été versionné.
+
+CE LOT CORRIGE
+- Le chiffre du tableau de bord additionne désormais les encaissements réels des
+  livraisons parmi les 250 dernières commandes affichées, pas les montants prévus.
+- Le graphique est basé sur collected_amount et delivered_at, pas expected_total
+  et created_at. Le regroupement est fait dans PostgreSQL pour éviter le plafond
+  de lignes de l’API ; les journées sont calculées en heure de Paris.
+- Pour l'historique, delivered_at est récupéré uniquement depuis les écritures de
+  caisse de type collection. Les anciennes commandes livrées sans écriture de
+  caisse gardent delivered_at vide : aucune date fictive n'est inventée.
+- Un seul tour planifié, en cours ou en attente de clôture est autorisé par livreur.
+- La création d'un produit et l'ajout du stock initial deviennent atomiques.
+- La commande saisie manuellement demande le nom du client et le total calculé
+  dans l'interface est en lecture seule ; PostgreSQL recalcule toujours le total.
+- Les écritures directes des rôles anon/authenticated sur les tables métier sont
+  retirées ; les écritures passent par les RPC et les Edge Functions existantes.
+- Les nouveaux livreurs ne reçoivent plus automatiquement un salaire supposé de
+  2 000 €. L'administrateur doit configurer leur rémunération. Les anciennes
+  fiches et écritures de rémunération ne sont pas supprimées.
+
+POINTS VOLONTAIREMENT NON MODIFIÉS
+- Les périodes de paie déjà enregistrées ne sont pas recalculées dans ce lot.
+  Leur correction nécessite un rapprochement des lignes historiques et des
+  paiements déjà affectés à ces périodes ; les modifier aveuglément pourrait
+  altérer le suivi de rémunération.
+- Les anciens fichiers drivers.html et js/admin-drivers.js restent présents,
+  mais ne sont pas utilisés par l'administration V3. Leur suppression est
+  reportée pour ne pas enlever un écran sans vérifier les usages locaux.
+
+IMPORTANT
+La migration est SQL uniquement. Extraire le ZIP ne modifie pas Supabase.
+Cette archive a fait l'objet de contrôles statiques et de syntaxe JavaScript,
+mais elle n'a pas été exécutée sur ta base distante ni testée en situation réelle.
