@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v33-refresh-fix';
+const CACHE_NAME = 'tourneo-pwa-v34-cali-dispatch';
 
 const APP_FILES = [
   './',
@@ -9,14 +9,14 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css?v=20261210-mobile-nav-2',
+  './css/admin.css?v=20261211-cali-dispatch-1',
   './css/workflows.css',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261211-management-2-refresh-fix1',
+  './js/admin.js?v=20261211-cali-dispatch-1',
   './js/admin-tabs.js?v=20261210-mobile-nav-2',
-  './js/driver.js?v=20261211-management-2',
+  './js/driver.js?v=20261211-cali-dispatch-1',
   './js/auth.js?v=20261210-pseudo-login',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',

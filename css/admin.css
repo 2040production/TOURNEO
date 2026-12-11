@@ -1264,3 +1264,4 @@
   }
 }
 
+.cali-tour-choice{display:grid;gap:6px;min-width:170px;color:#b8c2d5;font-size:10px}.cali-tour-choice select,.cali-refusal-reason{width:100%;min-height:40px;padding:8px 10px;border:1px solid #35435e;border-radius:8px;background:#0b1425;color:#edf2fb;font:inherit;font-size:12px}.cali-tour-choice select:focus,.cali-refusal-reason:focus{outline:2px solid rgba(146,114,245,.4);border-color:#9272f5}.cali-refusal-reason{margin:6px 0;max-width:220px}.cali-tour-choice+button{margin-top:7px;min-height:40px}@media(max-width:720px){#caliOrdersTable td{min-width:140px;vertical-align:top}#caliOrdersTable td:first-child{min-width:110px}}

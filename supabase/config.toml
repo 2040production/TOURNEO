@@ -1,0 +1,2 @@
+[functions.sync-cali29-status]
+verify_jwt = true

@@ -8,13 +8,13 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261210-mobile-nav-2">
+  <link rel="stylesheet" href="css/admin.css?v=20261211-cali-dispatch-1">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js?v=20261210-cali-chat-2" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261211-finance-3" defer></script>
+  <script src="js/admin.js?v=20261211-cali-dispatch-1" defer></script>
   <script src="js/admin-tabs.js?v=20261210-mobile-nav-2" defer></script>
 </head>
 <body class="admin-body">
@@ -83,7 +83,7 @@
           </button>
           <button class="workspace-tab" type="button" data-tab-target="cali29-orders" aria-pressed="false">
             <span class="tab-icon">09</span>
-            <span class="tab-copy"><strong>Commandes CALI29</strong><small>À ressaisir dans TOURNEO</small></span>
+            <span class="tab-copy"><strong>Commandes CALI29</strong><small>Validation et affectation</small></span>
           </button>
           <button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false">
             <span class="tab-icon">02</span>
@@ -213,12 +213,12 @@
 
             <section class="panel admin-panel tab-panel" data-tab-panel="cali29-orders">
               <div class="panel-heading">
-                <div><h2>Commandes confirmées sur CALI29</h2><p>Récapitulatif reçu de CALI29. Ces commandes restent séparées : aucune affectation, tournée, caisse ou modification de stock ne se fait ici. Ressaisis-les dans Commandes, puis marque-les comme reprises.</p></div>
+                <div><h2>Commandes reçues de CALI29 <span class="order-status status-pending" id="caliPendingCount">— en attente</span></h2><p>Valide ou refuse ici, puis affecte les commandes validées à une tournée ouverte. TOURNEO pilote leur état opérationnel.</p><small id="caliSyncState" aria-live="polite">Vérification de la synchronisation…</small></div>
                 <button class="secondary-btn" id="refreshCaliOrders" type="button">Actualiser</button>
               </div>
               <div class="admin-table-wrap">
                 <table class="admin-table">
-                  <thead><tr><th>Référence / date</th><th>Client et livraison</th><th>Articles CALI29</th><th>Récapitulatif</th><th>État</th><th></th></tr></thead>
+                  <thead><tr><th>Référence / date</th><th>Livraison</th><th>Articles</th><th>Total</th><th>Décision</th><th>Tournée / livreur</th></tr></thead>
                   <tbody id="caliOrdersTable"><tr><td colspan="6">Chargement…</td></tr></tbody>
                 </table>
               </div>
