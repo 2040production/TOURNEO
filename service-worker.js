@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v32-management-integrity';
+const CACHE_NAME = 'tourneo-pwa-v33-refresh-fix';
 
 const APP_FILES = [
   './',
@@ -14,7 +14,7 @@ const APP_FILES = [
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261211-management-2',
+  './js/admin.js?v=20261211-management-2-refresh-fix1',
   './js/admin-tabs.js?v=20261210-mobile-nav-2',
   './js/driver.js?v=20261211-management-2',
   './js/auth.js?v=20261210-pseudo-login',

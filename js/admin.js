@@ -720,6 +720,56 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  async function loadClosures(){
+    const body=document.getElementById('closuresTable');
+    const {data,error}=await db.from('tour_closures')
+      .select('id,expected_cash,actual_cash,received_cash,variance,driver_note,submitted_at,profiles!tour_closures_driver_id_fkey(full_name)')
+      .eq('status','submitted')
+      .order('submitted_at',{ascending:false})
+      .limit(100);
+
+    if(error){
+      body.innerHTML='<tr><td colspan="6">Clôtures indisponibles.</td></tr>';
+      throw error;
+    }
+
+    body.innerHTML=data?.length?data.map(c=>`<tr>
+      <td>${escape(c.profiles?.full_name||'Livreur')}</td>
+      <td>${euros(c.expected_cash)}</td>
+      <td>${euros(c.actual_cash)}</td>
+      <td>${euros(c.variance)}</td>
+      <td>${escape(c.driver_note||'—')}</td>
+      <td>
+        <button class="text-btn" type="button" data-review="${escape(c.id)}" data-actual-cash="${Number(c.actual_cash)}" data-approved="true">Valider et saisir la remise</button>
+        <button class="text-btn admin-cancel" type="button" data-review="${escape(c.id)}" data-approved="false">Renvoyer</button>
+      </td>
+    </tr>`).join(''):'<tr><td colspan="6">Aucune clôture en attente.</td></tr>';
+  }
+
+  async function refresh(){
+    const refreshButton=document.getElementById('refreshAdmin');
+    refreshButton.disabled=true;
+    try{
+      await loadCaliChats();
+      await Promise.all([
+        loadOrders(),
+        loadProducts(),
+        loadDrivers(),
+        loadTours(),
+        loadCentralStock(),
+        loadClosures(),
+        loadSalesChart()
+      ]);
+      await loadCaliOrders();
+      alertBox.hidden=true;
+    }catch(error){
+      console.error('Actualisation du tableau de bord impossible :',error);
+      say('Certaines données n’ont pas pu être chargées. Recharge ou vérifie la configuration Supabase.',true);
+    }finally{
+      refreshButton.disabled=false;
+    }
+  }
+
   document.getElementById('refreshAdmin').addEventListener('click',refresh);
   document.getElementById('salesPeriod').addEventListener('change',loadSalesChart);
 
