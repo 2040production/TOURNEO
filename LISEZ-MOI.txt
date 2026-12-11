@@ -1,34 +1,35 @@
-TOURNEO — corrections ciblées de fiabilité
+TOURNEO — corrections de fiabilité (schéma V3)
+
+Ce paquet est prévu pour le projet Supabase TOURNEO dont le Reference ID est :
+btrzviszmgqeirijyjaw
 
 FICHIERS À REMPLACER
-1) admin.html
-   Remplacer le fichier à la racine du projet.
+- admin.html
+- js/admin.js
 
-2) js/admin.js
-   Remplacer le fichier js/admin.js.
+MIGRATION À AJOUTER
+- supabase/migrations/202612110001_management_integrity.sql
 
-3) supabase/migrations/202612110001_management_integrity.sql
-   Ajouter ce nouveau fichier dans supabase/migrations/.
-   Ne remplacez aucune migration existante.
+IMPORTANT AVANT INSTALLATION
+1. Fais une sauvegarde de la base TOURNEO.
+2. Vérifie que le projet Supabase ouvert porte bien le Reference ID btrzviszmgqeirijyjaw.
+3. Ne lance pas cette migration dans CALI29.
+4. Ne relance aucune ancienne migration 20261209... ou 20261210... : elles sont déjà destinées à l'installation initiale et certaines convertissent les montants en centimes.
 
-À FAIRE DANS CET ORDRE
-1. Faire une sauvegarde de la base Supabase.
-2. Remplacer admin.html et js/admin.js dans le projet local.
-3. Ajouter la nouvelle migration SQL.
-4. Appliquer la migration sur le projet Supabase TOURNEO actuellement utilisé.
-   Avec Supabase CLI lié au bon projet : npx supabase db push
-   Ou exécuter le contenu du fichier SQL dans le SQL Editor Supabase.
-5. Vérifier les clôtures et créer une commande de test avant de publier le site.
+INSTALLATION DU SQL
+1. Ouvre Supabase du projet TOURNEO.
+2. Va dans SQL Editor puis New query.
+3. Ouvre le fichier 202612110001_management_integrity.sql avec le Bloc-notes Windows.
+4. Fais Ctrl+A puis Ctrl+C.
+5. Colle tout dans SQL Editor et clique une seule fois sur Run.
+6. Si une erreur apparaît, ne relance pas le script et conserve le message complet.
 
-CE QUE CORRIGE CE LOT
-- Une clôture conserve désormais le montant déclaré par le livreur dans actual_cash.
-- Le montant réellement reçu par l'administrateur est stocké séparément dans received_cash.
-- La remise validée reste enregistrée dans cash_entries dans la même transaction.
-- La fiche livreur affiche séparément le montant déclaré et le montant reçu.
-- Le total d'une commande est recalculé dans PostgreSQL depuis les lignes d'articles ; le total transmis par le navigateur n'est plus la source de vérité.
+CE QUE FAIT LA MIGRATION
+- Ajoute received_cash pour conserver la somme réellement reçue sans écraser actual_cash (déclaration du livreur).
+- Conserve le verrouillage de la clôture et du profil du livreur.
+- Refuse une remise supérieure au solde de caisse théorique du livreur.
+- Enregistre la remise dans cash_entries et l'action dans audit_log dans la même transaction.
+- Recalcule le total de commande côté PostgreSQL à partir des lignes de commande, en centimes.
+- Vérifie au départ que les tables et colonnes essentielles du schéma V3 sont présentes. Si le schéma n'est pas compatible, le script s'arrête sans appliquer la migration.
 
-IMPORTANT
-- Cette migration est prévue pour le schéma TOURNEO V3 de l'archive fournie, après les migrations existantes jusqu'à 202612100009.
-- Ne l'appliquez pas sur un autre projet Supabase ou un schéma différent.
-- Le fichier SQL n'a pas été exécuté sur votre base distante. Faites une sauvegarde et vérifiez le résultat sur votre projet avant utilisation réelle.
-- js/admin.js a passé le contrôle syntaxique Node.js. Cela ne remplace pas un test fonctionnel dans le navigateur.
+La migration est transactionnelle : en cas d'erreur, les changements de ce script sont annulés.
