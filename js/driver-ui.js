@@ -55,7 +55,15 @@
     const target = modules.find(module => module.dataset.driverView === key);
     if (!target) return;
     selected = key;
-    for (const module of modules) module.open = mobile() ? module === target : true;
+    const isMobile = mobile();
+    for (const module of modules) {
+      module.hidden = isMobile && module !== target;
+      module.open = isMobile ? module === target : true;
+    }
+    const welcome = shell.querySelector('.admin-welcome');
+    const stats = shell.querySelector('.driver-stats');
+    if (welcome) welcome.hidden = isMobile && key !== 'orders';
+    if (stats) stats.hidden = isMobile && key !== 'orders';
     for (const link of links) {
       const active = link.dataset.driverNav === key;
       if (active) link.setAttribute('aria-current', 'page');

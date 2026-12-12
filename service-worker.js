@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v39-driver-nav-height-fix';
+const CACHE_NAME = 'tourneo-pwa-v40-driver-section-navigation';
 
 const APP_FILES = [
   './',
@@ -17,7 +17,7 @@ const APP_FILES = [
   './js/admin.js?v=20261212-driver-workflow-1',
   './js/admin-tabs.js?v=20261210-mobile-nav-2',
   './js/driver.js?v=20261213-driver-tour-start-5',
-  './js/driver-ui.js?v=20261212-driver-mobile-ui-2',
+  './js/driver-ui.js?v=20261212-driver-mobile-ui-3',
   './js/auth.js?v=20261210-pseudo-login',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
