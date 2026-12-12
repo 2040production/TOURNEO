@@ -2,6 +2,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const desktopNav = document.querySelector('.workspace-tabs-left');
   const mobileNav = document.getElementById('workspaceTabsMobile');
   const panels = Array.from(document.querySelectorAll('[data-tab-panel]'));
+  const orderViews = Array.from(document.querySelectorAll('[data-order-view]'));
+  const orderViewButtons = Array.from(document.querySelectorAll('[data-order-view-target]'));
 
   if (!desktopNav || !mobileNav || !panels.length) {
     console.error('[TOURNEO] Navigation admin introuvable ou incomplète.', {
@@ -119,6 +121,27 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+
+  function activateOrderView(name) {
+    const target = orderViews.find(view => view.dataset.orderView === name);
+    if (!target) return;
+    orderViews.forEach(view => {
+      const active = view === target;
+      view.hidden = !active;
+      view.setAttribute('aria-hidden', active ? 'false' : 'true');
+    });
+    orderViewButtons.forEach(button => {
+      const active = button.dataset.orderViewTarget === name;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+  }
+
+  orderViewButtons.forEach(button => {
+    button.addEventListener('click', () => activateOrderView(button.dataset.orderViewTarget));
+  });
+  activateOrderView('all');
 
   desktopTabButtons.forEach(button => {
     button.addEventListener('click', () => activateTab(button.dataset.tabTarget));

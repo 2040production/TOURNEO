@@ -8,15 +8,15 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261213-admin-order-status-1">
+  <link rel="stylesheet" href="css/admin.css?v=20261212-cali-stock-canonical-1">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js?v=20261210-cali-chat-2" defer></script>
   <script src="js/chat-media.js?v=20261212-chat-media-1" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261213-admin-order-status-3" defer></script>
-  <script src="js/admin-tabs.js?v=20261210-mobile-nav-2" defer></script>
+  <script src="js/admin.js?v=20261212-cali-stock-canonical-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261212-admin-organized-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -82,10 +82,6 @@
             <span class="tab-icon">08</span>
             <span class="tab-copy"><strong>Discussions</strong><small>Chats CALI29</small></span>
           </button>
-          <button class="workspace-tab" type="button" data-tab-target="cali29-orders" aria-pressed="false">
-            <span class="tab-icon">09</span>
-            <span class="tab-copy"><strong>Commandes CALI29</strong><small>Validation et affectation</small></span>
-          </button>
           <button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false">
             <span class="tab-icon">02</span>
             <span class="tab-copy"><strong>Catalogue</strong><small>Produits et unités</small></span>
@@ -134,6 +130,12 @@
                 </div>
               </div>
 
+              <nav class="orders-workflow-tabs" aria-label="Vues des commandes" role="tablist">
+                <button id="ordersTabAll" class="orders-workflow-tab is-active" type="button" data-order-view-target="all" role="tab" aria-controls="ordersViewAll" aria-selected="true">Toutes les commandes</button>
+                <button id="ordersTabCali" class="orders-workflow-tab" type="button" data-order-view-target="cali29" role="tab" aria-controls="ordersViewCali" aria-selected="false">File CALI29 <span class="order-status status-pending" id="caliPendingCount">— en attente</span></button>
+              </nav>
+
+              <section id="ordersViewAll" class="orders-view" data-order-view="all" role="tabpanel" aria-labelledby="ordersTabAll">
               <section class="panel sales-panel" aria-label="Graphique des ventes">
                 <div class="sales-panel-heading">
                   <div>
@@ -202,6 +204,20 @@
                   </tbody>
                 </table>
               </div>
+              </section>
+
+              <section id="ordersViewCali" class="orders-view orders-cali-view" data-order-view="cali29" role="tabpanel" aria-labelledby="ordersTabCali" hidden>
+                <div class="panel-heading orders-cali-heading">
+                  <div><h2>Commandes reçues de CALI29</h2><p>Valide ou refuse ici, puis affecte les commandes validées à une tournée ouverte. TOURNEO pilote leur état opérationnel.</p><small id="caliSyncState" aria-live="polite">Vérification de la synchronisation…</small></div>
+                  <button class="secondary-btn" id="refreshCaliOrders" type="button">Actualiser</button>
+                </div>
+                <div class="admin-table-wrap">
+                  <table class="admin-table">
+                    <thead><tr><th>Référence / date</th><th>Livraison</th><th>Articles</th><th>Total</th><th>Décision</th><th>Tournée / livreur</th></tr></thead>
+                    <tbody id="caliOrdersTable"><tr><td colspan="6">Chargement…</td></tr></tbody>
+                  </table>
+                </div>
+              </section>
             </section>
 
             <section class="panel admin-panel tab-panel" data-tab-panel="chats">
@@ -217,19 +233,6 @@
                   <aside class="internal-chat-sidebar"><label class="internal-chat-search">Rechercher un collaborateur<input id="internalChatSearch" type="search" placeholder="Nom ou pseudo…" autocomplete="off"></label><div class="internal-chat-contacts" id="internalChatContacts"><p class="empty-state">Chargement des collaborateurs…</p></div><h4>Discussions</h4><div class="internal-chat-list" id="internalChatList"><p class="empty-state">Chargement…</p></div></aside>
                   <section class="internal-chat-thread" id="internalChatThread" aria-live="polite"><p class="empty-state">Choisis un collaborateur ou une discussion.</p></section>
                 </div>
-              </div>
-            </section>
-
-            <section class="panel admin-panel tab-panel" data-tab-panel="cali29-orders">
-              <div class="panel-heading">
-                <div><h2>Commandes reçues de CALI29 <span class="order-status status-pending" id="caliPendingCount">— en attente</span></h2><p>Valide ou refuse ici, puis affecte les commandes validées à une tournée ouverte. TOURNEO pilote leur état opérationnel.</p><small id="caliSyncState" aria-live="polite">Vérification de la synchronisation…</small></div>
-                <button class="secondary-btn" id="refreshCaliOrders" type="button">Actualiser</button>
-              </div>
-              <div class="admin-table-wrap">
-                <table class="admin-table">
-                  <thead><tr><th>Référence / date</th><th>Livraison</th><th>Articles</th><th>Total</th><th>Décision</th><th>Tournée / livreur</th></tr></thead>
-                  <tbody id="caliOrdersTable"><tr><td colspan="6">Chargement…</td></tr></tbody>
-                </table>
               </div>
             </section>
 
