@@ -27,8 +27,9 @@
   const payroll = makeDisclosure(shell.querySelector('.driver-payroll-panel'), 'driver-payroll', 'payroll', 'Ma rémunération');
   const internal = shell.querySelector('.driver-internal-chat');
   const orderChats = shell.querySelector('.driver-order-chats');
+  let messages = null;
   if (internal && orderChats) {
-    const messages = document.createElement('details');
+    messages = document.createElement('details');
     messages.className = 'driver-module driver-module-messages';
     messages.id = 'driver-messages';
     messages.dataset.driverView = 'messages';
