@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(new RegExp(`^${measure}$`,'iu').test(raw))return raw;
     return raw.match(new RegExp(`(?:—|–|-)\\s*(${measure})\\s*$`,'iu'))?.[1]?.trim()||'';
   };
+  const displayOrderName = value => String(value??'').trim().replace(/\s+\((?:description\b|découvrez\b)[\s\S]*\)\s*$/iu,'').trim();
   const euros = value => new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((Number(value)||0)/100);
   const date = value => new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
   const say = (message, bad=false) => { alertBox.textContent=message; alertBox.hidden=false; alertBox.classList.toggle('is-error',bad); };
@@ -254,7 +255,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderOrderRows() {
     const body = document.getElementById('ordersTable');
     body.innerHTML=ordersCache.length ? ordersCache.map(o=>{
-      const recap=(o.order_items||[]).map(i=>{const unit=displayOrderUnit(i.unit);return `${escape(i.quantity)} × ${escape(i.product_name)}${unit?` (${escape(unit)})`:''}`;}).join('<br>');
+      const recap=(o.order_items||[]).map(i=>{const unit=displayOrderUnit(i.unit);return `${escape(i.quantity)} × ${escape(displayOrderName(i.product_name))}${unit?` (${escape(unit)})`:''}`;}).join('<br>');
       const reason=o.cancellation_reason||o.non_delivery_reason;
       const history=(o.order_events||[]).map(e=>`<p><strong>${escape(e.new_status||e.action)}</strong> · ${date(e.created_at)} · ${escape(e.actor_name||'Système')}${e.old_status?`<small>État précédent : ${escape(statusLabel(e.old_status))}</small>`:''}${e.details?.reason?`<small>Motif : ${escape(e.details.reason)}</small>`:''}</p>`).join('');
       const chat=caliChats.find(c=>c.tourneo_order_id===o.id);
@@ -771,7 +772,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const orderCards=orders.length?orders.map(order=>{
         const items=order.order_items||[];
         const source=order.source_system==='cali29'?'CALI29':'TOURNEO';
-        const products=items.length?`<ul>${items.map(item=>{const unit=displayOrderUnit(item.unit);return `<li><span>${escape(item.product_name)}</span><strong>${escape(item.quantity)}${unit?` ${escape(unit)}`:''}</strong></li>`;}).join('')}</ul>`:'<p class="tour-order-no-products">Aucun détail produit enregistré.</p>';
+        const products=items.length?`<ul>${items.map(item=>{const unit=displayOrderUnit(item.unit);return `<li><span>${escape(displayOrderName(item.product_name))}</span><strong>${escape(item.quantity)}${unit?` ${escape(unit)}`:''}</strong></li>`;}).join('')}</ul>`:'<p class="tour-order-no-products">Aucun détail produit enregistré.</p>';
         const removeOrder=order.status==='assigned'?`<button class="text-btn admin-cancel tour-remove-order" type="button" data-remove-tour-order="${escape(order.id)}" data-order-number="${escape(order.order_number)}">Retirer de la tournée</button>`:'';
         const editStatus=['planned','in_progress'].includes(t.status)&&['assigned','in_delivery','delivered','not_delivered','cancelled'].includes(order.status)?`<button class="secondary-btn tour-edit-order-status" type="button" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collected="${order.status==='delivered'?escape(order.collected_amount||0):''}" data-expected="${escape(order.expected_total||0)}">Modifier le statut</button>`:'';
         return `<article class="tour-order-card"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small><strong>Commande #${escape(order.order_number)}</strong></div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${euros(order.expected_total)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small>${removeOrder}${editStatus}</article>`;
