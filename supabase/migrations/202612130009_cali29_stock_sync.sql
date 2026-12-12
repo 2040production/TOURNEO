@@ -34,9 +34,8 @@ begin
     where lower(name)='lemon mint 180u' and unit='G';
   update public.products set name='Ice Cream Cake 73-160u (Farm hash)',updated_at=now()
     where lower(name)='ice cream 73u' and unit='G';
-  insert into public.products(name,unit,default_price,active)
-    values('Cherry Slush','G',0,true)
-    on conflict(name,unit) do nothing;
+  update public.products set name='Cherry Slush',updated_at=now()
+    where lower(name)='mousseux' and unit='G';
   if not exists(select 1 from public.products where lower(name)='zip' and unit='G' and active)
     or not exists(select 1 from public.products where lower(name)='lemon mint 180-390u (golden farms)' and unit='G' and active)
     or not exists(select 1 from public.products where lower(name)='ice cream cake 73-160u (farm hash)' and unit='G' and active)
@@ -63,7 +62,7 @@ from (values
   ('Cherry Slush','Cherry Slush'),
   ('Cherry Sluch','Cherry Slush'),
   ('Slush','Cherry Slush'),
-  ('Mousseux','Mousseux')
+  ('Mousseux','Cherry Slush')
 ) as a(source_name,canonical_name)
 join public.products p on lower(p.name)=lower(a.canonical_name) and p.unit='G'
 on conflict(source_name_key,source_unit_key) do update set
