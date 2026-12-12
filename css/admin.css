@@ -1300,3 +1300,16 @@
 .internal-chat-empty{align-self:center;justify-self:center;color:#98a7bf;text-align:center}
 .driver-internal-chat{margin-block:16px}.driver-internal-layout{grid-template-columns:minmax(200px,.34fr) minmax(0,1fr)}
 @media(max-width:700px){.internal-chat-layout,.driver-internal-layout{grid-template-columns:1fr}.internal-chat-sidebar{display:grid;grid-template-columns:1fr;min-width:0}.internal-chat-contacts,.internal-chat-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:190px}.internal-chat-thread{min-height:360px;padding:11px}.internal-chat-form{grid-template-columns:1fr}.internal-chat-form button{width:100%}.internal-chat-thread-head{align-items:flex-start}.driver-internal-chat{overflow:hidden}}
+.tour-workflows-grid{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.35fr);gap:12px;margin:0 0 24px}
+.tour-workflow-card{min-width:0;padding:15px;border:1px solid rgba(255,255,255,.075);border-radius:12px;background:rgba(7,14,27,.34)}
+.tour-workflow-card h3,.tour-tracking-heading h3{margin:5px 0;color:#eaf0fb;font-size:14px}
+.tour-workflow-card>p,.tour-tracking-heading p{margin:0;color:#98a7bf;font-size:10px;line-height:1.55}
+.tour-workflow-kicker{color:#aa91ff;font-size:9px;font-weight:750;letter-spacing:.1em}
+.tour-workflow-card .workflow-form{margin:13px 0 0}
+.tour-create-card .workflow-form{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.tour-assign-card .workflow-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.tour-assign-card .workflow-form label:first-child,.tour-assign-card .workflow-form button{grid-column:1/-1}
+.tour-tracking-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding-top:18px;border-top:1px solid rgba(255,255,255,.075)}
+.tour-row-actions{display:grid;justify-items:start;gap:6px;min-width:125px}.tour-row-actions button{min-height:34px;padding:7px 10px;font-size:10px}
+@media(max-width:850px){.tour-workflows-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.tour-workflow-card{padding:12px}.tour-create-card .workflow-form,.tour-assign-card .workflow-form{grid-template-columns:1fr}.tour-assign-card .workflow-form label:first-child,.tour-assign-card .workflow-form button{grid-column:auto}.tour-create-card .workflow-form button,.tour-assign-card .workflow-form button{width:100%}.tour-tracking-heading{align-items:flex-start}.tour-tracking-heading>.secondary-btn{flex:0 0 auto;padding:8px 10px;font-size:10px}.tour-row-actions{min-width:110px}}

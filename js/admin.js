@@ -258,7 +258,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('statDelivery').textContent=orders.filter(o=>o.status==='in_delivery').length;
     document.getElementById('statRevenue').textContent=euros(orders.filter(o=>o.status==='delivered').reduce((sum,o)=>sum+Number(o.collected_amount||0),0));
     renderOrderRows();
-    document.getElementById('assignOrder').innerHTML=orders.filter(o=>o.source_system==='tourneo'&&['pending','assigned','not_delivered'].includes(o.status)).map(o=>`<option value="${escape(o.id)}">#${escape(o.order_number)} · ${escape(statusLabel(o.status))}</option>`).join('')||'<option value="">Aucune commande à affecter</option>';
+    refreshAssignmentOrderOptions();
+  }
+
+  function refreshAssignmentOrderOptions(){
+    const select=document.getElementById('assignOrder');if(!select)return;
+    const previous=select.value;
+    const tourneoOptions=ordersCache.filter(o=>o.source_system==='tourneo'&&['pending','assigned','not_delivered'].includes(o.status))
+      .map(o=>({value:o.id,label:`TOURNEO · #${o.order_number} · ${statusLabel(o.status)} · ${o.address}`}));
+    const caliOptions=caliOrdersCache.filter(o=>['validated','assigned','not_delivered'].includes(o.workflow_status||'pending'))
+      .map(o=>({value:`cali29:${o.id}`,label:`CALI29 · ${o.external_reference} · ${o.workflow_status==='validated'?'Validée · à affecter':o.workflow_status==='not_delivered'?'Non livrée · à réaffecter':'Affectée · à déplacer'} · ${caliAddress(o.delivery)||'Adresse non renseignée'} · ${euros(Number(o.total)*100)}`}));
+    const options=[...tourneoOptions,...caliOptions];
+    select.innerHTML=`<option value="" disabled selected>${options.length?'Choisir une commande':'Aucune commande à affecter'}</option>${options.map(o=>`<option value="${escape(o.value)}">${escape(o.label)}</option>`).join('')}`;
+    if(options.some(o=>o.value===previous))select.value=previous;
   }
 
   const caliAddress = delivery => [delivery?.adresse, delivery?.codePostal, delivery?.ville].filter(Boolean).join(' ');
@@ -291,13 +303,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       throw error;
     }
     caliOrdersCache = data || [];
+    refreshAssignmentOrderOptions();
     const pendingCount=caliOrdersCache.filter(order=>(order.workflow_status||'pending')==='pending').length;
     document.getElementById('caliPendingCount').textContent=`${pendingCount} en attente`;
     const newPending=(data||[]).filter(order=>(order.workflow_status||'pending')==='pending').map(order=>order.external_reference);
     if(knownCaliOrderReferences){const incoming=newPending.filter(reference=>!knownCaliOrderReferences.has(reference));if(incoming.length)say(`Nouvelle commande CALI29 reçue${incoming.length>1?'s':''} : ${incoming.join(', ')}.`);}
     knownCaliOrderReferences=new Set((data||[]).map(order=>order.external_reference));
     renderOrderRows();
-    const availableTours = toursCache.filter(tour => ['planned','in_progress','submitted'].includes(tour.status));
     const workflowLabel = {pending:'En attente de validation',validated:'Validée · à affecter',refused:'Refusée',assigned:'Affectée à une tournée',in_delivery:'En livraison',delivered:'Livrée',not_delivered:'Non livrée',cancelled:'Annulée'};
     body.innerHTML = data?.length ? data.map(order => {
       const itemLines = (order.items || []).map(item => `${escape(item.quantity)} ${escape(item.unit || 'unité')} × ${escape(item.name)}<small style="display:block">${euros(Number(item.unit_price || 0) * 100)} / unité</small>`).join('<br>');
@@ -305,10 +317,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       const operationOrder = ordersCache.find(candidate => candidate.id === (order.operational_order_id || order.linked_tourneo_order_id));
       const assignedTour = toursCache.find(tour => tour.id === operationOrder?.tour_id);
       const decisions = status === 'pending' ? `<button class="primary-btn" type="button" data-cali-decision="validated" data-order="${escape(order.id)}">Valider</button><input class="cali-refusal-reason" data-refusal-reason="${escape(order.id)}" maxlength="240" placeholder="Motif du refus" aria-label="Motif du refus"><button class="text-btn admin-cancel" type="button" data-cali-decision="refused" data-order="${escape(order.id)}">Refuser</button>` : `<span class="order-status status-${escape(status)}">${escape(workflowLabel[status]||status)}</span>`;
-      const assignment = status === 'validated' || (['assigned','not_delivered'].includes(status) && operationOrder) ? (availableTours.length
-        ? `<label class="cali-tour-choice"><span>Tour · livreur · commandes · état</span><select data-tour-for-cali="${escape(order.id)}"><option value="">Choisir une tournée ouverte</option>${availableTours.map(tour => { const count=ordersCache.filter(candidate=>candidate.tour_id===tour.id).length; const current=tour.id===operationOrder?.tour_id?' · actuelle':''; const state=tour.status==='in_progress'?'En cours':tour.status==='submitted'?'Terminée · non clôturée':'Prévue'; return `<option value="${escape(tour.id)}">${escape(tour.profiles?.full_name||'Livreur')} · ${count} commande${count===1?'':'s'} · ${state}${current}</option>`; }).join('')}</select></label><button class="primary-btn" type="button" data-assign-cali="${escape(order.id)}">${status==='validated'?'Affecter':'Changer de tournée'}</button>`
-        : '<small>Aucune tournée ouverte attribuée à un livreur actif.</small>')
-        : operationOrder ? `<small>Commande TOURNEO #${escape(operationOrder.order_number)}<br>${escape(assignedTour?.profiles?.full_name||'Livreur')} · ${assignedTour?.status==='in_progress'?'Tournée en cours':'Tournée prévue'}</small>` : order.refusal_reason ? `<small>${escape(order.refusal_reason)}</small>` : '<span>—</span>';
+      const assignment = status === 'validated' || status === 'not_delivered'
+        ? '<small>Affectation disponible dans « Tournées et affectations ».</small>'
+        : operationOrder ? `<small>Commande TOURNEO #${escape(operationOrder.order_number)}<br>${escape(assignedTour?.profiles?.full_name||'Livreur')} · ${assignedTour?.status==='in_progress'?'Tournée en cours':assignedTour?.status==='closed'?'Tournée clôturée':'Tournée prévue'}</small>`
+          : order.refusal_reason ? `<small>${escape(order.refusal_reason)}</small>` : '<span>—</span>';
       return `<tr><td><strong>${escape(order.external_reference)}</strong><small style="display:block">Reçue le ${date(order.received_at)}</small></td><td><small>${escape(caliAddress(order.delivery))}</small>${order.delivery?.heureSouhaitee ? `<small style="display:block">Souhait : ${escape(order.delivery.heureSouhaitee)}</small>` : ''}${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td>${itemLines || '—'}</td><td><strong>${euros(Number(order.total) * 100)}</strong></td><td>${decisions}</td><td>${assignment}</td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande CALI29 reçue.</td></tr>';
   }
@@ -325,7 +337,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   document.getElementById('caliOrdersTable').addEventListener('click', async event => {
-    const button = event.target.closest('[data-cali-decision],[data-assign-cali]');
+    const button = event.target.closest('[data-cali-decision]');
     if (!button) return;
     button.disabled = true;
     if (button.matches('[data-cali-decision]')) {
@@ -336,17 +348,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       say(button.dataset.caliDecision==='validated'?'Commande validée. Elle attend une tournée.':'Commande CALI29 refusée.');
       await syncCaliStatus();
       await loadCaliOrders();
-      return;
     }
-    const orderId=button.dataset.assignCali;
-    const tourId=document.querySelector(`[data-tour-for-cali="${CSS.escape(orderId)}"]`)?.value;
-    if(!tourId){button.disabled=false;return say('Choisis une tournée ouverte avant l’affectation.',true);}
-    const {data,error}=await db.rpc('assign_cali29_order_to_tour',{p_cali29_order_id:orderId,p_tour_id:tourId});
-    if(error){button.disabled=false;return say(error.message?.includes('order_not_reassignable')?'Cette commande ne peut plus être déplacée.':'Affectation impossible : vérifie que la tournée est ouverte et son livreur actif.',true);}
-    say(`Commande affectée à ${data?.driver_name||'la tournée'}. Aucun stock n’a été modifié.`);
-    await syncCaliStatus();
-    await Promise.all([loadOrders(),loadTours(),loadCaliChats()]);
-    await loadCaliOrders();
   });
   document.getElementById('refreshCaliOrders').addEventListener('click', loadCaliOrders);
 
@@ -400,8 +402,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     driversCache=drivers.filter(d=>d.active);
     document.getElementById('statDrivers').textContent=drivers.filter(d=>d.active).length;
     list.innerHTML=drivers.length?drivers.map(d=>`<li><span><strong>${escape(d.full_name)}</strong><small>${escape(d.username || 'Ancien compte e-mail')}</small></span><span class="driver-list-right"><i class="${d.active?'is-active':'is-inactive'}">${d.active?'Actif':'Inactif'}</i><button type="button" class="text-btn" data-driver-detail="${escape(d.id)}">Ouvrir la fiche</button></span></li>`).join(''):'<li>Aucun profil livreur.</li>';
-    const options=driversCache.map(d=>`<option value="${escape(d.id)}">${escape(d.full_name)}</option>`).join('')||'<option value="">Aucun livreur actif</option>';
-    ['tourDriver','assignDriver','stockDriver'].forEach(id=>document.getElementById(id).innerHTML=options);
+    const options=driversCache.map(d=>`<option value="${escape(d.id)}">${escape(d.full_name)}</option>`).join('');
+    ['tourDriver','assignDriver'].forEach(id=>{
+      const select=document.getElementById(id),previous=select.value;
+      select.innerHTML=`<option value="" disabled selected>${driversCache.length?'Choisir un livreur':'Aucun livreur actif'}</option>${options}`;
+      if(driversCache.some(d=>d.id===previous))select.value=previous;
+    });
+    document.getElementById('stockDriver').innerHTML=options||'<option value="">Aucun livreur actif</option>';
     refreshTourOptions();
   }
 
@@ -693,10 +700,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadTours(){
     const body=document.getElementById('toursTable');
-    const {data,error}=await db.from('tours').select('id,driver_id,status,created_at,updated_at,profiles!tours_driver_id_fkey(full_name)').in('status',['planned','in_progress','submitted']).order('created_at',{ascending:false}).limit(150);
+    const {data,error}=await db.from('tours').select('id,driver_id,status,created_at,updated_at,profiles!tours_driver_id_fkey(full_name)').order('created_at',{ascending:false}).limit(300);
     if(error){body.innerHTML='<tr><td colspan="6">Chargement des tournées impossible.</td></tr>';throw error;}
     toursCache=data||[];
-    if(!toursCache.length){body.innerHTML='<tr><td colspan="6">Aucune tournée ouverte.</td></tr>';await loadTourNotifications();refreshTourOptions();return;}
+    if(!toursCache.length){body.innerHTML='<tr><td colspan="6">Aucune tournée enregistrée.</td></tr>';await loadTourNotifications();refreshTourOptions();return;}
     const ids=toursCache.map(t=>t.id);
     const [{data:tourOrders,error:ordersError},{data:cashRows,error:cashError}]=await Promise.all([
       db.from('orders').select('id,tour_id,status,expected_total,updated_at').in('tour_id',ids).limit(1000),
@@ -713,9 +720,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       const planned=orders.reduce((sum,o)=>sum+Number(o.expected_total||0),0);
       const collected=cash.filter(e=>e.entry_type==='collection').reduce((sum,e)=>sum+Number(e.amount||0),0);
       const latest=[t.updated_at,...orders.map(o=>o.updated_at),...cash.map(e=>e.created_at)].filter(Boolean).sort().at(-1)||t.created_at;
-      const state=t.status==='submitted'?'Clôture soumise · à traiter':treated===total&&total>0?'Terminée · attente de clôture administrative':t.status==='in_progress'?'En cours':'Prévue';
+      const state=t.status==='closed'?'Clôturée':t.status==='cancelled'?'Annulée':t.status==='submitted'?'Clôture soumise · à contrôler':treated===total&&total>0?'Terminée · à clôturer':t.status==='in_progress'?'En cours':'Prévue';
       const ready=total>0&&treated===total&&assigned===0&&inDelivery===0&&['planned','in_progress','submitted'].includes(t.status);
-      return `<tr><td><strong>${escape(t.profiles?.full_name||'Livreur')}</strong><small>${date(t.created_at)}</small></td><td><span class="order-status ${ready?'status-delivered':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small></td><td>${date(latest)}</td><td>${ready?`<button class="primary-btn close-tour-action" type="button" data-close-tour="${escape(t.id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}" data-cash="${collected}">Clôturer</button>`:assigned||inDelivery?'<span class="admin-note">Commandes à traiter</span>':'<span class="admin-note">En attente</span>'}</td></tr>`;
+      const canCancel=['planned','in_progress'].includes(t.status)&&assigned===0&&inDelivery===0;
+      let actions='';
+      if(ready)actions=`<button class="primary-btn close-tour-action" type="button" data-close-tour="${escape(t.id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}" data-cash="${collected}">Clôturer</button>`;
+      else if(t.status==='planned')actions=`<button class="secondary-btn" type="button" data-set-tour-status="in_progress" data-tour-id="${escape(t.id)}">Passer en cours</button>${canCancel?`<button class="text-btn admin-cancel" type="button" data-set-tour-status="cancelled" data-tour-id="${escape(t.id)}">Annuler la tournée</button>`:''}`;
+      else if(t.status==='in_progress'&&canCancel)actions=`<button class="text-btn admin-cancel" type="button" data-set-tour-status="cancelled" data-tour-id="${escape(t.id)}">Annuler la tournée</button>`;
+      else if(t.status==='submitted')actions='<button class="text-btn" type="button" data-open-closures>Contrôler la clôture</button>';
+      else if(assigned||inDelivery)actions='<span class="admin-note">Commandes à traiter</span>';
+      else actions='<span class="admin-note">Aucune action requise</span>';
+      return `<tr><td><strong>${escape(t.profiles?.full_name||'Livreur')}</strong><small>${date(t.created_at)}</small></td><td><span class="order-status ${ready?'status-delivered':t.status==='cancelled'?'status-cancelled':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small></td><td>${date(latest)}</td><td><div class="tour-row-actions">${actions}</div></td></tr>`;
     }).join('');
     await loadTourNotifications();
     refreshTourOptions();
@@ -733,12 +748,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   let pendingCloseTourId=null;
   closeTourDialog.querySelectorAll('[data-dismiss-admin-close],.driver-dialog-close').forEach(button=>button.addEventListener('click',()=>closeTourDialog.close()));
   document.getElementById('toursTable').addEventListener('click',event=>{
+    const statusButton=event.target.closest('[data-set-tour-status]');
+    if(statusButton){
+      const requestedStatus=statusButton.dataset.setTourStatus;
+      if(requestedStatus==='cancelled'){
+        openAdminWorkflow({type:'set_tour_status',id:statusButton.dataset.tourId,status:requestedStatus,title:'Annuler la tournée',description:'Cette action est autorisée seulement si aucune commande n’est en attente ou en livraison. Les commandes déjà terminées restent dans l’historique.',noteHidden:true});
+        return;
+      }
+      statusButton.disabled=true;
+      db.rpc('admin_set_tour_status',{p_tour_id:statusButton.dataset.tourId,p_status:requestedStatus}).then(async({error})=>{
+        statusButton.disabled=false;
+        if(error){console.error('Changement état tournée refusé:',error);return say(error.message?.includes('tour_has_active_orders')?'Cette tournée contient encore une commande à traiter : réaffecte-la avant de l’annuler.':'Changement de statut impossible. Applique la migration de gestion des tournées.',true);}
+        say(requestedStatus==='in_progress'?'Tournée passée en cours.':'Tournée annulée.');await loadTours();
+      });
+      return;
+    }
+    if(event.target.closest('[data-open-closures]')){document.querySelector('[data-tab-target="closures"]')?.click();return;}
     const button=event.target.closest('[data-close-tour]');if(!button)return;
     pendingCloseTourId=button.dataset.closeTour;
     document.getElementById('adminCloseTourSummary').textContent=`${button.dataset.driver} · encaissements enregistrés : ${euros(button.dataset.cash)}. Le serveur bloque la clôture si une commande est encore en cours.`;
     closeTourForm.elements.received_amount.value=(Number(button.dataset.cash||0)/100).toFixed(2);
     closeTourDialog.showModal();
   });
+  document.getElementById('refreshTours')?.addEventListener('click',async()=>{await Promise.all([loadOrders(),loadCaliOrders(),loadTours()]);});
   document.getElementById('tourNotifications').addEventListener('click',async event=>{
     const button=event.target.closest('[data-notice-read]');if(!button)return;
     const {error}=await db.from('admin_notifications').update({read_at:new Date().toISOString()}).eq('id',button.dataset.noticeRead);
@@ -757,9 +789,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   function refreshTourOptions(){
-    const driverId=document.getElementById('assignDriver')?.value;
-    const list=toursCache.filter(t=>['planned','in_progress'].includes(t.status)&&(!driverId||t.driver_id===driverId));
-    document.getElementById('assignTour').innerHTML=list.map(t=>`<option value="${escape(t.id)}">${escape(t.profiles?.full_name||'Livreur')} · ${t.status==='in_progress'?'En cours':'Prévue'}</option>`).join('')||'<option value="">Crée une tournée pour ce livreur</option>';
+    const select=document.getElementById('assignTour'),driverId=document.getElementById('assignDriver')?.value,previous=select?.value,isCali29=document.getElementById('assignOrder')?.value?.startsWith('cali29:');
+    if(!select)return;
+    const availableStatuses=isCali29?['planned','in_progress','submitted']:['planned','in_progress'];
+    const list=toursCache.filter(t=>availableStatuses.includes(t.status)&&driverId&&t.driver_id===driverId);
+    select.innerHTML=`<option value="" disabled selected>${driverId?(list.length?'Choisir une tournée':'Aucune tournée ouverte pour ce livreur'):'Choisir d’abord un livreur'}</option>${list.map(t=>`<option value="${escape(t.id)}">${t.status==='in_progress'?'En cours':t.status==='submitted'?'Clôture soumise · réouverte à l’affectation':'Prévue'} · créée le ${date(t.created_at)}</option>`).join('')}`;
+    if(list.some(t=>t.id===previous))select.value=previous;
   }
 
   function refreshOrderLinesOptions(){
@@ -1053,6 +1088,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('addOrderLine').addEventListener('click',addOrderLine);
   document.getElementById('assignDriver').addEventListener('change',refreshTourOptions);
+  document.getElementById('assignOrder').addEventListener('change',refreshTourOptions);
 
   document.getElementById('orderLines').addEventListener('change',event=>{
     const line=event.target.closest('.order-line');
@@ -1111,30 +1147,37 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('tourForm').addEventListener('submit',async event=>{
     event.preventDefault();
-    const driverId=new FormData(event.currentTarget).get('driver_id');
+    const form=event.currentTarget,driverId=new FormData(form).get('driver_id');
+    if(!driverId)return say('Choisis un livreur avant de créer la tournée.',true);
     const {error}=await db.rpc('create_tour',{p_driver_id:driverId});
     if(error){
       console.error('Création tournée refusée :',error);
       if(error.message?.includes('driver_has_open_tour'))return say('Ce livreur possède déjà une tournée ouverte ou en attente de validation. Termine ou fais valider cette tournée avant d’en créer une autre.',true);
       return say('Tournée non créée : vérifie le livreur, les droits et la migration de gestion.',true);
     }
+    form.reset();
     say('Tournée créée.');
     await loadTours();
   });
 
   document.getElementById('assignForm').addEventListener('submit',async event=>{
     event.preventDefault();
-    const v=Object.fromEntries(new FormData(event.currentTarget));
-    const {error}=await db.rpc('assign_order',{p_order_id:v.order_id,p_driver_id:v.driver_id,p_tour_id:v.tour_id});
+    const form=event.currentTarget,v=Object.fromEntries(new FormData(form));
+    if(!v.order_id||!v.driver_id||!v.tour_id)return say('Choisis une commande, un livreur et sa tournée avant de valider.',true);
+    const isCali29=v.order_id.startsWith('cali29:');
+    const result=isCali29
+      ? await db.rpc('assign_cali29_order_to_tour',{p_cali29_order_id:v.order_id.slice('cali29:'.length),p_tour_id:v.tour_id})
+      : await db.rpc('assign_order',{p_order_id:v.order_id,p_driver_id:v.driver_id,p_tour_id:v.tour_id});
+    const {error}=result;
 
     if(error){
       console.error(error);
-      const msg=error.message?.includes('insufficient_driver_stock')?'Stock disponible insuffisant pour cette affectation.':'Affectation refusée : vérifie la tournée, les articles, le stock et la migration RPC.';
+      const msg=error.message?.includes('insufficient_driver_stock')?'Stock disponible insuffisant pour cette affectation.':error.message?.includes('cali29_order_not_assignable')?'Cette commande CALI29 n’est plus disponible pour affectation. Actualise la file.':'Affectation refusée : vérifie le livreur, sa tournée et la commande.';
       return say(msg,true);
     }
-
-    say('Commande affectée et stock réservé.');
-    await Promise.all([loadOrders(),loadTours(),loadCentralStock()]);
+    form.reset();refreshTourOptions();
+    if(isCali29){say(`Commande CALI29 affectée à ${result.data?.driver_name||'la tournée'}. Aucun stock n’a été modifié.`);await syncCaliStatus();await Promise.all([loadOrders(),loadCaliOrders(),loadTours()]);}
+    else{say('Commande affectée et stock réservé.');await Promise.all([loadOrders(),loadTours(),loadCentralStock()]);}
   });
 
   const stockOperation=document.getElementById('stockOperation');
@@ -1289,6 +1332,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let error=null;
     if(pendingAdminWorkflow.type==='cancel_order'){
       const result=await db.rpc('cancel_order',{p_order_id:pendingAdminWorkflow.id,p_note:note});error=result.error;
+    }else if(pendingAdminWorkflow.type==='set_tour_status'){
+      const result=await db.rpc('admin_set_tour_status',{p_tour_id:pendingAdminWorkflow.id,p_status:pendingAdminWorkflow.status});error=result.error;
     }else{
       const approved=pendingAdminWorkflow.approved;
       const amount=approved?Number(String(data.get('received_amount')).replace(',','.')):null;
@@ -1299,11 +1344,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(error){
       console.error('Action admin refusée:',error);
       if(error.message?.includes('insufficient_driver_cash'))return say('La remise dépasse le solde de caisse enregistré pour ce livreur. Vérifie le montant et ses mouvements.',true);
-      return say(pendingAdminWorkflow.type==='cancel_order'?'La commande n’a pas pu être annulée.':'La clôture n’a pas pu être traitée. Vérifie qu’elle est encore en attente.',true);
+      if(error.message?.includes('tour_has_active_orders'))return say('La tournée contient une commande en attente ou en cours de livraison. Réaffecte-la avant d’annuler.',true);
+      const message=pendingAdminWorkflow.type==='cancel_order'?'La commande n’a pas pu être annulée.':pendingAdminWorkflow.type==='set_tour_status'?'La tournée n’a pas pu être annulée. Vérifie son état actuel.':'La clôture n’a pas pu être traitée. Vérifie qu’elle est encore en attente.';
+      return say(message,true);
     }
     const completed=pendingAdminWorkflow;workflowDialog.close();pendingAdminWorkflow=null;
     if(completed.type==='cancel_order'){
       say('Commande annulée et motif transmis.');await Promise.all([loadOrders(),loadCaliChats()]);
+    }else if(completed.type==='set_tour_status'){
+      say('Tournée annulée. Les commandes terminées restent consultables.');await loadTours();
     }else{
       const amount=completed.approved?Number(String(data.get('received_amount')).replace(',','.')):0;
       say(completed.approved?`Clôture validée. ${euros(Math.round(amount*100))} enregistrés comme remise et déduits de la caisse du livreur.`:'Clôture renvoyée au livreur.');

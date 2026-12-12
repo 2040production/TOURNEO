@@ -8,14 +8,14 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261213-internal-chat-1">
+  <link rel="stylesheet" href="css/admin.css?v=20261213-tour-dispatch-1">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js?v=20261210-cali-chat-2" defer></script>
   <script src="js/chat-media.js?v=20261212-chat-media-1" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261213-internal-chat-1" defer></script>
+  <script src="js/admin.js?v=20261213-tour-dispatch-1" defer></script>
   <script src="js/admin-tabs.js?v=20261210-mobile-nav-2" defer></script>
 </head>
 <body class="admin-body">
@@ -267,26 +267,37 @@
                 </div>
               </div>
 
-              <form class="admin-form workflow-form" id="tourForm">
-                <label>Livreur
-                  <select name="driver_id" id="tourDriver" required></select>
-                </label>
-                <button class="primary-btn" type="submit">Créer une tournée</button>
-              </form>
-
-              <form class="admin-form workflow-form" id="assignForm">
-                <label>Commande à affecter
-                  <select name="order_id" id="assignOrder" required></select>
-                </label>
-                <label>Livreur
-                  <select name="driver_id" id="assignDriver" required></select>
-                </label>
-                <label>Tournée
-                  <select name="tour_id" id="assignTour" required></select>
-                </label>
-                <button class="primary-btn" type="submit">Vérifier le stock et affecter</button>
-              </form>
-
+              <div class="tour-workflows-grid">
+                <section class="tour-workflow-card tour-create-card">
+                  <span class="tour-workflow-kicker">1 · ORGANISATION</span>
+                  <h3>Créer une tournée</h3>
+                  <p>Choisis toi-même le livreur qui recevra cette tournée.</p>
+                  <form class="admin-form workflow-form" id="tourForm">
+                    <label>Livreur
+                      <select name="driver_id" id="tourDriver" required><option value="" selected disabled>Choisir un livreur</option></select>
+                    </label>
+                    <button class="primary-btn" type="submit">Créer la tournée</button>
+                  </form>
+                </section>
+                <section class="tour-workflow-card tour-assign-card">
+                  <span class="tour-workflow-kicker">2 · DISPATCH</span>
+                  <h3>Affecter une commande</h3>
+                  <p>Les commandes TOURNEO disponibles et les commandes CALI29 validées apparaissent ici. Sélectionne le livreur puis sa tournée.</p>
+                  <form class="admin-form workflow-form" id="assignForm">
+                    <label>Commande à affecter
+                      <select name="order_id" id="assignOrder" required><option value="" selected disabled>Choisir une commande</option></select>
+                    </label>
+                    <label>Livreur
+                      <select name="driver_id" id="assignDriver" required><option value="" selected disabled>Choisir un livreur</option></select>
+                    </label>
+                    <label>Tournée ouverte
+                      <select name="tour_id" id="assignTour" required><option value="" selected disabled>Choisir d’abord un livreur</option></select>
+                    </label>
+                    <button class="primary-btn" type="submit">Affecter à cette tournée</button>
+                  </form>
+                </section>
+              </div>
+              <div class="tour-tracking-heading"><div><span class="tour-workflow-kicker">3 · SUIVI</span><h3>Avancement des tournées</h3><p>État, progression des commandes, caisse et actions disponibles.</p></div><button class="secondary-btn" id="refreshTours" type="button">Actualiser</button></div>
               <div class="admin-table-wrap">
                 <table class="admin-table">
                   <thead>

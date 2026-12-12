@@ -1,0 +1,22 @@
+TOURNEO — Correctif admin.js refresh non défini
+
+Remplacer ces trois fichiers à la racine du projet TOURNEO :
+- admin.html
+- js/admin.js
+- service-worker.js
+
+Le problème venait de deux fonctions manquantes dans js/admin.js :
+- loadClosures()
+- refresh()
+
+Le correctif réintroduit ces fonctions et met à jour la version du fichier JS
+ainsi que le nom du cache PWA afin d'éviter de recharger l'ancienne version.
+
+Après remplacement :
+1. git add admin.html js/admin.js service-worker.js
+2. git diff --cached --check
+3. git commit -m "Corrige actualisation administration"
+4. git push origin main
+
+Ensuite, ouvrir le site TOURNEO dans une fenêtre privée et faire Ctrl+F5.
+La migration SQL n'a pas besoin d'être rejouée.
