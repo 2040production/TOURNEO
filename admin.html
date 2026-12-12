@@ -8,13 +8,13 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261211-cali-dispatch-1">
+  <link rel="stylesheet" href="css/admin.css?v=20261212-driver-workflow-1">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js?v=20261210-cali-chat-2" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261211-cali-dispatch-1" defer></script>
+  <script src="js/admin.js?v=20261212-driver-workflow-1" defer></script>
   <script src="js/admin-tabs.js?v=20261210-mobile-nav-2" defer></script>
 </head>
 <body class="admin-body">
@@ -281,13 +281,14 @@
               <div class="admin-table-wrap">
                 <table class="admin-table">
                   <thead>
-                    <tr><th>Livreur</th><th>État</th><th>Créée le</th></tr>
+                    <tr><th>Livreur / tournée</th><th>Avancement</th><th>Commandes</th><th>Prévu / encaissé</th><th>Dernière activité</th><th>Action</th></tr>
                   </thead>
                   <tbody id="toursTable">
-                    <tr><td colspan="3">Chargement…</td></tr>
+                    <tr><td colspan="6">Chargement…</td></tr>
                   </tbody>
                 </table>
               </div>
+              <div class="tour-notifications" id="tourNotifications" aria-live="polite"></div>
             </section>
 
             <section class="panel admin-panel stock-panel tab-panel" data-tab-panel="stock">
@@ -570,6 +571,8 @@
     </div>
 
     <footer class="admin-footer">TOURNEO V3 · Accès réservé aux comptes admin actifs</footer>
+    <dialog class="driver-action-dialog tour-close-dialog" id="adminCloseTourDialog" aria-labelledby="adminCloseTourTitle"><form id="adminCloseTourForm"><button class="driver-dialog-close" type="button" aria-label="Fermer">×</button><span class="eyebrow">CLÔTURE ADMINISTRATIVE</span><h2 id="adminCloseTourTitle">Clôturer la tournée</h2><p id="adminCloseTourSummary"></p><label>Montant réellement reçu (€)<input name="received_amount" type="number" min="0" step="0.01" required></label><label>Note facultative<input name="note" maxlength="500" placeholder="Écart, anomalie ou remarque"></label><div class="driver-dialog-actions"><button class="secondary-btn" type="button" data-dismiss-admin-close>Retour</button><button class="primary-btn" type="submit">Confirmer la clôture</button></div></form></dialog>
+    <dialog class="driver-action-dialog" id="adminWorkflowDialog" aria-labelledby="adminWorkflowTitle"><form id="adminWorkflowForm"><button class="driver-dialog-close" type="button" data-dismiss-admin-workflow aria-label="Fermer">×</button><span class="eyebrow">ACTION ADMINISTRATIVE</span><h2 id="adminWorkflowTitle">Confirmer l’action</h2><p id="adminWorkflowDescription"></p><label id="adminWorkflowAmountField" hidden>Somme reçue (€)<input name="received_amount" type="number" min="0" step="0.01"></label><label id="adminWorkflowNoteField">Note / motif<textarea name="note" rows="3" maxlength="500" placeholder="Saisir une note"></textarea></label><div class="driver-dialog-actions"><button class="secondary-btn" type="button" data-dismiss-admin-workflow>Retour</button><button class="primary-btn" type="submit">Confirmer</button></div></form></dialog>
   </main>
 </body>
 </html>

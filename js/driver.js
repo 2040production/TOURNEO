@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const euros=value=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((Number(value)||0)/100);
   const say=(text,bad=false)=>{alertBox.textContent=text;alertBox.hidden=false;alertBox.classList.toggle('is-error',bad);};
-  const statusLabel=status=>({'pending':'À attribuer','assigned':'Attribuée','in_delivery':'En livraison','delivered':'Livrée','not_delivered':'Non livrée','cancelled':'Annulée'})[status]||status;
+  const statusLabel=status=>({'pending':'À attribuer','assigned':'À livrer','in_delivery':'En livraison','delivered':'Livrée','not_delivered':'Non livrée','cancelled':'Annulée'})[status]||status;
   const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
   if(!db)return say('Connexion Supabase indisponible.');
   const {data:sessionData}=await db.auth.getSession(); const user=sessionData.session?.user;
@@ -11,6 +11,15 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:profile,error:profileError}=await db.from('profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
   if(profileError||!profile?.active||profile.role!=='driver'){await db.auth.signOut();return location.replace('index.html');}
   document.getElementById('driverName').textContent=profile.full_name||user.email;
+  const chatRequest=async payload=>{
+    const {data}=await db.auth.getSession();const token=data.session?.access_token;
+    if(!token)throw new Error('Session livreur expirée. Reconnecte-toi.');
+    const config=window.TOURNEO_CONFIG||{};
+    if(!config.cali29ChatBridgeUrl||!config.cali29PublishableKey)throw new Error('Le pont de discussion n’est pas configuré.');
+    const response=await fetch(config.cali29ChatBridgeUrl,{method:'POST',headers:{'Content-Type':'application/json',apikey:config.cali29PublishableKey,Authorization:`Bearer ${token}`},body:JSON.stringify(payload)});
+    const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Discussion indisponible.');return result;
+  };
+  let chatsByOrder=new Map(),pendingOrderAction=null;
   let knownAssignedCaliOrderIds=null;
   document.getElementById('driverLogout').addEventListener('click',async()=>{await db.auth.signOut();location.replace('index.html');});
 
@@ -46,19 +55,23 @@ document.addEventListener('DOMContentLoaded',async()=>{
   async function load(){
     await loadMyPayroll();
     const [{data:orders,error:ordersError},{data:tours,error:toursError}]=await Promise.all([
-      db.from('orders').select('id,order_number,customer_name,address,expected_total,status,created_at,tour_id,source_system').in('source_system',['tourneo','cali29']).eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
+      db.from('orders').select('id,order_number,customer_name,address,instructions,expected_total,status,created_at,updated_at,tour_id,source_system,cali29_order_reference,non_delivery_reason,cancellation_reason,order_items(product_name,unit,quantity)').in('source_system',['tourneo','cali29']).eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
       db.from('tours').select('id,status,created_at').eq('driver_id',user.id).in('status',['planned','in_progress','submitted']).order('created_at',{ascending:false}).limit(50)
     ]);
     if(ordersError||toursError){say('Les commandes ou tournées ne sont pas disponibles. Recharge ou contacte l’administrateur.',true);return;}
     const rows=orders||[],openTours=tours||[];document.getElementById('driverOrdersCount').textContent=rows.length;
+    try{const result=await chatRequest({action:'list'});chatsByOrder=new Map((result.chats||[]).map(chat=>[chat.tourneo_order_id,chat]));}
+    catch(error){console.warn('Discussions CALI29 indisponibles pour le livreur:',error);chatsByOrder=new Map();}
     const assignedCaliIds=new Set(rows.filter(order=>order.source_system==='cali29'&&['assigned','in_delivery'].includes(order.status)).map(order=>order.id));
     if(knownAssignedCaliOrderIds){const newAssignments=[...assignedCaliIds].filter(id=>!knownAssignedCaliOrderIds.has(id));if(newAssignments.length)say(`Nouvelle commande CALI29 affectée à ta tournée (${newAssignments.length}).`);}
     knownAssignedCaliOrderIds=assignedCaliIds;
     document.getElementById('driverOrders').innerHTML=rows.length?rows.map(o=>{
       let action='';
-      if(o.status==='assigned')action=`<button class="primary-btn driver-action" data-action="in_delivery" data-source="${escape(o.source_system)}" data-id="${escape(o.id)}">Démarrer la livraison</button>`;
-      if(o.status==='in_delivery')action=`<button class="primary-btn driver-action" data-action="delivered" data-source="${escape(o.source_system)}" data-id="${escape(o.id)}">Livrée</button><button class="secondary-btn driver-action" data-action="not_delivered" data-source="${escape(o.source_system)}" data-id="${escape(o.id)}">Non livrée</button>`;
-      return `<tr><td>#${escape(o.order_number)}${o.source_system==='cali29'?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span>${action?`<div class="driver-row-actions">${action}</div>`:''}</td></tr>`;
+      if(o.status==='assigned')action=`<button class="primary-btn driver-action" data-action="in_delivery" data-id="${escape(o.id)}">Démarrer la livraison</button><button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
+      if(o.status==='in_delivery')action=`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Livrée</button><button class="secondary-btn driver-action" data-action="not_delivered" data-id="${escape(o.id)}">Non livrée</button><button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
+      const items=o.order_items||[];const detail=`<details class="driver-order-details"><summary>Voir les produits ${items.length?`(${items.length})`:''}</summary><div>${items.length?items.map(item=>`<p><strong>${escape(item.product_name)}</strong><span>${escape(item.quantity)} ${escape(item.unit)}</span></p>`).join(''):'<p>Aucun détail produit disponible.</p>'}${o.instructions?`<p class="driver-order-instructions">${escape(o.instructions)}</p>`:''}${o.non_delivery_reason?`<p class="driver-order-instructions">Motif : ${escape(o.non_delivery_reason)}</p>`:''}${o.cancellation_reason?`<p class="driver-order-instructions">Annulation : ${escape(o.cancellation_reason)}</p>`:''}</div></details>`;
+      const chat=chatsByOrder.get(o.id);const chatButton=chat?`<button class="secondary-btn driver-chat-toggle" type="button" data-chat-order="${escape(o.id)}">Discussion CALI29${chat.unread_count?` · ${chat.unread_count} non lu${chat.unread_count>1?'s':''}`:''}</button><div class="driver-chat-inline" data-chat-panel="${escape(o.id)}" hidden></div>`:'';
+      return `<tr><td>#${escape(o.order_number)}${o.source_system==='cali29'||o.cali29_order_reference?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span>${detail}${action?`<div class="driver-row-actions">${action}</div>`:''}${chatButton}</td></tr>`;
     }).join(''):'<tr><td colspan="4">Aucune commande attribuée pour le moment.</td></tr>';
     document.getElementById('driverTours').innerHTML=openTours.length?openTours.map(t=>`<div class="driver-tour-row"><span><strong>${t.status==='in_progress'?'Tournée en cours':t.status==='submitted'?'Clôture envoyée · en attente de validation':'Tournée prévue'}</strong><small>${new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.created_at))}</small></span>${t.status==='planned'?`<button class="primary-btn start-tour" data-id="${escape(t.id)}">Démarrer</button>`:t.status==='submitted'?'<span class="order-status status-pending">En attente</span>':'<span class="is-active">Active</span>'}</div>`).join(''):'<p class="empty-state">Aucune tournée ouverte.</p>';
     const liveTours=openTours.filter(t=>['planned','in_progress'].includes(t.status));
@@ -77,23 +90,60 @@ document.addEventListener('DOMContentLoaded',async()=>{
     if(error){console.error(error);return say('Impossible de démarrer. Vérifie que la migration des fonctions métier est installée.',true);}
     say('Tournée démarrée.');await load();
   });
+  const actionDialog=document.getElementById('driverActionDialog'),actionForm=document.getElementById('driverActionForm');
+  const closeActionDialog=()=>{actionDialog.close();pendingOrderAction=null;actionForm.reset();};
+  actionDialog.querySelectorAll('[data-dismiss-driver-dialog],.driver-dialog-close').forEach(button=>button.addEventListener('click',closeActionDialog));
   document.getElementById('driverOrders').addEventListener('click',async event=>{
-    const button=event.target.closest('.driver-action');if(!button)return;
-    const status=button.dataset.action;let amount=null,reason='';
-    if(status==='delivered'){const text=prompt('Montant réellement encaissé (€) :');if(text===null)return;amount=Number(text.replace(',','.'));if(!Number.isFinite(amount)||amount<0)return say('Saisis un montant encaissé valide.',true);}
-    if(status==='not_delivered'){reason=prompt('Motif de la non-livraison :');if(!reason?.trim())return say('Le motif est obligatoire.',true);}
-    const {error}=await db.rpc('record_order_outcome',{p_order_id:button.dataset.id,p_status:status,p_collected_amount:amount,p_reason:reason,p_action_id:crypto.randomUUID()});
-    if(error){console.error(error);return say('Action refusée : vérifie la connexion et la migration des fonctions métier.',true);}
-    const isCali=button.dataset.source==='cali29';
-    say(status==='delivered'?(isCali?'Livraison CALI29 confirmée et encaissement enregistré. Aucun stock TOURNEO n’a été modifié.':'Livraison confirmée, stock mis à jour et discussion clôturée.'):status==='not_delivered'?(isCali?'Non-livraison CALI29 enregistrée. Aucun stock TOURNEO n’a été modifié.':'Échec enregistré, réservation libérée.'):'Livraison démarrée.');await load();
+    const actionButton=event.target.closest('.driver-action');
+    if(actionButton){
+      const status=actionButton.dataset.action;
+      if(status==='in_delivery'){
+        const {error}=await db.rpc('record_order_outcome',{p_order_id:actionButton.dataset.id,p_status:status,p_collected_amount:null,p_reason:'',p_action_id:crypto.randomUUID()});
+        if(error){console.error(error);return say('Démarrage refusé : vérifie la tournée et ta connexion.',true);}
+        say('Livraison démarrée.');await load();return;
+      }
+      pendingOrderAction={id:actionButton.dataset.id,status};
+      const needsAmount=status==='delivered',needsReason=['not_delivered','cancelled'].includes(status);
+      document.getElementById('driverActionTitle').textContent=status==='delivered'?'Confirmer la livraison':status==='cancelled'?'Annuler cette commande':'Signaler une non-livraison';
+      document.getElementById('driverActionDescription').textContent=needsAmount?'Indique la somme réellement encaissée.':needsReason?'Un motif est obligatoire et sera visible par l’administration.':'Confirmer le changement de statut.';
+      document.getElementById('driverAmountField').hidden=!needsAmount;
+      document.getElementById('driverAmountField').querySelector('input').required=needsAmount;
+      document.getElementById('driverReasonField').hidden=!needsReason;
+      document.getElementById('driverReasonField').querySelector('select').required=needsReason;
+      document.getElementById('driverCommentField').hidden=!needsReason;
+      actionDialog.showModal();return;
+    }
+    const chatButton=event.target.closest('.driver-chat-toggle');if(!chatButton)return;
+    const orderId=chatButton.dataset.chatOrder,panel=document.querySelector(`[data-chat-panel="${CSS.escape(orderId)}"]`);
+    panel.hidden=false;panel.innerHTML='<p class="admin-note">Chargement de la discussion…</p>';
+    try{
+      const {chat,messages=[]}=await chatRequest({action:'read',tourneo_order_id:orderId});
+      panel.innerHTML=`<div class="driver-chat-messages">${messages.map(m=>`<article class="driver-chat-message ${m.sender_role==='driver'?'is-own':''}"><strong>${escape(m.sender_name||m.sender_role)}</strong><small>${date(m.created_at)}</small><p>${escape(m.body)}</p></article>`).join('')||'<p class="admin-note">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="driver-chat-form"><textarea name="message" rows="2" maxlength="2000" placeholder="Écrire au client et à l’administration…" required></textarea><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="admin-note">Discussion terminée. L’historique reste consultable.</p>'}`;
+      chatButton.textContent='Fermer la discussion';
+    }catch(error){panel.innerHTML=`<p class="admin-note is-error">${escape(error.message)}</p>`;}
   });
-  document.getElementById('closureForm').addEventListener('submit',async event=>{
-    event.preventDefault();const form=event.currentTarget;const value=Number(new FormData(form).get('actual_cash'));
-    if(!Number.isFinite(value)||value<0)return say('Saisis le montant réel remis.',true);
-    const note=new FormData(form).get('driver_note')||'';
-    const {error}=await db.rpc('submit_tour_closure',{p_tour_id:form.dataset.tourId,p_actual_cash:value,p_note:note});
-    if(error){console.error(error);return say(error.message?.includes('unfinished_tour_orders')?'Termine ou déclare non livrées toutes les commandes avant la clôture.':'Clôture non envoyée. Vérifie le montant et la migration des fonctions métier.',true);}
-    say('Clôture envoyée à l’administrateur pour vérification.');await load();
+  document.getElementById('driverOrders').addEventListener('submit',async event=>{
+    const chatForm=event.target.closest('.driver-chat-form');if(chatForm){
+      event.preventDefault();const row=chatForm.closest('tr'),orderId=row.querySelector('[data-chat-order]')?.dataset.chatOrder;
+      const message=new FormData(chatForm).get('message')?.toString().trim();if(!message)return;
+      try{await chatRequest({action:'send',tourneo_order_id:orderId,message});await chatRequest({action:'read',tourneo_order_id:orderId});
+        const {chat,messages=[]}=await chatRequest({action:'messages',tourneo_order_id:orderId});
+        const panel=row.querySelector(`[data-chat-panel="${CSS.escape(orderId)}"]`);
+        panel.innerHTML=`<div class="driver-chat-messages">${messages.map(m=>`<article class="driver-chat-message ${m.sender_role==='driver'?'is-own':''}"><strong>${escape(m.sender_name||m.sender_role)}</strong><small>${date(m.created_at)}</small><p>${escape(m.body)}</p></article>`).join('')}</div>${chat.status==='open'?'<form class="driver-chat-form"><textarea name="message" rows="2" maxlength="2000" placeholder="Écrire au client et à l’administration…" required></textarea><button class="primary-btn" type="submit">Envoyer</button></form>':''}`;
+      }catch(error){say(error.message,true);}return;
+    }
+  });
+  actionForm.addEventListener('submit',async event=>{
+    event.preventDefault();if(!pendingOrderAction)return;
+    const data=new FormData(actionForm),selectedReason=String(data.get('reason')||''),comment=String(data.get('comment')||'').trim();
+    if(selectedReason==='Autre'&&!comment)return say('Précise le motif choisi « Autre ».',true);
+    const reason=selectedReason==='Autre'?comment:comment?`${selectedReason} — ${comment}`:selectedReason;
+    const amount=pendingOrderAction.status==='delivered'?Number(String(data.get('amount')).replace(',','.')):null;
+    if(amount!==null&&(!Number.isFinite(amount)||amount<0))return say('Saisis un montant encaissé valide.',true);
+    const {error}=await db.rpc('record_order_outcome',{p_order_id:pendingOrderAction.id,p_status:pendingOrderAction.status,p_collected_amount:amount,p_reason:reason,p_action_id:crypto.randomUUID()});
+    if(error){console.error(error);return say(error.message?.includes('delivery_reason_required')?'Le motif est obligatoire.':'Action refusée. Vérifie la connexion et la migration métier.',true);}
+    const completedStatus=pendingOrderAction.status;closeActionDialog();
+    say(completedStatus==='delivered'?'Livraison enregistrée. L’encaissement et le stock ont été mis à jour.':completedStatus==='not_delivered'?'Non-livraison enregistrée et motif transmis à l’administration.':completedStatus==='cancelled'?'Annulation enregistrée et motif transmis à l’administration.':'Statut mis à jour.');await load();
   });
   await load();
   db.channel(`tourneo-driver-${user.id}`).on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:`assigned_driver_id=eq.${user.id}`},load)

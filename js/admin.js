@@ -148,20 +148,32 @@ document.addEventListener('DOMContentLoaded', async () => {
     const body = document.getElementById('ordersTable');
     body.innerHTML=ordersCache.length ? ordersCache.map(o=>{
       const recap=(o.order_items||[]).map(i=>`${escape(i.quantity)} × ${escape(i.product_name)} (${escape(i.unit)})`).join('<br>');
+      const reason=o.cancellation_reason||o.non_delivery_reason;
+      const history=(o.order_events||[]).map(e=>`<p><strong>${escape(e.new_status||e.action)}</strong> · ${date(e.created_at)} · ${escape(e.actor_name||'Système')}${e.old_status?`<small>État précédent : ${escape(statusLabel(e.old_status))}</small>`:''}${e.details?.reason?`<small>Motif : ${escape(e.details.reason)}</small>`:''}</p>`).join('');
       const chat=caliChats.find(c=>c.tourneo_order_id===o.id);
       const terminal=['delivered','cancelled'].includes(o.status);
       const linkedCaliOrder=caliOrdersCache.some(c=>c.linked_tourneo_order_id===o.id);
       const isCaliOrder=o.source_system==='cali29'||linkedCaliOrder;
       const chatAction=isCaliOrder&&chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>` : '';
-      return `<tr><td>#${escape(o.order_number)}${isCaliOrder?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${chatAction}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`;
+      return `<tr><td>#${escape(o.order_number)}${isCaliOrder?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${chatAction}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
   }
 
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,collected_amount,created_at,source_system,external_reference,cali29_order_reference,tour_id,assigned_driver_id,order_items(product_name,unit,quantity,unit_price)').in('source_system',['tourneo','cali29']).order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,collected_amount,created_at,updated_at,cancellation_reason,non_delivery_reason,source_system,external_reference,cali29_order_reference,tour_id,assigned_driver_id,order_items(product_name,unit,quantity,unit_price)').in('source_system',['tourneo','cali29']).order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
+    if(orders.length){
+      const [{data:events},{data:actors}]=await Promise.all([
+        db.from('order_events').select('order_id,actor_id,action,old_status,new_status,details,created_at').in('order_id',orders.map(o=>o.id)).order('created_at',{ascending:false}).limit(1500),
+        db.from('profiles').select('id,full_name,role').limit(500)
+      ]);
+      const actorMap=new Map((actors||[]).map(p=>[p.id,p.full_name||p.role||'Utilisateur']));
+      const eventMap=new Map();
+      (events||[]).forEach(e=>{e.actor_name=actorMap.get(e.actor_id)||(e.actor_id?'Utilisateur':'Système');const rows=eventMap.get(e.order_id)||[];rows.push(e);eventMap.set(e.order_id,rows);});
+      orders.forEach(o=>o.order_events=eventMap.get(o.id)||[]);
+    }
     ordersCache=orders;
     const today = new Date().toLocaleDateString('sv-SE');
     document.getElementById('statToday').textContent=orders.filter(o=>new Date(o.created_at).toLocaleDateString('sv-SE')===today).length;
@@ -208,7 +220,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(knownCaliOrderReferences){const incoming=newPending.filter(reference=>!knownCaliOrderReferences.has(reference));if(incoming.length)say(`Nouvelle commande CALI29 reçue${incoming.length>1?'s':''} : ${incoming.join(', ')}.`);}
     knownCaliOrderReferences=new Set((data||[]).map(order=>order.external_reference));
     renderOrderRows();
-    const availableTours = toursCache.filter(tour => ['planned','in_progress'].includes(tour.status));
+    const availableTours = toursCache.filter(tour => ['planned','in_progress','submitted'].includes(tour.status));
     const workflowLabel = {pending:'En attente de validation',validated:'Validée · à affecter',refused:'Refusée',assigned:'Affectée à une tournée',in_delivery:'En livraison',delivered:'Livrée',not_delivered:'Non livrée',cancelled:'Annulée'};
     body.innerHTML = data?.length ? data.map(order => {
       const itemLines = (order.items || []).map(item => `${escape(item.quantity)} ${escape(item.unit || 'unité')} × ${escape(item.name)}<small style="display:block">${euros(Number(item.unit_price || 0) * 100)} / unité</small>`).join('<br>');
@@ -217,7 +229,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const assignedTour = toursCache.find(tour => tour.id === operationOrder?.tour_id);
       const decisions = status === 'pending' ? `<button class="primary-btn" type="button" data-cali-decision="validated" data-order="${escape(order.id)}">Valider</button><input class="cali-refusal-reason" data-refusal-reason="${escape(order.id)}" maxlength="240" placeholder="Motif du refus" aria-label="Motif du refus"><button class="text-btn admin-cancel" type="button" data-cali-decision="refused" data-order="${escape(order.id)}">Refuser</button>` : `<span class="order-status status-${escape(status)}">${escape(workflowLabel[status]||status)}</span>`;
       const assignment = status === 'validated' || (['assigned','not_delivered'].includes(status) && operationOrder) ? (availableTours.length
-        ? `<label class="cali-tour-choice"><span>Tour · livreur · commandes · état</span><select data-tour-for-cali="${escape(order.id)}"><option value="">Choisir une tournée ouverte</option>${availableTours.map(tour => { const count=ordersCache.filter(candidate=>candidate.tour_id===tour.id).length; const current=tour.id===operationOrder?.tour_id?' · actuelle':''; return `<option value="${escape(tour.id)}">${escape(tour.profiles?.full_name||'Livreur')} · ${count} commande${count===1?'':'s'} · ${tour.status==='in_progress'?'En cours':'Prévue'}${current}</option>`; }).join('')}</select></label><button class="primary-btn" type="button" data-assign-cali="${escape(order.id)}">${status==='validated'?'Affecter':'Changer de tournée'}</button>`
+        ? `<label class="cali-tour-choice"><span>Tour · livreur · commandes · état</span><select data-tour-for-cali="${escape(order.id)}"><option value="">Choisir une tournée ouverte</option>${availableTours.map(tour => { const count=ordersCache.filter(candidate=>candidate.tour_id===tour.id).length; const current=tour.id===operationOrder?.tour_id?' · actuelle':''; const state=tour.status==='in_progress'?'En cours':tour.status==='submitted'?'Terminée · non clôturée':'Prévue'; return `<option value="${escape(tour.id)}">${escape(tour.profiles?.full_name||'Livreur')} · ${count} commande${count===1?'':'s'} · ${state}${current}</option>`; }).join('')}</select></label><button class="primary-btn" type="button" data-assign-cali="${escape(order.id)}">${status==='validated'?'Affecter':'Changer de tournée'}</button>`
         : '<small>Aucune tournée ouverte attribuée à un livreur actif.</small>')
         : operationOrder ? `<small>Commande TOURNEO #${escape(operationOrder.order_number)}<br>${escape(assignedTour?.profiles?.full_name||'Livreur')} · ${assignedTour?.status==='in_progress'?'Tournée en cours':'Tournée prévue'}</small>` : order.refusal_reason ? `<small>${escape(order.refusal_reason)}</small>` : '<span>—</span>';
       return `<tr><td><strong>${escape(order.external_reference)}</strong><small style="display:block">Reçue le ${date(order.received_at)}</small></td><td><small>${escape(caliAddress(order.delivery))}</small>${order.delivery?.heureSouhaitee ? `<small style="display:block">Souhait : ${escape(order.delivery.heureSouhaitee)}</small>` : ''}${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td>${itemLines || '—'}</td><td><strong>${euros(Number(order.total) * 100)}</strong></td><td>${decisions}</td><td>${assignment}</td></tr>`;
@@ -603,12 +615,68 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadTours(){
     const body=document.getElementById('toursTable');
-    const {data,error}=await db.from('tours').select('id,driver_id,status,created_at,profiles!tours_driver_id_fkey(full_name)').in('status',['planned','in_progress','submitted']).order('created_at',{ascending:false}).limit(150);
-    if(error){body.innerHTML='<tr><td colspan="3">Chargement des tournées impossible.</td></tr>';throw error;}
+    const {data,error}=await db.from('tours').select('id,driver_id,status,created_at,updated_at,profiles!tours_driver_id_fkey(full_name)').in('status',['planned','in_progress','submitted']).order('created_at',{ascending:false}).limit(150);
+    if(error){body.innerHTML='<tr><td colspan="6">Chargement des tournées impossible.</td></tr>';throw error;}
     toursCache=data||[];
-    body.innerHTML=toursCache.length?toursCache.map(t=>`<tr><td>${escape(t.profiles?.full_name||'Livreur')}</td><td>${t.status==='in_progress'?'En cours':t.status==='submitted'?'Clôture à valider':'Prévue'}</td><td>${date(t.created_at)}</td></tr>`).join(''):'<tr><td colspan="3">Aucune tournée ouverte.</td></tr>';
+    if(!toursCache.length){body.innerHTML='<tr><td colspan="6">Aucune tournée ouverte.</td></tr>';await loadTourNotifications();refreshTourOptions();return;}
+    const ids=toursCache.map(t=>t.id);
+    const [{data:tourOrders,error:ordersError},{data:cashRows,error:cashError}]=await Promise.all([
+      db.from('orders').select('id,tour_id,status,expected_total,updated_at').in('tour_id',ids).limit(1000),
+      db.from('cash_entries').select('tour_id,entry_type,amount,created_at').in('tour_id',ids).limit(2000)
+    ]);
+    if(ordersError||cashError){body.innerHTML='<tr><td colspan="6">Le suivi détaillé des tournées est indisponible.</td></tr>';throw ordersError||cashError;}
+    const ordersByTour=new Map(ids.map(id=>[id,(tourOrders||[]).filter(o=>o.tour_id===id)]));
+    const cashByTour=new Map(ids.map(id=>[id,(cashRows||[]).filter(e=>e.tour_id===id)]));
+    body.innerHTML=toursCache.map(t=>{
+      const orders=ordersByTour.get(t.id)||[],cash=cashByTour.get(t.id)||[];
+      const count=status=>orders.filter(o=>o.status===status).length;
+      const delivered=count('delivered'),notDelivered=count('not_delivered'),cancelled=count('cancelled'),inDelivery=count('in_delivery'),assigned=count('assigned');
+      const treated=delivered+notDelivered+cancelled,total=orders.length,progress=total?Math.round(treated*100/total):0,success=total?Math.round(delivered*100/total):0;
+      const planned=orders.reduce((sum,o)=>sum+Number(o.expected_total||0),0);
+      const collected=cash.filter(e=>e.entry_type==='collection').reduce((sum,e)=>sum+Number(e.amount||0),0);
+      const latest=[t.updated_at,...orders.map(o=>o.updated_at),...cash.map(e=>e.created_at)].filter(Boolean).sort().at(-1)||t.created_at;
+      const state=t.status==='submitted'?'Clôture soumise · à traiter':treated===total&&total>0?'Terminée · attente de clôture administrative':t.status==='in_progress'?'En cours':'Prévue';
+      const ready=total>0&&treated===total&&assigned===0&&inDelivery===0&&['planned','in_progress','submitted'].includes(t.status);
+      return `<tr><td><strong>${escape(t.profiles?.full_name||'Livreur')}</strong><small>${date(t.created_at)}</small></td><td><span class="order-status ${ready?'status-delivered':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small></td><td>${date(latest)}</td><td>${ready?`<button class="primary-btn close-tour-action" type="button" data-close-tour="${escape(t.id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}" data-cash="${collected}">Clôturer</button>`:assigned||inDelivery?'<span class="admin-note">Commandes à traiter</span>':'<span class="admin-note">En attente</span>'}</td></tr>`;
+    }).join('');
+    await loadTourNotifications();
     refreshTourOptions();
   }
+
+  async function loadTourNotifications(){
+    const noticeHost=document.getElementById('tourNotifications');
+    const {data:notices,error}=await db.from('admin_notifications').select('id,event_type,title,body,created_at')
+      .is('read_at',null).order('created_at',{ascending:false}).limit(8);
+    if(error){noticeHost.innerHTML='<p class="admin-note">Notifications opérationnelles indisponibles.</p>';return;}
+    noticeHost.innerHTML=notices?.length?`<h3>Alertes à traiter</h3>${notices.map(n=>`<article class="tour-notice"><div><strong>${escape(n.title)}</strong><small>${date(n.created_at)}</small><p>${escape(n.body)}</p></div><button class="text-btn" type="button" data-notice-read="${escape(n.id)}">Marquer comme lu</button></article>`).join('')}`:'<p class="admin-note">Aucune alerte en attente.</p>';
+  }
+
+  const closeTourDialog=document.getElementById('adminCloseTourDialog'),closeTourForm=document.getElementById('adminCloseTourForm');
+  let pendingCloseTourId=null;
+  closeTourDialog.querySelectorAll('[data-dismiss-admin-close],.driver-dialog-close').forEach(button=>button.addEventListener('click',()=>closeTourDialog.close()));
+  document.getElementById('toursTable').addEventListener('click',event=>{
+    const button=event.target.closest('[data-close-tour]');if(!button)return;
+    pendingCloseTourId=button.dataset.closeTour;
+    document.getElementById('adminCloseTourSummary').textContent=`${button.dataset.driver} · encaissements enregistrés : ${euros(button.dataset.cash)}. Le serveur bloque la clôture si une commande est encore en cours.`;
+    closeTourForm.elements.received_amount.value=(Number(button.dataset.cash||0)/100).toFixed(2);
+    closeTourDialog.showModal();
+  });
+  document.getElementById('tourNotifications').addEventListener('click',async event=>{
+    const button=event.target.closest('[data-notice-read]');if(!button)return;
+    const {error}=await db.from('admin_notifications').update({read_at:new Date().toISOString()}).eq('id',button.dataset.noticeRead);
+    if(error)return say('Impossible d’actualiser cette alerte.',true);
+    await loadTours();
+  });
+  closeTourForm.addEventListener('submit',async event=>{
+    event.preventDefault();if(!pendingCloseTourId)return;
+    const data=new FormData(closeTourForm),amount=Number(String(data.get('received_amount')).replace(',','.'));
+    if(!Number.isFinite(amount)||amount<0)return say('Saisis le montant réellement reçu.',true);
+    const button=closeTourForm.querySelector('[type="submit"]');button.disabled=true;
+    const {error}=await db.rpc('admin_close_tour',{p_tour_id:pendingCloseTourId,p_received_amount:amount,p_note:String(data.get('note')||''),p_action_id:crypto.randomUUID()});
+    button.disabled=false;
+    if(error){console.error('Clôture admin refusée:',error);return say(error.message?.includes('unfinished_tour_orders')?'Une commande est encore à traiter. Termine-la ou réaffecte-la avant de clôturer.':error.message?.includes('insufficient_driver_cash')?'Le montant reçu dépasse l’argent disponible dans le sac du livreur.':'Clôture impossible. Vérifie la caisse et la migration de gestion.',true);}
+    closeTourDialog.close();pendingCloseTourId=null;say('Tournée clôturée et remise de caisse enregistrée.');await Promise.all([loadTours(),loadClosures(),loadDriverDetail(document.getElementById('driverSelect')?.value)]);
+  });
 
   function refreshTourOptions(){
     const driverId=document.getElementById('assignDriver')?.value;
@@ -1105,58 +1173,64 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  document.getElementById('closuresTable').addEventListener('click',async event=>{
+  const workflowDialog=document.getElementById('adminWorkflowDialog'),workflowForm=document.getElementById('adminWorkflowForm');
+  let pendingAdminWorkflow=null;
+  workflowDialog.querySelectorAll('[data-dismiss-admin-workflow]').forEach(button=>button.addEventListener('click',()=>workflowDialog.close()));
+  const openAdminWorkflow=(details)=>{
+    pendingAdminWorkflow=details;
+    document.getElementById('adminWorkflowTitle').textContent=details.title;
+    document.getElementById('adminWorkflowDescription').textContent=details.description;
+    const amountField=document.getElementById('adminWorkflowAmountField'),amountInput=amountField.querySelector('input');
+    amountField.hidden=!details.amount;amountInput.required=Boolean(details.amount);
+    amountInput.value=details.amount||'';
+    const noteField=document.getElementById('adminWorkflowNoteField'),noteInput=noteField.querySelector('textarea');
+    noteField.hidden=details.noteHidden||false;noteInput.required=Boolean(details.noteRequired);noteInput.value='';
+    workflowDialog.showModal();
+  };
+  document.getElementById('closuresTable').addEventListener('click',event=>{
     const button=event.target.closest('[data-review]');
     if(!button)return;
-
     const approved=button.dataset.approved==='true';
-    let receivedAmount=null;
-    if(approved){
-      const entered=prompt('Somme réellement reçue du livreur (€) :', (Number(button.dataset.actualCash||0)/100).toFixed(2).replace('.',','));
-      if(entered===null)return;
-      const normalized=entered.trim().replace(/\s/g,'').replace(',','.');
-      receivedAmount=Number(normalized);
-      if(!normalized||!Number.isFinite(receivedAmount)||receivedAmount<0)return say('Saisis un montant reçu valide.',true);
-    }
-    const note=prompt(approved?'Commentaire de validation (facultatif)':'Motif du retour demandé :','')||'';
-    const {error}=await db.rpc('review_tour_closure',{p_closure_id:button.dataset.review,p_approved:approved,p_note:note,p_received_amount:receivedAmount});
-
-    if(error){
-      if(error.message?.includes('insufficient_driver_cash'))return say('La remise dépasse le solde de caisse enregistré pour ce livreur. Vérifie le montant et ses mouvements.',true);
-      return say('La clôture n’a pas pu être traitée. Vérifie qu’elle est encore en attente.',true);
-    }
-
-    say(approved?`Clôture validée. ${euros(Math.round(receivedAmount*100))} enregistrés comme remise et déduits de la caisse du livreur.`:'Clôture renvoyée au livreur.');
-    await Promise.all([loadClosures(),loadDrivers()]);
+    openAdminWorkflow({type:'review_closure',id:button.dataset.review,approved,amount:approved?(Number(button.dataset.actualCash||0)/100).toFixed(2):null,
+      title:approved?'Valider la clôture':'Renvoyer la clôture',description:approved?'Confirme le montant réellement reçu du livreur. Il sera déduit de sa caisse.':'Indique le motif à transmettre au livreur.',noteHidden:false,noteRequired:!approved});
   });
 
   document.getElementById('ordersTable').addEventListener('click',async event=>{
-    const openChat = event.target.closest('[data-open-chat]');
-    if (openChat) {
-      openChat.disabled = true;
-      try {
-        await caliChatRequest({ action: 'open', tourneo_order_id: openChat.dataset.openChat });
-        say('Commande validée : le chat client-livreur est ouvert.');
-        await loadCaliChats(); await loadOrders(); document.querySelector('[data-tab-target="chats"]')?.click(); await showAdminChat(openChat.dataset.openChat);
-      } catch (error) { say(chatErrorLabel(error), true); openChat.disabled = false; }
-      return;
-    }
     const chatButton = event.target.closest('[data-chat-order]');
     if (chatButton) { document.querySelector('[data-tab-target="chats"]')?.click(); await showAdminChat(chatButton.dataset.chatOrder); return; }
-    const button=event.target.closest('[data-id]');
+    const button=event.target.closest('.admin-cancel');
     if(!button)return;
+    openAdminWorkflow({type:'cancel_order',id:button.dataset.id,title:'Annuler la commande',
+      description:'La commande restera dans l’historique. Le motif sera visible par le livreur et l’administration.',noteHidden:false,noteRequired:false});
+  });
 
-    const id=button.dataset.id;
-    if(!confirm('Annuler cette commande ? Elle restera dans l’historique.'))return;
-
-    const note=prompt('Motif de l’annulation (facultatif) :','')||'';
-    const {error}=await db.rpc('cancel_order',{p_order_id:id,p_note:note});
-
-    if(error)return say('La commande n’a pas pu être annulée.',true);
-
-    say('Commande annulée.');
-    try { await caliChatRequest({ action: 'close', tourneo_order_id: id, reason: 'cancelled' }); } catch (error) { console.warn('Le chat sera fermé à sa prochaine synchronisation:', error); }
-    await Promise.all([loadOrders(), loadCaliChats()]);
+  workflowForm.addEventListener('submit',async event=>{
+    event.preventDefault();if(!pendingAdminWorkflow)return;
+    const data=new FormData(workflowForm),note=String(data.get('note')||'').trim();
+    const submit=workflowForm.querySelector('[type="submit"]');submit.disabled=true;
+    let error=null;
+    if(pendingAdminWorkflow.type==='cancel_order'){
+      const result=await db.rpc('cancel_order',{p_order_id:pendingAdminWorkflow.id,p_note:note});error=result.error;
+    }else{
+      const approved=pendingAdminWorkflow.approved;
+      const amount=approved?Number(String(data.get('received_amount')).replace(',','.')):null;
+      if(approved&&(!Number.isFinite(amount)||amount<0)){submit.disabled=false;return say('Saisis un montant reçu valide.',true);}
+      const result=await db.rpc('review_tour_closure',{p_closure_id:pendingAdminWorkflow.id,p_approved:approved,p_note:note,p_received_amount:amount});error=result.error;
+    }
+    submit.disabled=false;
+    if(error){
+      console.error('Action admin refusée:',error);
+      if(error.message?.includes('insufficient_driver_cash'))return say('La remise dépasse le solde de caisse enregistré pour ce livreur. Vérifie le montant et ses mouvements.',true);
+      return say(pendingAdminWorkflow.type==='cancel_order'?'La commande n’a pas pu être annulée.':'La clôture n’a pas pu être traitée. Vérifie qu’elle est encore en attente.',true);
+    }
+    const completed=pendingAdminWorkflow;workflowDialog.close();pendingAdminWorkflow=null;
+    if(completed.type==='cancel_order'){
+      say('Commande annulée et motif transmis.');await Promise.all([loadOrders(),loadCaliChats()]);
+    }else{
+      const amount=completed.approved?Number(String(data.get('received_amount')).replace(',','.')):0;
+      say(completed.approved?`Clôture validée. ${euros(Math.round(amount*100))} enregistrés comme remise et déduits de la caisse du livreur.`:'Clôture renvoyée au livreur.');
+      await Promise.all([loadClosures(),loadDrivers()]);
+    }
   });
 
   function statusLabel(status){
@@ -1164,15 +1238,31 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   await refresh();
-
-  db.channel('tourneo-admin-live')
-    .on('postgres_changes',{event:'*',schema:'public',table:'orders'},refresh)
-    .on('postgres_changes',{event:'*',schema:'public',table:'cali29_confirmed_orders'},loadCaliOrders)
-    .on('postgres_changes',{event:'*',schema:'public',table:'products'},refresh)
-    .on('postgres_changes',{event:'*',schema:'public',table:'stock_balances'},refresh)
-    .on('postgres_changes',{event:'*',schema:'public',table:'tours'},refresh)
-    .on('postgres_changes',{event:'*',schema:'public',table:'tour_closures'},refresh)
-    .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},refresh)
-    .subscribe((status)=>{ if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED') console.warn('Realtime TOURNEO interrompu; le rafraîchissement périodique prend le relais.'); });
+  let adminRealtimeRetryTimer=null,adminRealtimeRetryAttempt=0;
+  function connectAdminRealtime(){
+    const channel=db.channel('tourneo-admin-live')
+      .on('postgres_changes',{event:'*',schema:'public',table:'orders'},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'cali29_confirmed_orders'},loadCaliOrders)
+      .on('postgres_changes',{event:'*',schema:'public',table:'products'},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'stock_balances'},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'tours'},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'tour_closures'},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},refresh)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_notifications'},payload=>{
+        if(payload.new?.id)say(`${payload.new.title||'Nouvelle alerte'}${payload.new.body?` · ${payload.new.body}`:''}`);
+        void refresh();
+      });
+    channel.subscribe(async status=>{
+      if(status==='SUBSCRIBED'){adminRealtimeRetryAttempt=0;return;}
+      if(!['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))return;
+      console.warn('Realtime TOURNEO interrompu; reconnexion automatique et rafraîchissement périodique actifs.');
+      if(adminRealtimeRetryTimer)return;
+      const delay=Math.min(30000,2000*(2**adminRealtimeRetryAttempt++));
+      adminRealtimeRetryTimer=window.setTimeout(async()=>{
+        adminRealtimeRetryTimer=null;await db.removeChannel(channel);connectAdminRealtime();
+      },delay);
+    });
+  }
+  connectAdminRealtime();
   window.setInterval(()=>{ if(document.visibilityState==='visible')void refresh(); },30000);
 });
