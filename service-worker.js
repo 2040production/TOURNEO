@@ -1,10 +1,9 @@
-const CACHE_NAME = 'tourneo-pwa-v41-driver-tour-disclosures';
+const CACHE_NAME = 'tourneo-pwa-v42-driver-tour-mobile';
 
 const APP_FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './favicon.ico',
   './css/style.css?v=20261207-mobile',
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
