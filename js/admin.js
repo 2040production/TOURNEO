@@ -721,22 +721,22 @@ document.addEventListener('DOMContentLoaded', async () => {
       const collected=cash.filter(e=>e.entry_type==='collection').reduce((sum,e)=>sum+Number(e.amount||0),0);
       const latest=[t.updated_at,...orders.map(o=>o.updated_at),...cash.map(e=>e.created_at)].filter(Boolean).sort().at(-1)||t.created_at;
       const state=t.status==='closed'?'Clôturée':t.status==='cancelled'?'Annulée':t.status==='submitted'?'Clôture soumise · à contrôler':treated===total&&total>0?'Terminée · à clôturer':t.status==='in_progress'?'En cours':'Prévue';
-      const ready=total>0&&treated===total&&assigned===0&&inDelivery===0&&['planned','in_progress','submitted'].includes(t.status);
+      const ready=total>0&&treated===total&&assigned===0&&inDelivery===0&&['planned','in_progress'].includes(t.status);
       const canCancel=['planned','in_progress'].includes(t.status)&&assigned===0&&inDelivery===0;
       let actions='';
-      if(ready)actions=`<button class="primary-btn close-tour-action" type="button" data-close-tour="${escape(t.id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}" data-cash="${collected}">Clôturer</button>`;
-      else if(t.status==='planned')actions=`<button class="secondary-btn" type="button" data-set-tour-status="in_progress" data-tour-id="${escape(t.id)}">Passer en cours</button>${canCancel?`<button class="text-btn admin-cancel" type="button" data-set-tour-status="cancelled" data-tour-id="${escape(t.id)}">Annuler la tournée</button>`:''}`;
-      else if(t.status==='in_progress'&&canCancel)actions=`<button class="text-btn admin-cancel" type="button" data-set-tour-status="cancelled" data-tour-id="${escape(t.id)}">Annuler la tournée</button>`;
+      if(ready)actions=`<button class="primary-btn close-tour-action" type="button" data-close-tour="${escape(t.id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}" data-cash="${collected}">Clôturer la tournée</button>`;
       else if(t.status==='submitted')actions='<button class="text-btn" type="button" data-open-closures>Contrôler la clôture</button>';
-      else if(assigned||inDelivery)actions='<span class="admin-note">Commandes à traiter</span>';
+      else if(t.status==='planned')actions=`<button class="secondary-btn" type="button" data-set-tour-status="in_progress" data-tour-id="${escape(t.id)}">Passer en cours</button>${canCancel?`<button class="text-btn admin-cancel" type="button" data-set-tour-status="cancelled" data-tour-id="${escape(t.id)}">Annuler la tournée</button>`:''}${assigned||inDelivery?`<div class="tour-close-blocked"><strong>Clôture en attente</strong><small>${assigned?`${assigned} commande${assigned>1?'s':''} à livrer`:''}${assigned&&inDelivery?' · ':''}${inDelivery?`${inDelivery} en livraison`:''}</small></div>`:''}`;
+      else if(t.status==='in_progress'&&canCancel)actions=`<button class="text-btn admin-cancel" type="button" data-set-tour-status="cancelled" data-tour-id="${escape(t.id)}">Annuler la tournée</button>`;
+      else if(assigned||inDelivery)actions=`<div class="tour-close-blocked"><strong>Clôture en attente</strong><small>${assigned?`${assigned} commande${assigned>1?'s':''} à livrer`:''}${assigned&&inDelivery?' · ':''}${inDelivery?`${inDelivery} en livraison`:''}</small><small>Termine ces commandes pour activer la clôture.</small></div>`;
       else actions='<span class="admin-note">Aucune action requise</span>';
       const orderCards=orders.length?orders.map(order=>{
         const items=order.order_items||[];
         const source=order.source_system==='cali29'?'CALI29':'TOURNEO';
-        const products=items.length?items.map(item=>`${escape(item.product_name)} · ${escape(item.quantity)} ${escape(item.unit||'')}`).join(' · '):'Aucun détail produit';
-        return `<article class="tour-order-card"><header><strong>#${escape(order.order_number)}</strong><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><small>${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''} · ${euros(order.expected_total)}</small><p>${escape(order.address||'Adresse non renseignée')}</p><small>${products}</small><small>Mis à jour ${date(order.updated_at)}</small></article>`;
+        const products=items.length?`<ul>${items.map(item=>`<li><span>${escape(item.product_name)}</span><strong>${escape(item.quantity)} ${escape(item.unit||'')}</strong></li>`).join('')}</ul>`:'<p class="tour-order-no-products">Aucun détail produit enregistré.</p>';
+        return `<article class="tour-order-card"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small><strong>Commande #${escape(order.order_number)}</strong></div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${euros(order.expected_total)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small></article>`;
       }).join(''):'<p class="admin-note">Aucune commande n’est actuellement affectée à cette tournée.</p>';
-      return `<tr><td><strong>${escape(t.profiles?.full_name||'Livreur')}</strong><small>${date(t.created_at)}</small><button class="text-btn tour-inspect-toggle" type="button" data-tour-expand="${escape(t.id)}" aria-expanded="false">Voir le contenu (${total})</button></td><td><span class="order-status ${ready?'status-delivered':t.status==='cancelled'?'status-cancelled':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small></td><td>${date(latest)}</td><td><div class="tour-row-actions">${actions}</div></td></tr><tr class="tour-orders-detail-row" data-tour-orders="${escape(t.id)}" hidden><td colspan="6"><div class="tour-orders-detail-panel"><h4>Commandes de la tournée · ${escape(t.profiles?.full_name||'Livreur')}</h4><div class="tour-orders-list">${orderCards}</div></div></td></tr>`;
+      return `<tr class="tour-summary-row" data-tour-row="${escape(t.id)}"><td><button class="tour-inspect-toggle" type="button" data-tour-expand="${escape(t.id)}" aria-expanded="false" aria-label="Afficher les ${total} commande${total===1?'':'s'} de la tournée de ${escape(t.profiles?.full_name||'Livreur')}"><span class="tour-driver-name">${escape(t.profiles?.full_name||'Livreur')}</span><span class="tour-driver-date">Tournée du ${date(t.created_at)}</span><span class="tour-order-count">${total} commande${total===1?'':'s'} <span aria-hidden="true">⌄</span></span></button></td><td><span class="order-status ${ready?'status-delivered':t.status==='cancelled'?'status-cancelled':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small></td><td>${date(latest)}</td><td><div class="tour-row-actions">${actions}</div></td></tr><tr class="tour-orders-detail-row" data-tour-orders="${escape(t.id)}" hidden><td colspan="6"><div class="tour-orders-detail-panel"><h4>Commandes de la tournée · ${escape(t.profiles?.full_name||'Livreur')}</h4><div class="tour-orders-list">${orderCards}</div></div></td></tr>`;
     }).join('');
     await loadTourNotifications();
     refreshTourOptions();
@@ -754,11 +754,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   let pendingCloseTourId=null;
   closeTourDialog.querySelectorAll('[data-dismiss-admin-close],.driver-dialog-close').forEach(button=>button.addEventListener('click',()=>closeTourDialog.close()));
   document.getElementById('toursTable').addEventListener('click',event=>{
+    const row=event.target.closest('[data-tour-row]');
     const inspectButton=event.target.closest('[data-tour-expand]');
-    if(inspectButton){
-      const expanded=inspectButton.getAttribute('aria-expanded')==='true';
-      const detailRow=document.querySelector(`[data-tour-orders="${CSS.escape(inspectButton.dataset.tourExpand)}"]`);
-      if(detailRow){detailRow.hidden=expanded;inspectButton.setAttribute('aria-expanded',String(!expanded));inspectButton.textContent=`${expanded?'Voir':'Masquer'} le contenu (${detailRow.querySelectorAll('.tour-order-card').length})`;}
+    if(inspectButton||(row&&!event.target.closest('button,a,input,select,textarea'))){
+      const tourId=inspectButton?.dataset.tourExpand||row?.dataset.tourRow;
+      const detailRow=document.querySelector(`[data-tour-orders="${CSS.escape(tourId)}"]`);
+      const toggle=document.querySelector(`[data-tour-expand="${CSS.escape(tourId)}"]`);
+      const expanded=toggle?.getAttribute('aria-expanded')==='true';
+      if(detailRow){detailRow.hidden=expanded;toggle?.setAttribute('aria-expanded',String(!expanded));toggle?.setAttribute('aria-label',`${expanded?'Afficher':'Masquer'} les ${detailRow.querySelectorAll('.tour-order-card').length} commandes de cette tournée`);toggle?.querySelector('[aria-hidden="true"]')?.replaceChildren(document.createTextNode(expanded?'⌄':'⌃'));}
       return;
     }
     const statusButton=event.target.closest('[data-set-tour-status]');
@@ -779,7 +782,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(event.target.closest('[data-open-closures]')){document.querySelector('[data-tab-target="closures"]')?.click();return;}
     const button=event.target.closest('[data-close-tour]');if(!button)return;
     pendingCloseTourId=button.dataset.closeTour;
-    document.getElementById('adminCloseTourSummary').textContent=`${button.dataset.driver} · encaissements enregistrés : ${euros(button.dataset.cash)}. Le serveur bloque la clôture si une commande est encore en cours.`;
+    document.getElementById('adminCloseTourSummary').textContent=`${button.dataset.driver} · encaissements enregistrés sur cette tournée : ${euros(button.dataset.cash)}.`;
     closeTourForm.elements.received_amount.value=(Number(button.dataset.cash||0)/100).toFixed(2);
     closeTourDialog.showModal();
   });
