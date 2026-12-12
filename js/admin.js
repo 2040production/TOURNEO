@@ -106,6 +106,76 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (selectedCaliChatOrder && (!composer || (document.activeElement !== composer && !composer.value))) showAdminChat(selectedCaliChatOrder);
   }, 8000);
 
+  let internalContacts=[],internalChats=[],selectedInternalChatId=null;
+  const internalBucket='internal-chat-attachments';
+  async function loadInternalContacts(){
+    const box=document.getElementById('internalChatContacts');if(!box)return;
+    const {data,error}=await db.from('profiles').select('id,full_name,username,role,active').eq('active',true).neq('id',user.id).order('full_name').limit(300);
+    if(error){box.innerHTML='<p class="chat-admin-error">Lecture des collaborateurs impossible.</p>';return;}
+    internalContacts=data||[];renderInternalContacts();
+  }
+  function renderInternalContacts(){
+    const box=document.getElementById('internalChatContacts');if(!box)return;
+    const q=(document.getElementById('internalChatSearch')?.value||'').trim().toLocaleLowerCase('fr');
+    const rows=internalContacts.filter(c=>`${c.full_name} ${c.username||''} ${c.role}`.toLocaleLowerCase('fr').includes(q));
+    box.innerHTML=rows.length?rows.map(c=>`<button class="internal-chat-item" type="button" data-internal-contact="${escape(c.id)}"><strong>${escape(c.full_name)}</strong><small>${c.role==='admin'?'Administration':'Livreur'}${c.username?` · @${escape(c.username)}`:''}</small></button>`).join(''):'<p class="empty-state">Aucun collaborateur correspondant.</p>';
+  }
+  async function loadInternalChats(){
+    const box=document.getElementById('internalChatList');if(!box)return;
+    const {data,error}=await db.from('internal_chats').select('id,participant_a,participant_b,participant_a_name,participant_b_name,status,opened_by,created_at,updated_at,closed_at').or(`participant_a.eq.${user.id},participant_b.eq.${user.id}`).order('updated_at',{ascending:false}).limit(150);
+    if(error){box.innerHTML='<p class="chat-admin-error">Messagerie interne indisponible. Applique la migration TOURNEO correspondante.</p>';return;}
+    internalChats=data||[];renderInternalChatList();
+  }
+  function internalOtherName(chat){return chat.participant_a===user.id?chat.participant_b_name:chat.participant_a_name;}
+  function renderInternalChatList(){
+    const box=document.getElementById('internalChatList');if(!box)return;
+    box.innerHTML=internalChats.length?internalChats.map(c=>`<button class="internal-chat-item${c.id===selectedInternalChatId?' is-selected':''}" type="button" data-internal-chat="${escape(c.id)}"><strong>${escape(internalOtherName(c))}</strong><small>${c.status==='open'?'Discussion ouverte':'Terminée · 90 jours'} · ${date(c.updated_at)}</small></button>`).join(''):'<p class="empty-state">Aucune discussion. Recherche un collaborateur pour démarrer.</p>';
+  }
+  async function startInternalChat(recipientId){
+    const {data:chatId,error}=await db.rpc('start_internal_chat',{p_recipient_id:recipientId});
+    if(error){console.error('Internal chat start failed:',error);say('Impossible de démarrer la discussion. Vérifie que le compte collaborateur est actif et que la migration est appliquée.',true);return;}
+    await loadInternalChats();await showInternalChat(chatId);
+    document.querySelector('[data-tab-target="chats"]')?.click();
+  }
+  async function showInternalChat(chatId){
+    selectedInternalChatId=chatId;renderInternalChatList();
+    const thread=document.getElementById('internalChatThread');thread.innerHTML='<p class="internal-chat-empty">Chargement…</p>';
+    const chat=internalChats.find(c=>c.id===chatId);if(!chat){thread.innerHTML='<p class="internal-chat-empty">Discussion introuvable.</p>';return;}
+    const {data:messages,error}=await db.from('internal_chat_messages').select('id,sender_id,sender_name,body,attachment_path,created_at').eq('chat_id',chatId).order('created_at',{ascending:true}).limit(500);
+    if(error){thread.innerHTML='<p class="chat-admin-error">Lecture des messages impossible.</p>';return;}
+    const rows=messages||[];
+    const paths=rows.filter(m=>m.attachment_path).map(m=>m.attachment_path);
+    const signed=paths.length?(await db.storage.from(internalBucket).createSignedUrls(paths,3600)).data||[]:[];
+    const urls=new Map(signed.map(x=>[x.path,x.signedUrl]));
+    thread.innerHTML=`<header class="internal-chat-thread-head"><div><strong>${escape(internalOtherName(chat))}</strong><small>${chat.status==='open'?'Conversation interne ouverte':'Clôturée · historique disponible 90 jours'}</small></div>${profile.role==='admin'&&chat.status==='open'?'<button class="secondary-btn" type="button" data-internal-close>Clôturer</button>':''}</header><div class="internal-chat-messages">${rows.length?rows.map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="internal-chat-form"><textarea name="message" rows="2" maxlength="500" placeholder="Écrire un message…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="empty-state">Discussion clôturée. Les messages et photos seront supprimés automatiquement après 90 jours.</p>'}`;
+    const messageBox=thread.querySelector('.internal-chat-messages');if(messageBox)messageBox.scrollTop=messageBox.scrollHeight;
+  }
+  document.getElementById('internalChatSearch')?.addEventListener('input',renderInternalContacts);
+  document.getElementById('internalChatContacts')?.addEventListener('click',event=>{const b=event.target.closest('[data-internal-contact]');if(b)startInternalChat(b.dataset.internalContact);});
+  document.getElementById('internalChatList')?.addEventListener('click',event=>{const b=event.target.closest('[data-internal-chat]');if(b)showInternalChat(b.dataset.internalChat);});
+  document.getElementById('refreshInternalChats')?.addEventListener('click',async()=>{await Promise.all([loadInternalContacts(),loadInternalChats()]);if(selectedInternalChatId)await showInternalChat(selectedInternalChatId);});
+  document.getElementById('internalChatThread')?.addEventListener('click',async event=>{
+    if(!event.target.closest('[data-internal-close]'))return;
+    const {error}=await db.rpc('close_internal_chat',{p_chat_id:selectedInternalChatId});
+    if(error){say('Clôture de la discussion impossible.',true);return;}
+    await loadInternalChats();await showInternalChat(selectedInternalChatId);say('Discussion clôturée. Elle sera supprimée après 90 jours.');
+  });
+  document.getElementById('internalChatThread')?.addEventListener('submit',async event=>{
+    const form=event.target.closest('.internal-chat-form');if(!form)return;event.preventDefault();
+    const values=new FormData(form),body=String(values.get('message')||'').trim(),file=values.get('image');if(!body&&!file?.size)return;
+    const button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      if(file?.size){const blob=await window.tourneoCompressChatImage(file),path=`${selectedInternalChatId}/${crypto.randomUUID()}.webp`;
+        const {error:uploadError}=await db.storage.from(internalBucket).upload(path,blob,{contentType:'image/webp',upsert:false});if(uploadError)throw uploadError;
+        const {error}=await db.rpc('send_internal_chat_attachment',{p_chat_id:selectedInternalChatId,p_path:path,p_body:body});if(error)throw error;
+      }else{const {error}=await db.rpc('send_internal_chat_message',{p_chat_id:selectedInternalChatId,p_body:body});if(error)throw error;}
+      await loadInternalChats();await showInternalChat(selectedInternalChatId);
+    }catch(error){console.error('Internal chat send failed:',error);say('Message non envoyé. Vérifie que la discussion est encore ouverte et que la photo fait moins de 1 Mo après compression.',true);button.disabled=false;}
+  });
+  document.getElementById('driverStartInternalChat')?.addEventListener('click',()=>{if(selectedDriverId)startInternalChat(selectedDriverId);});
+  (async()=>{await Promise.all([loadInternalContacts(),loadInternalChats()]);})();
+  window.setInterval(()=>{loadInternalChats().then(()=>{if(selectedInternalChatId){const editor=document.querySelector('#internalChatThread textarea');if(!editor||(!editor.value&&document.activeElement!==editor))showInternalChat(selectedInternalChatId);}});},10000);
+
   const createDriverForm = document.getElementById('createDriverForm');
   createDriverForm?.addEventListener('submit', async event => {
     event.preventDefault();
@@ -367,6 +437,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('driverDetailName').textContent=driver.full_name||'Livreur';
     document.getElementById('driverDetailUsername').textContent=(driver.username||'Compte e-mail')+' · '+(driver.active?'Actif':'Inactif');
     document.getElementById('toggleDriverActive').textContent=driver.active?'Désactiver le compte':'Réactiver le compte';
+    document.getElementById('driverStartInternalChat').disabled=!driver.active;
 
     const stockBody=document.getElementById('driverDetailStock');
     const cashBody=document.getElementById('driverDetailCash');

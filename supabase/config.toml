@@ -1,2 +1,5 @@
 [functions.sync-cali29-status]
 verify_jwt = true
+
+[functions.tourneo-internal-chat-cleanup]
+verify_jwt = false

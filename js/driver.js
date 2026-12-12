@@ -27,6 +27,35 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const renderDriverChat=(panel,chat,messages)=>{
     panel.innerHTML=`<div class="driver-chat-messages">${messages.map(m=>`<article class="driver-chat-message ${m.sender_role==='driver'?'is-own':''}"><strong>${escape(m.sender_name||m.sender_role)}</strong><small>${date(m.created_at)}</small>${m.attachment_url?`<a class="chat-image-link" href="${escape(m.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(m.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join('')||'<p class="admin-note">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="driver-chat-form"><textarea name="message" rows="2" maxlength="500" placeholder="Écrire au client et à l’administration…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="admin-note">Discussion terminée. L’historique reste consultable pendant 90 jours.</p>'}`;
   };
+  let internalChats=[],selectedInternalChatId=null;
+  async function loadInternalChats(){
+    const list=document.getElementById('internalChatList');if(!list)return;
+    const {data,error}=await db.from('internal_chats').select('id,participant_a,participant_b,participant_a_name,participant_b_name,status,created_at,updated_at,closed_at').or(`participant_a.eq.${user.id},participant_b.eq.${user.id}`).order('updated_at',{ascending:false}).limit(150);
+    if(error){list.innerHTML='<p class="chat-admin-error">Messagerie interne indisponible. Recharge la page ou contacte l’administration.</p>';return;}
+    internalChats=data||[];
+    list.innerHTML=internalChats.length?internalChats.map(c=>`<button class="internal-chat-item${c.id===selectedInternalChatId?' is-selected':''}" type="button" data-internal-chat="${escape(c.id)}"><strong>${escape(c.participant_a===user.id?c.participant_b_name:c.participant_a_name)}</strong><small>${c.status==='open'?'Discussion ouverte':'Terminée · 90 jours'} · ${date(c.updated_at)}</small></button>`).join(''):'<p class="empty-state">Aucune discussion interne pour le moment. L’administration peut en démarrer une depuis ta fiche.</p>';
+  }
+  async function showInternalChat(chatId){
+    selectedInternalChatId=chatId;const thread=document.getElementById('internalChatThread'),chat=internalChats.find(c=>c.id===chatId);if(!chat)return;
+    const {data:messages,error}=await db.from('internal_chat_messages').select('id,sender_id,sender_name,body,attachment_path,created_at').eq('chat_id',chatId).order('created_at',{ascending:true}).limit(500);
+    if(error){thread.innerHTML='<p class="chat-admin-error">Lecture des messages impossible.</p>';return;}
+    const rows=messages||[],paths=rows.filter(m=>m.attachment_path).map(m=>m.attachment_path),signed=paths.length?(await db.storage.from('internal-chat-attachments').createSignedUrls(paths,3600)).data||[]:[],urls=new Map(signed.map(x=>[x.path,x.signedUrl]));
+    thread.innerHTML=`<header class="internal-chat-thread-head"><div><strong>${escape(chat.participant_a===user.id?chat.participant_b_name:chat.participant_a_name)}</strong><small>${chat.status==='open'?'Conversation interne ouverte':'Clôturée · historique disponible 90 jours'}</small></div></header><div class="internal-chat-messages">${rows.length?rows.map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="internal-chat-form"><textarea name="message" rows="2" maxlength="500" placeholder="Écrire un message à l’administration…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="empty-state">Discussion clôturée. Les messages et photos seront supprimés après 90 jours.</p>'}`;
+    const box=thread.querySelector('.internal-chat-messages');if(box)box.scrollTop=box.scrollHeight;
+  }
+  document.getElementById('internalChatList')?.addEventListener('click',event=>{const b=event.target.closest('[data-internal-chat]');if(b)showInternalChat(b.dataset.internalChat);});
+  document.getElementById('refreshInternalChats')?.addEventListener('click',async()=>{await loadInternalChats();if(selectedInternalChatId)await showInternalChat(selectedInternalChatId);});
+  document.getElementById('internalChatThread')?.addEventListener('submit',async event=>{
+    const form=event.target.closest('.internal-chat-form');if(!form)return;event.preventDefault();
+    const values=new FormData(form),body=String(values.get('message')||'').trim(),file=values.get('image');if(!body&&!file?.size)return;
+    const button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      if(file?.size){const blob=await window.tourneoCompressChatImage(file),path=`${selectedInternalChatId}/${crypto.randomUUID()}.webp`,{error:uploadError}=await db.storage.from('internal-chat-attachments').upload(path,blob,{contentType:'image/webp',upsert:false});if(uploadError)throw uploadError;const {error}=await db.rpc('send_internal_chat_attachment',{p_chat_id:selectedInternalChatId,p_path:path,p_body:body});if(error)throw error;}
+      else{const {error}=await db.rpc('send_internal_chat_message',{p_chat_id:selectedInternalChatId,p_body:body});if(error)throw error;}
+      await loadInternalChats();await showInternalChat(selectedInternalChatId);
+    }catch(error){console.error('Internal message send failed:',error);say('Message non envoyé. Vérifie que la discussion est encore ouverte et que la photo peut être compressée.',true);button.disabled=false;}
+  });
+  window.setInterval(()=>{loadInternalChats().then(()=>{if(selectedInternalChatId){const editor=document.querySelector('#internalChatThread textarea');if(!editor||(!editor.value&&document.activeElement!==editor))showInternalChat(selectedInternalChatId);}});},10000);
   let chatsByOrder=new Map(),pendingOrderAction=null;
   let knownAssignedCaliOrderIds=null;
   document.getElementById('driverLogout').addEventListener('click',async()=>{await db.auth.signOut();location.replace('index.html');});
@@ -157,9 +186,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const completedStatus=pendingOrderAction.status;closeActionDialog();
     say(completedStatus==='delivered'?'Livraison enregistrée. L’encaissement et le stock ont été mis à jour.':completedStatus==='not_delivered'?'Non-livraison enregistrée et motif transmis à l’administration.':completedStatus==='cancelled'?'Annulation enregistrée et motif transmis à l’administration.':'Statut mis à jour.');await load();
   });
-  await load();
+  await load();await loadInternalChats();
   db.channel(`tourneo-driver-${user.id}`).on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:`assigned_driver_id=eq.${user.id}`},load)
     .on('postgres_changes',{event:'*',schema:'public',table:'stock_balances',filter:`driver_id=eq.${user.id}`},load)
     .on('postgres_changes',{event:'*',schema:'public',table:'tours',filter:`driver_id=eq.${user.id}`},load)
-    .on('postgres_changes',{event:'*',schema:'public',table:'driver_payroll_entries',filter:`driver_id=eq.${user.id}`},loadMyPayroll).subscribe();
+    .on('postgres_changes',{event:'*',schema:'public',table:'driver_payroll_entries',filter:`driver_id=eq.${user.id}`},loadMyPayroll)
+    .on('postgres_changes',{event:'*',schema:'public',table:'internal_chats'},loadInternalChats)
+    .on('postgres_changes',{event:'*',schema:'public',table:'internal_chat_messages'},loadInternalChats).subscribe();
 });

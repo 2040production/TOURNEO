@@ -8,14 +8,14 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261212-chat-media-1">
+  <link rel="stylesheet" href="css/admin.css?v=20261213-internal-chat-1">
   <link rel="stylesheet" href="css/workflows.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js?v=20261210-cali-chat-2" defer></script>
   <script src="js/chat-media.js?v=20261212-chat-media-1" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261212-chat-media-1" defer></script>
+  <script src="js/admin.js?v=20261213-internal-chat-1" defer></script>
   <script src="js/admin-tabs.js?v=20261210-mobile-nav-2" defer></script>
 </head>
 <body class="admin-body">
@@ -206,9 +206,17 @@
 
             <section class="panel admin-panel tab-panel" data-tab-panel="chats">
               <div class="panel-heading"><div><h2>Discussions clients</h2><p>Valide une commande CALI29 pour ouvrir le chat. Les échanges restent consultables après livraison ou annulation.</p></div><button class="secondary-btn" id="refreshChats" type="button">Actualiser</button></div>
+              <h3 class="chat-section-title">Discussions de commandes CALI29</h3>
               <div class="chat-admin-layout">
                 <div class="chat-admin-list" id="adminChatList"><p>Chargement…</p></div>
                 <section class="chat-admin-thread" id="adminChatThread" aria-live="polite"><p class="empty-state">Choisis une discussion pour consulter son historique.</p></section>
+              </div>
+              <div class="internal-chat-section">
+                <div class="panel-heading"><div><h3>Messagerie interne TOURNEO</h3><p>Échange avec un collaborateur enregistré. Les discussions clôturées sont supprimées après 90 jours.</p></div><button class="secondary-btn" id="refreshInternalChats" type="button">Actualiser</button></div>
+                <div class="internal-chat-layout">
+                  <aside class="internal-chat-sidebar"><label class="internal-chat-search">Rechercher un collaborateur<input id="internalChatSearch" type="search" placeholder="Nom ou pseudo…" autocomplete="off"></label><div class="internal-chat-contacts" id="internalChatContacts"><p class="empty-state">Chargement des collaborateurs…</p></div><h4>Discussions</h4><div class="internal-chat-list" id="internalChatList"><p class="empty-state">Chargement…</p></div></aside>
+                  <section class="internal-chat-thread" id="internalChatThread" aria-live="polite"><p class="empty-state">Choisis un collaborateur ou une discussion.</p></section>
+                </div>
               </div>
             </section>
 
@@ -433,6 +441,7 @@
                 </div>
 
                 <div class="driver-detail-actions">
+                  <button type="button" class="primary-btn" id="driverStartInternalChat">Envoyer un chat</button>
                   <button type="button" class="secondary-btn" id="editDriverName">Modifier le nom</button>
                   <button type="button" class="secondary-btn" id="resetDriverPassword">Réinitialiser le mot de passe</button>
                   <button type="button" class="secondary-btn admin-cancel" id="toggleDriverActive">Désactiver le compte</button>
