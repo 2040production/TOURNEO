@@ -129,6 +129,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     ]);
     if(ordersError||toursError){say('Les commandes ou tournées ne sont pas disponibles. Recharge ou contacte l’administrateur.',true);return;}
     const rows=orders||[],openTours=tours||[];document.getElementById('driverOrdersCount').textContent=rows.length;
+    const inProgressTourIds=new Set(openTours.filter(t=>t.status==='in_progress').map(t=>t.id));
     let orderChatsUnavailable=false;
     try{const result=await chatRequest({action:'list'});chatsByOrder=new Map((result.chats||[]).map(chat=>[chat.tourneo_order_id,chat]));}
     catch(error){console.warn('Discussions CALI29 indisponibles pour le livreur:',error);chatsByOrder=new Map();orderChatsUnavailable=true;}
@@ -137,7 +138,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     previousOrderStatuses=Object.fromEntries(rows.map(order=>[order.id,order.status]));try{localStorage.setItem(orderStatusStorageKey,JSON.stringify(previousOrderStatuses));}catch{}
     document.getElementById('driverOrders').innerHTML=rows.length?rows.map(o=>{
       let action='';
-      if(o.status==='assigned')action=`<button class="primary-btn driver-action" data-action="in_delivery" data-id="${escape(o.id)}">Démarrer la livraison</button><button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
+      if(o.status==='assigned')action=`${inProgressTourIds.has(o.tour_id)?`<button class="primary-btn driver-action" data-action="in_delivery" data-id="${escape(o.id)}">Démarrer la livraison</button>`:'<button class="primary-btn" type="button" disabled title="Démarre d’abord la tournée associée">Démarre la tournée pour livrer</button>'}<button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
       if(o.status==='in_delivery')action=`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Livrée</button><button class="secondary-btn driver-action" data-action="not_delivered" data-id="${escape(o.id)}">Non livrée</button><button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
       const items=o.order_items||[],chat=chatsByOrder.get(o.id);
       const chatPanel=chat?`<button class="secondary-btn driver-chat-toggle" type="button" data-chat-order="${escape(o.id)}">Discussion avec le client${chat.unread_count?` · ${chat.unread_count} non lu${chat.unread_count>1?'s':''}`:''}</button><div class="driver-chat-inline" data-chat-panel="${escape(o.id)}" data-order-chat-id="${escape(o.id)}" hidden></div>`:'';
@@ -150,7 +151,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const liveTours=openTours.filter(t=>['planned','in_progress'].includes(t.status));
     const currentTour=liveTours.length===1?liveTours[0]:null;
     if(liveTours.length>1)say('Plusieurs tournées ouvertes sont associées à ton compte. Contacte l’administration avant toute nouvelle opération.',true);
-    const closureForm=document.getElementById('closureForm');closureForm.hidden=!currentTour;closureForm.dataset.tourId=currentTour?.id||'';
+    const closureForm=document.getElementById('closureForm');if(closureForm){closureForm.hidden=!currentTour;closureForm.dataset.tourId=currentTour?.id||'';}
     const {data:stock,error:stockError}=await db.from('stock_balances').select('id,quantity_on_hand,quantity_reserved,products(name,unit)').eq('driver_id',user.id).order('updated_at',{ascending:false}).limit(300);
     if(stockError){document.getElementById('driverStock').innerHTML='<tr><td colspan="4">Stock indisponible.</td></tr>';document.getElementById('driverStockCount').textContent='—';return;}
     document.getElementById('driverStockCount').textContent=stock.length;
@@ -179,7 +180,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       const status=actionButton.dataset.action;
       if(status==='in_delivery'){
         const {error}=await db.rpc('record_order_outcome',{p_order_id:actionButton.dataset.id,p_status:status,p_collected_amount:null,p_reason:'',p_action_id:crypto.randomUUID()});
-        if(error){console.error(error);return say('Démarrage refusé : vérifie la tournée et ta connexion.',true);}
+        if(error){console.error('Démarrage de livraison refusé:',error);return say(error.message?.includes('invalid_status_transition')?'Démarre la tournée associée avant de commencer la livraison.':'Démarrage refusé : vérifie la tournée et ta connexion.',true);}
         const synced=await syncCustomerOrderStatus();
         say(synced?'Livraison démarrée. Le client et le tableau admin sont à jour.':'Livraison démarrée dans TOURNEO ; la mise à jour du compte CALI29 est en attente de reprise.');await load();return;
       }
