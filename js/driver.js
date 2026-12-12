@@ -1,6 +1,12 @@
 document.addEventListener('DOMContentLoaded',async()=>{
   const db=window.tourneoSupabase; const alertBox=document.getElementById('driverAlert');
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const displayOrderUnit=value=>{
+    const raw=String(value??'').trim();
+    const measure=String.raw`(?:\d+(?:[.,]\d+)?\s*)?(?:g|gr|grammes?|kg|mg|ml|cl|l|u|unité|unités|pièce|pièces)`;
+    if(new RegExp(`^${measure}$`,'iu').test(raw))return raw;
+    return raw.match(new RegExp(`(?:—|–|-)\\s*(${measure})\\s*$`,'iu'))?.[1]?.trim()||'';
+  };
   const euros=value=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((Number(value)||0)/100);
   const say=(text,bad=false)=>{alertBox.textContent=text;alertBox.hidden=false;alertBox.classList.toggle('is-error',bad);};
   const statusLabel=status=>({'pending':'À attribuer','assigned':'À livrer','in_delivery':'En livraison','delivered':'Livrée','not_delivered':'Non livrée','cancelled':'Annulée'})[status]||status;
@@ -134,7 +140,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       if(o.status==='in_delivery')action=`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Livrée</button><button class="secondary-btn driver-action" data-action="not_delivered" data-id="${escape(o.id)}">Non livrée</button><button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
       const items=o.order_items||[],chat=chatsByOrder.get(o.id);
       const chatPanel=chat?`<button class="secondary-btn driver-chat-toggle" type="button" data-chat-order="${escape(o.id)}">Discussion avec le client${chat.unread_count?` · ${chat.unread_count} non lu${chat.unread_count>1?'s':''}`:''}</button><div class="driver-chat-inline" data-chat-panel="${escape(o.id)}" data-order-chat-id="${escape(o.id)}" hidden></div>`:'';
-      const detail=`<details class="driver-order-details"><summary>Détail de la commande</summary><div><p><strong>Statut</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></p><p><strong>Adresse</strong><span>${escape(o.address||'—')}</span></p><p><strong>À encaisser</strong><span>${euros(o.expected_total)}</span></p><div class="driver-order-items"><strong>Articles</strong>${items.length?items.map(item=>`<p><span>${escape(item.product_name)}</span><span>${escape(item.quantity)} ${escape(item.unit)}</span></p>`).join(''):'<p>Aucun article détaillé.</p>'}</div>${o.instructions?`<p class="driver-order-instructions">Consigne : ${escape(o.instructions)}</p>`:''}${o.non_delivery_reason?`<p class="driver-order-instructions">Motif : ${escape(o.non_delivery_reason)}</p>`:''}${o.cancellation_reason?`<p class="driver-order-instructions">Annulation : ${escape(o.cancellation_reason)}</p>`:''}${chatPanel}${action?`<div class="driver-row-actions">${action}</div>`:''}</div></details>`;
+      const detail=`<details class="driver-order-details"><summary>Détail de la commande</summary><div><p><strong>Statut</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></p><p><strong>Adresse</strong><span>${escape(o.address||'—')}</span></p><p><strong>À encaisser</strong><span>${euros(o.expected_total)}</span></p><div class="driver-order-items"><strong>Articles</strong>${items.length?items.map(item=>{const unit=displayOrderUnit(item.unit);return `<p><span>${escape(item.product_name)}</span><span>${escape(item.quantity)}${unit?` ${escape(unit)}`:''}</span></p>`;}).join(''):'<p>Aucun article détaillé.</p>'}</div>${o.instructions?`<p class="driver-order-instructions">Consigne : ${escape(o.instructions)}</p>`:''}${o.non_delivery_reason?`<p class="driver-order-instructions">Motif : ${escape(o.non_delivery_reason)}</p>`:''}${o.cancellation_reason?`<p class="driver-order-instructions">Annulation : ${escape(o.cancellation_reason)}</p>`:''}${chatPanel}${action?`<div class="driver-row-actions">${action}</div>`:''}</div></details>`;
       return `<tr><td>#${escape(o.order_number)}${o.source_system==='cali29'?'<small class="muted"> · CALI29</small>':''}</td><td>${escape(o.address||'—')}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span>${detail}</td></tr>`;
     }).join(''):'<tr><td colspan="4">Aucune commande attribuée pour le moment.</td></tr>';
     const orderChatList=document.getElementById('driverOrderChatList'),ordersWithChat=rows.filter(order=>chatsByOrder.has(order.id));
@@ -152,8 +158,15 @@ document.addEventListener('DOMContentLoaded',async()=>{
   document.getElementById('refreshDriver').addEventListener('click',load);
   document.getElementById('driverTours').addEventListener('click',async event=>{
     const button=event.target.closest('.start-tour');if(!button)return;
+    button.disabled=true;
     const {error}=await db.rpc('start_tour',{p_tour_id:button.dataset.id});
-    if(error){console.error(error);return say('Impossible de démarrer. Vérifie que la migration des fonctions métier est installée.',true);}
+    if(error){
+      console.error('Démarrage de tournée refusé:',error);
+      const {data:tour}=await db.from('tours').select('status').eq('id',button.dataset.id).maybeSingle();
+      if(tour?.status==='in_progress'){say('Cette tournée est déjà démarrée.');await load();return;}
+      await load();
+      return say(error.message?.includes('tour_not_startable')?'Cette tournée n’est plus au statut « prévue ». Actualise la page pour voir son état actuel.':'Impossible de démarrer cette tournée. Vérifie que tu es bien le livreur qui lui est affecté et que la tournée est encore « prévue ».',true);
+    }
     say('Tournée démarrée.');await load();
   });
   const actionDialog=document.getElementById('driverActionDialog'),actionForm=document.getElementById('driverActionForm');
