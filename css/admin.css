@@ -1407,3 +1407,6 @@
 
 /* Une seule statistique dans Commandes : les stocks ont leur onglet dédié. */
 .driver-stats{grid-template-columns:minmax(0,1fr);max-width:230px}
+
+/* Le titre de la rubrique distingue la section de la tournée en cours. */
+.driver-module-tours>.driver-module-summary h2{color:#f2f5fb;font-weight:750;text-transform:uppercase;letter-spacing:.045em}
