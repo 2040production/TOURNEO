@@ -15,7 +15,7 @@
   <script src="js/config.js?v=20261210-cali-chat-2" defer></script>
   <script src="js/chat-media.js?v=20261212-chat-media-1" defer></script>
   <script src="js/supabase.js" defer></script>
-  <script src="js/admin.js?v=20261212-cali-stock-canonical-1" defer></script>
+  <script src="js/admin.js?v=20261212-admin-driver-stock-1" defer></script>
   <script src="js/admin-tabs.js?v=20261212-admin-organized-1" defer></script>
 </head>
 <body class="admin-body">
@@ -558,6 +558,18 @@
                     <tbody id="driverDetailStock"><tr><td colspan="4">Chargement…</td></tr></tbody>
                   </table>
                 </div>
+                <form class="admin-form driver-stock-adjustment-form" id="driverStockAdjustmentForm">
+                  <label>Produit à corriger
+                    <select name="product_id" required><option value="" selected disabled>Choisir un produit</option></select>
+                  </label>
+                  <label>Correction
+                    <select name="direction" required><option value="increase">Ajouter au stock du livreur</option><option value="decrease">Retirer du stock du livreur</option></select>
+                  </label>
+                  <label>Quantité<input name="quantity" type="number" min="0.001" step="0.001" required placeholder="Ex. 5"></label>
+                  <label>Motif obligatoire<input name="note" maxlength="250" required placeholder="Ex. correction après erreur de saisie"></label>
+                  <button class="secondary-btn" type="submit">Corriger le stock</button>
+                  <p class="admin-note">Réservé à l’administration. Une correction ne peut pas retirer une quantité déjà réservée pour une commande ; le mouvement reste dans l’historique.</p>
+                </form>
 
                 <p class="admin-note">Solde calculé à partir des mouvements financiers enregistrés (encaissements, remises, dépenses et ajustements). Il ne remplace pas un comptage physique de la caisse.</p>
 

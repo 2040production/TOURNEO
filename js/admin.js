@@ -505,7 +505,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     closuresBody.innerHTML='<tr><td colspan="5">Chargement…</td></tr>';
 
     const [stockRes,cashRes,ordersRes,closuresRes,payrollRes,cashSnapshotRes]=await Promise.all([
-      db.from('stock_balances').select('quantity_on_hand,quantity_reserved,products(name,unit)').eq('driver_id',driverId).order('updated_at',{ascending:false}),
+      db.from('stock_balances').select('product_id,quantity_on_hand,quantity_reserved,products(name,unit)').eq('driver_id',driverId).order('updated_at',{ascending:false}),
       loadAllCashEntries(driverId),
       db.from('orders').select('id',{count:'exact',head:true}).eq('source_system','tourneo').eq('assigned_driver_id',driverId).eq('status','delivered'),
       db.from('tour_closures').select('expected_cash,actual_cash,received_cash,variance,status,submitted_at').eq('driver_id',driverId).order('submitted_at',{ascending:false}).limit(15),
@@ -521,6 +521,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const stock=stockRes.data||[];
     const cash=cashRes.data||[];
     const closures=closuresRes.data||[];
+
+    const stockAdjustmentProduct=document.querySelector('#driverStockAdjustmentForm [name="product_id"]');
+    if(stockAdjustmentProduct){
+      const currentByProduct=new Map(stock.map(row=>[row.product_id,row]));
+      stockAdjustmentProduct.innerHTML='<option value="" disabled>Choisir un produit</option>'+productCatalog.filter(product=>product.active).map(product=>{
+        const current=currentByProduct.get(product.id);
+        const onHand=current?` · en main ${Number(current.quantity_on_hand).toLocaleString('fr-FR',{maximumFractionDigits:3})}`:' · aucun stock';
+        return `<option value="${escape(product.id)}">${escape(product.name)} ${escape(product.unit)}${onHand}</option>`;
+      }).join('');
+      if(stockAdjustmentProduct.options.length>1)stockAdjustmentProduct.selectedIndex=1;
+    }
 
     stockBody.innerHTML=stock.length?stock.map(r=>`<tr><td>${escape(r.products?.name||'Produit')} ${escape(r.products?.unit||'')}</td><td>${escape(r.quantity_on_hand)}</td><td>${escape(r.quantity_reserved)}</td><td>${escape(Number(r.quantity_on_hand)-Number(r.quantity_reserved))}</td></tr>`).join(''):'<tr><td colspan="4">Aucun stock attribué.</td></tr>';
 
@@ -674,6 +685,41 @@ document.addEventListener('DOMContentLoaded', async () => {
     delete form.dataset.actionId;form.reset();await loadDriverDetail(selectedDriverId);say('Correction enregistrée et ajoutée à l’historique.');
     }catch(error){console.error(error);say('Correction non enregistrée : connexion indisponible.',true);}
     finally{button.disabled=false;}
+  });
+
+  document.getElementById('driverStockAdjustmentForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!selectedDriverId)return say('Sélectionne d’abord un livreur.',true);
+    const form=event.currentTarget,values=Object.fromEntries(new FormData(form));
+    const quantity=Number(values.quantity);
+    const note=String(values.note||'').trim();
+    if(!Number.isFinite(quantity)||quantity<=0)return say('Saisis une quantité supérieure à zéro.',true);
+    if(!note)return say('Ajoute un motif pour garder une trace de la correction.',true);
+    const button=form.querySelector('button[type="submit"]');
+    const driverId=selectedDriverId;
+    button.disabled=true;
+    try{
+      const {error}=await db.rpc('admin_adjust_driver_stock',{
+        p_driver_id:driverId,
+        p_product_id:values.product_id,
+        p_delta:quantity*(values.direction==='decrease'?-1:1),
+        p_note:note,
+        p_action_id:form.dataset.actionId||(form.dataset.actionId=crypto.randomUUID())
+      });
+      if(error){
+        console.error('Correction stock livreur refusée :',error);
+        if(error.message?.includes('stock_adjustment_below_reserved'))return say('Correction refusée : une partie de ce stock est réservée à une commande.',true);
+        if(error.message?.includes('driver_stock_would_be_negative'))return say('Correction refusée : le livreur ne possède pas cette quantité disponible.',true);
+        return say('Correction non enregistrée. Vérifie le produit, la quantité et la migration.',true);
+      }
+      delete form.dataset.actionId;
+      form.reset();
+      await Promise.all([loadDriverDetail(driverId),loadCentralStock()]);
+      say('Stock du livreur corrigé. Le mouvement et son motif sont historisés.');
+    }catch(error){
+      console.error(error);
+      say('Correction de stock non enregistrée : connexion indisponible.',true);
+    }finally{button.disabled=false;}
   });
 
   document.getElementById('driverCashMovementForm').addEventListener('submit',async event=>{
