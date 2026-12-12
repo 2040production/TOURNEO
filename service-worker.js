@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v38-driver-ui-scope-fix';
+const CACHE_NAME = 'tourneo-pwa-v39-driver-nav-height-fix';
 
 const APP_FILES = [
   './',
@@ -9,7 +9,7 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css?v=20261212-admin-blue-1',
+  './css/admin.css?v=20261212-driver-mobile-ui-3',
   './css/workflows.css',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',

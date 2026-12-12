@@ -1352,7 +1352,7 @@
  .driver-module-summary{min-height:58px;padding:12px}
  .driver-module-summary h2{font-size:14px}
  .driver-module>.panel,.driver-module-messages>.panel{padding:10px!important}
- .driver-mobile-nav{position:fixed;z-index:50;right:9px;bottom:max(7px,env(safe-area-inset-bottom));left:9px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:6px;border:1px solid #293650;border-radius:16px;background:rgba(10,17,31,.96);box-shadow:0 12px 32px rgba(0,0,0,.42);backdrop-filter:blur(16px)}
+ .driver-mobile-nav{position:fixed;z-index:50;right:9px;bottom:max(7px,env(safe-area-inset-bottom));left:9px;display:grid;height:auto;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto;align-content:stretch;gap:3px;padding:6px;border:1px solid #293650;border-radius:16px;background:rgba(10,17,31,.96);box-shadow:0 12px 32px rgba(0,0,0,.42);backdrop-filter:blur(16px)}
  .driver-mobile-nav a{display:flex;min-width:0;min-height:56px;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:5px 2px;border:1px solid transparent;border-radius:11px;color:#aab7cd;text-decoration:none;-webkit-tap-highlight-color:transparent}
  .driver-mobile-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
  .driver-mobile-nav span{max-width:100%;overflow:hidden;color:inherit;font-size:9px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
