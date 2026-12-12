@@ -51,7 +51,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     chat_already_closed: 'Cette discussion est déjà terminée.',
     bridge_unauthorized: 'Supabase refuse l’appel au pont (401). Vérifie le déploiement avec verify_jwt=false et les secrets du pont.',
     tourneo_orders_unavailable: 'Le pont ne peut pas lire les commandes liées dans TOURNEO. Applique d’abord la migration 008.',
-    invalid_tourneo_session: 'Session expirée : reconnecte-toi.'
+    invalid_tourneo_session: 'Session expirée : reconnecte-toi.',
+    invalid_attachment: 'Photo invalide. Choisis une image JPG, PNG ou WEBP.',
+    attachment_too_large: 'Photo trop volumineuse malgré la compression. Choisis une image plus légère.',
+    attachment_upload_failed: 'La photo n’a pas pu être stockée. Réessaie.'
   })[error.message] || 'La discussion CALI29 est indisponible. Vérifie le déploiement du pont Supabase.';
 
   async function loadCaliChats() {
@@ -74,15 +77,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     thread.innerHTML = '<p class="empty-state">Chargement de la discussion…</p>';
     try {
       const { chat, messages = [] } = await caliChatRequest({ action: 'messages', tourneo_order_id: orderId });
-      thread.innerHTML = `<header class="chat-admin-thread-head"><div><strong>Commande #${escape(chat.tourneo_order_reference || '')}</strong><small>${chat.status === 'open' ? 'Discussion ouverte' : 'Historique · discussion terminée'}</small></div></header><div class="chat-admin-messages">${messages.length ? messages.map(message => `<article class="chat-admin-message ${message.sender_role === 'admin' ? 'is-own' : ''}"><strong>${escape(message.sender_name || message.sender_role)}</strong><small>${date(message.created_at)}</small><p>${escape(message.body)}</p></article>`).join('') : '<p class="empty-state">Aucun message pour le moment.</p>'}</div>${chat.status === 'open' ? '<form class="chat-admin-form" id="adminChatForm"><textarea name="message" maxlength="2000" required placeholder="Écrire au client et au livreur…"></textarea><button class="primary-btn" type="submit">Envoyer</button></form>' : ''}`;
+      thread.innerHTML = `<header class="chat-admin-thread-head"><div><strong>Commande #${escape(chat.tourneo_order_reference || '')}</strong><small>${chat.status === 'open' ? 'Discussion ouverte' : 'Historique · conservation 90 jours après clôture'}</small></div></header><div class="chat-admin-messages">${messages.length ? messages.map(message => `<article class="chat-admin-message ${message.sender_role === 'admin' ? 'is-own' : ''}"><strong>${escape(message.sender_name || message.sender_role)}</strong><small>${date(message.created_at)}</small>${message.attachment_url ? `<a class="chat-image-link" href="${escape(message.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(message.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>` : ''}<p>${escape(message.body)}</p></article>`).join('') : '<p class="empty-state">Aucun message pour le moment.</p>'}</div>${chat.status === 'open' ? '<form class="chat-admin-form" id="adminChatForm"><textarea name="message" maxlength="500" placeholder="Écrire au client et au livreur…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>' : ''}`;
       const messageBox = thread.querySelector('.chat-admin-messages');
       if (messageBox) messageBox.scrollTop = messageBox.scrollHeight;
       document.getElementById('adminChatForm')?.addEventListener('submit', async event => {
         event.preventDefault();
-        const form = event.currentTarget, message = new FormData(form).get('message').trim();
-        if (!message) return;
+        const form = event.currentTarget, formData = new FormData(form), message = String(formData.get('message') || '').trim(), file = formData.get('image');
+        if (!message && !file?.size) return;
         const button = form.querySelector('button'); button.disabled = true;
-        try { await caliChatRequest({ action: 'send', tourneo_order_id: orderId, message }); await showAdminChat(orderId); }
+        try {
+          if (file?.size) { const image = await window.tourneoChatImagePayload(file); await caliChatRequest({ action: 'send_attachment', tourneo_order_id: orderId, message, ...image }); }
+          else await caliChatRequest({ action: 'send', tourneo_order_id: orderId, message });
+          await showAdminChat(orderId);
+        }
         catch (error) { say(chatErrorLabel(error), true); button.disabled = false; }
       });
       document.querySelectorAll('[data-chat-order]').forEach(button => button.classList.toggle('is-selected', button.dataset.chatOrder === orderId));

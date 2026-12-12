@@ -19,6 +19,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const response=await fetch(config.cali29ChatBridgeUrl,{method:'POST',headers:{'Content-Type':'application/json',apikey:config.cali29PublishableKey,Authorization:`Bearer ${token}`},body:JSON.stringify(payload)});
     const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Discussion indisponible.');return result;
   };
+  const chatErrorLabel=error=>({
+    invalid_attachment:'Photo invalide. Choisis une image JPG, PNG ou WEBP.',
+    attachment_too_large:'Photo trop volumineuse malgré la compression. Choisis une image plus légère.',
+    attachment_upload_failed:'La photo n’a pas pu être stockée. Réessaie.'
+  })[error?.message]||error?.message||'Discussion indisponible.';
+  const renderDriverChat=(panel,chat,messages)=>{
+    panel.innerHTML=`<div class="driver-chat-messages">${messages.map(m=>`<article class="driver-chat-message ${m.sender_role==='driver'?'is-own':''}"><strong>${escape(m.sender_name||m.sender_role)}</strong><small>${date(m.created_at)}</small>${m.attachment_url?`<a class="chat-image-link" href="${escape(m.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(m.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join('')||'<p class="admin-note">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="driver-chat-form"><textarea name="message" rows="2" maxlength="500" placeholder="Écrire au client et à l’administration…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="admin-note">Discussion terminée. L’historique reste consultable pendant 90 jours.</p>'}`;
+  };
   let chatsByOrder=new Map(),pendingOrderAction=null;
   let knownAssignedCaliOrderIds=null;
   document.getElementById('driverLogout').addEventListener('click',async()=>{await db.auth.signOut();location.replace('index.html');});
@@ -118,19 +126,23 @@ document.addEventListener('DOMContentLoaded',async()=>{
     panel.hidden=false;panel.innerHTML='<p class="admin-note">Chargement de la discussion…</p>';
     try{
       const {chat,messages=[]}=await chatRequest({action:'read',tourneo_order_id:orderId});
-      panel.innerHTML=`<div class="driver-chat-messages">${messages.map(m=>`<article class="driver-chat-message ${m.sender_role==='driver'?'is-own':''}"><strong>${escape(m.sender_name||m.sender_role)}</strong><small>${date(m.created_at)}</small><p>${escape(m.body)}</p></article>`).join('')||'<p class="admin-note">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="driver-chat-form"><textarea name="message" rows="2" maxlength="2000" placeholder="Écrire au client et à l’administration…" required></textarea><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="admin-note">Discussion terminée. L’historique reste consultable.</p>'}`;
+      renderDriverChat(panel,chat,messages);
       chatButton.textContent='Fermer la discussion';
-    }catch(error){panel.innerHTML=`<p class="admin-note is-error">${escape(error.message)}</p>`;}
+    }catch(error){panel.innerHTML=`<p class="admin-note is-error">${escape(chatErrorLabel(error))}</p>`;}
   });
   document.getElementById('driverOrders').addEventListener('submit',async event=>{
     const chatForm=event.target.closest('.driver-chat-form');if(chatForm){
       event.preventDefault();const row=chatForm.closest('tr'),orderId=row.querySelector('[data-chat-order]')?.dataset.chatOrder;
-      const message=new FormData(chatForm).get('message')?.toString().trim();if(!message)return;
-      try{await chatRequest({action:'send',tourneo_order_id:orderId,message});await chatRequest({action:'read',tourneo_order_id:orderId});
+      const formData=new FormData(chatForm),message=formData.get('message')?.toString().trim()||'',file=formData.get('image');if(!message&&!file?.size)return;
+      const sendButton=chatForm.querySelector('button[type="submit"]');sendButton.disabled=true;
+      try{
+        if(file?.size){const image=await window.tourneoChatImagePayload(file);await chatRequest({action:'send_attachment',tourneo_order_id:orderId,message,...image});}
+        else await chatRequest({action:'send',tourneo_order_id:orderId,message});
+        await chatRequest({action:'read',tourneo_order_id:orderId});
         const {chat,messages=[]}=await chatRequest({action:'messages',tourneo_order_id:orderId});
         const panel=row.querySelector(`[data-chat-panel="${CSS.escape(orderId)}"]`);
-        panel.innerHTML=`<div class="driver-chat-messages">${messages.map(m=>`<article class="driver-chat-message ${m.sender_role==='driver'?'is-own':''}"><strong>${escape(m.sender_name||m.sender_role)}</strong><small>${date(m.created_at)}</small><p>${escape(m.body)}</p></article>`).join('')}</div>${chat.status==='open'?'<form class="driver-chat-form"><textarea name="message" rows="2" maxlength="2000" placeholder="Écrire au client et à l’administration…" required></textarea><button class="primary-btn" type="submit">Envoyer</button></form>':''}`;
-      }catch(error){say(error.message,true);}return;
+        renderDriverChat(panel,chat,messages);
+      }catch(error){say(chatErrorLabel(error),true);sendButton.disabled=false;}return;
     }
   });
   actionForm.addEventListener('submit',async event=>{
