@@ -1361,3 +1361,46 @@
  .driver-mobile-nav a:focus-visible{outline:2px solid #c5b4ff;outline-offset:2px}
  .driver-stats{margin-bottom:9px}
 }
+
+/* TOURNEO admin : profondeur et accents bleu acier, en conservant les couleurs d’état métier. */
+.admin-body { background:radial-gradient(ellipse at 12% 0%,rgba(59,130,246,.16),transparent 32%),radial-gradient(ellipse at 88% 18%,rgba(14,165,233,.09),transparent 28%),#08111f; }
+.admin-workspace { --tourneo-blue:#76baff; --tourneo-blue-strong:#3b82f6; --tourneo-blue-soft:rgba(59,130,246,.16); }
+.admin-workspace .workspace-tabs { border-color:rgba(98,163,232,.16); background:linear-gradient(155deg,rgba(17,35,58,.92),rgba(10,21,37,.94)); box-shadow:0 12px 30px rgba(0,0,0,.2); }
+.admin-workspace .workspace-tab:hover { background:rgba(59,130,246,.11); color:#eef7ff; }
+.admin-workspace .workspace-tab[aria-pressed="true"] { border-color:rgba(105,180,255,.36); background:linear-gradient(115deg,rgba(48,121,199,.3),rgba(29,78,132,.16)); color:#fff; box-shadow:inset 3px 0 #68b4ff,0 6px 20px rgba(0,0,0,.14); }
+.admin-workspace .admin-panel,
+.admin-workspace .sales-panel { border-color:rgba(101,164,225,.16); background:linear-gradient(145deg,rgba(20,39,64,.98),rgba(10,21,37,.98) 76%); box-shadow:0 14px 34px rgba(0,0,0,.2),inset 0 1px rgba(191,224,255,.025); }
+.admin-workspace .stock-operation-card,
+.admin-workspace .stock-chart-card,
+.admin-workspace .stock-inventory-card,
+.admin-workspace .tour-workflow-card,
+.admin-workspace .tour-orders-detail-panel { border-color:rgba(97,164,230,.16); background:linear-gradient(145deg,rgba(18,38,62,.85),rgba(9,19,34,.76)); }
+.admin-workspace .admin-stats .stat-card { border-color:rgba(108,171,234,.17); background:linear-gradient(140deg,rgba(28,55,86,.88),rgba(13,27,46,.98) 76%); box-shadow:0 8px 22px rgba(0,0,0,.16); }
+.admin-workspace .order-form { border-color:rgba(88,157,222,.24); background:linear-gradient(130deg,rgba(49,113,176,.12),rgba(16,31,51,.7)); }
+.admin-workspace .admin-form input:focus,
+.admin-workspace .admin-form select:focus,
+.admin-workspace .stock-chart-select select:focus,
+.admin-workspace .workflow-form input:focus,
+.admin-workspace .workflow-form select:focus { border-color:#66adf5; outline-color:rgba(75,157,243,.42); }
+.admin-workspace .primary-btn { background:linear-gradient(130deg,#438ff0,#2369c3); box-shadow:0 6px 18px rgba(31,104,188,.22); }
+.admin-workspace .primary-btn:hover { background:linear-gradient(130deg,#62a8ff,#347ed6); }
+.admin-workspace .secondary-btn { border-color:rgba(116,173,226,.22); background:linear-gradient(135deg,rgba(29,53,80,.92),rgba(16,31,50,.96)); }
+.admin-workspace .sales-panel-heading h2,
+.admin-workspace .panel-heading h2 { color:#eff7ff; }
+.admin-workspace .admin-disclosure-summary strong,
+.admin-workspace .admin-disclosure-indicator { color:var(--tourneo-blue); border-color:var(--tourneo-blue); }
+.admin-workspace .tour-workflow-kicker,
+.admin-workspace .tour-order-count { color:#8fcaff; }
+.admin-workspace .tour-inspect-toggle { border-color:rgba(95,165,235,.22); background:rgba(48,115,180,.07); }
+.admin-workspace .tour-inspect-toggle:hover,
+.admin-workspace .tour-inspect-toggle[aria-expanded="true"] { border-color:rgba(107,183,255,.48); background:linear-gradient(115deg,rgba(45,115,185,.18),rgba(22,57,94,.12)); }
+.admin-workspace .tour-order-total { color:#91caff; }
+.admin-workspace .tour-orders-detail-panel h4 { color:#cfe7ff; }
+.admin-workspace .orders-workflow-tab.is-active { border-color:rgba(106,179,248,.42); background:linear-gradient(120deg,rgba(50,128,203,.3),rgba(24,73,125,.18)); }
+@media (max-width:850px) {
+  .workspace-tabs-mobile { border-color:rgba(106,174,238,.22); background:rgba(9,19,34,.97); }
+  .workspace-tabs-mobile .workspace-tab[aria-pressed="true"],
+  .workspace-tabs-mobile .workspace-more-toggle[data-current="true"],
+  .workspace-tabs-mobile .workspace-more-toggle.is-open { border-color:rgba(105,180,255,.34); background:linear-gradient(145deg,rgba(52,126,200,.25),rgba(21,62,103,.2)); color:#f2f8ff; box-shadow:inset 0 2px #72bdff; }
+  .workspace-tabs-mobile .mobile-tab-number { color:#8fcaff; }
+}

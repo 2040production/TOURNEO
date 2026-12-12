@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v36-driver-mobile-ui';
+const CACHE_NAME = 'tourneo-pwa-v37-admin-blue-theme';
 
 const APP_FILES = [
   './',
@@ -9,7 +9,7 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css?v=20261213-driver-mobile-ui-1',
+  './css/admin.css?v=20261212-admin-blue-1',
   './css/workflows.css',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
