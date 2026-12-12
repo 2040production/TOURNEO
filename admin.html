@@ -8,8 +8,8 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261212-cali-stock-canonical-1">
-  <link rel="stylesheet" href="css/workflows.css">
+  <link rel="stylesheet" href="css/admin.css?v=20261212-admin-disclosures-1">
+  <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js?v=20261210-cali-chat-2" defer></script>
@@ -271,21 +271,25 @@
               </div>
 
               <div class="tour-workflows-grid">
-                <section class="tour-workflow-card tour-create-card">
-                  <span class="tour-workflow-kicker">1 · ORGANISATION</span>
-                  <h3>Créer une tournée</h3>
-                  <p>Choisis toi-même le livreur qui recevra cette tournée.</p>
+                <details class="tour-workflow-card tour-create-card admin-disclosure">
+                  <summary class="admin-disclosure-summary">
+                    <span class="tour-workflow-kicker">1 · ORGANISATION</span>
+                    <span class="admin-disclosure-copy"><strong>Créer une tournée</strong><small>Choisis toi-même le livreur qui recevra cette tournée.</small></span>
+                    <span class="admin-disclosure-indicator" aria-hidden="true"></span>
+                  </summary>
                   <form class="admin-form workflow-form" id="tourForm">
                     <label>Livreur
                       <select name="driver_id" id="tourDriver" required><option value="" selected disabled>Choisir un livreur</option></select>
                     </label>
                     <button class="primary-btn" type="submit">Créer la tournée</button>
                   </form>
-                </section>
-                <section class="tour-workflow-card tour-assign-card">
-                  <span class="tour-workflow-kicker">2 · DISPATCH</span>
-                  <h3>Affecter une commande</h3>
-                  <p>Les commandes TOURNEO disponibles et les commandes CALI29 validées apparaissent ici. Sélectionne le livreur puis sa tournée.</p>
+                </details>
+                <details class="tour-workflow-card tour-assign-card admin-disclosure">
+                  <summary class="admin-disclosure-summary">
+                    <span class="tour-workflow-kicker">2 · DISPATCH</span>
+                    <span class="admin-disclosure-copy"><strong>Affecter une commande</strong><small>Commandes TOURNEO et CALI29 validées. Sélectionne le livreur et sa tournée.</small></span>
+                    <span class="admin-disclosure-indicator" aria-hidden="true"></span>
+                  </summary>
                   <form class="admin-form workflow-form" id="assignForm">
                     <label>Commande à affecter
                       <select name="order_id" id="assignOrder" required><option value="" selected disabled>Choisir une commande</option></select>
@@ -298,7 +302,7 @@
                     </label>
                     <button class="primary-btn" type="submit">Affecter à cette tournée</button>
                   </form>
-                </section>
+                </details>
               </div>
               <div class="tour-tracking-heading"><div><span class="tour-workflow-kicker">3 · SUIVI</span><h3>Avancement des tournées</h3><p>Clique sur une ligne pour consulter ses commandes. La clôture devient possible une fois toutes les commandes terminées ; elle enregistre la remise d’espèces et la déduit du solde du livreur.</p></div><button class="secondary-btn" id="refreshTours" type="button">Actualiser</button></div>
               <div class="admin-table-wrap">
@@ -324,8 +328,11 @@
               </div>
 
               <div class="stock-dashboard">
-                <div class="stock-operation-card">
-                  <h3>Mouvement de stock</h3>
+                <details class="stock-operation-card admin-disclosure">
+                  <summary class="admin-disclosure-summary">
+                    <span class="admin-disclosure-copy"><strong>Mouvement de stock</strong><small>Ajouter à la réserve ou transférer vers un livreur.</small></span>
+                    <span class="admin-disclosure-indicator" aria-hidden="true"></span>
+                  </summary>
 
                   <form class="admin-form workflow-form" id="stockForm">
                     <label>Opération
@@ -355,7 +362,7 @@
 
                     <button class="primary-btn" type="submit">Valider le mouvement</button>
                   </form>
-                </div>
+                </details>
 
                 <div class="stock-chart-card">
                   <div class="stock-chart-heading">
@@ -467,8 +474,10 @@
                   <article><small>Clôtures en attente</small><strong id="driverPendingClosures">—</strong></article>
                 </div>
 
-                <p class="admin-note" id="driverCashOpeningStatus">Chargement du solde initial…</p>
-                <form class="admin-form driver-cash-movement-form" id="driverCashOpeningForm">
+                <details class="driver-detail-disclosure admin-disclosure">
+                  <summary class="admin-disclosure-summary"><span class="admin-disclosure-copy"><strong>Caisse et rémunération</strong><small>Soldes, remises, primes et paiements du livreur.</small></span><span class="admin-disclosure-indicator" aria-hidden="true"></span></summary>
+                  <p class="admin-note" id="driverCashOpeningStatus">Chargement du solde initial…</p>
+                  <form class="admin-form driver-cash-movement-form" id="driverCashOpeningForm">
                   <label>Solde initial (€)
                     <input name="amount" type="number" min="0" step="0.01" required placeholder="Ex. 150,00">
                   </label>
@@ -545,14 +554,17 @@
                   <button class="primary-btn" type="submit">Enregistrer le mouvement</button>
                   <p class="admin-note">Une prime augmente le dû sans toucher à la caisse. Un paiement diminue le dû; la caisse n’est débitée que si l’origine sélectionnée est la caisse du livreur.</p>
                 </form>
-                <div class="admin-table-wrap">
+                  <div class="admin-table-wrap">
                   <table class="admin-table"><thead><tr><th>Date</th><th>Mouvement</th><th>Période</th><th>Montant</th><th>Note</th></tr></thead>
                     <tbody id="driverDetailPayroll"><tr><td colspan="5">Chargement…</td></tr></tbody>
                   </table>
-                </div>
+                  </div>
+                </details>
 
-                <h4>Stock actuel</h4>
-                <div class="admin-table-wrap">
+                <details class="driver-detail-disclosure admin-disclosure">
+                  <summary class="admin-disclosure-summary"><span class="admin-disclosure-copy"><strong>Stock du livreur</strong><small>Consulter et corriger les quantités disponibles.</small></span><span class="admin-disclosure-indicator" aria-hidden="true"></span></summary>
+                  <h4>Stock actuel</h4>
+                  <div class="admin-table-wrap">
                   <table class="admin-table">
                     <thead><tr><th>Produit</th><th>En main</th><th>Réservé</th><th>Disponible</th></tr></thead>
                     <tbody id="driverDetailStock"><tr><td colspan="4">Chargement…</td></tr></tbody>
@@ -569,9 +581,12 @@
                   <label>Motif obligatoire<input name="note" maxlength="250" required placeholder="Ex. correction après erreur de saisie"></label>
                   <button class="secondary-btn" type="submit">Corriger le stock</button>
                   <p class="admin-note">Réservé à l’administration. Une correction ne peut pas retirer une quantité déjà réservée pour une commande ; le mouvement reste dans l’historique.</p>
-                </form>
+                  </form>
+                </details>
 
-                <p class="admin-note">Solde calculé à partir des mouvements financiers enregistrés (encaissements, remises, dépenses et ajustements). Il ne remplace pas un comptage physique de la caisse.</p>
+                <details class="driver-detail-disclosure admin-disclosure">
+                  <summary class="admin-disclosure-summary"><span class="admin-disclosure-copy"><strong>Historique et clôtures</strong><small>Revoir les mouvements de caisse et les clôtures récentes.</small></span><span class="admin-disclosure-indicator" aria-hidden="true"></span></summary>
+                  <p class="admin-note">Solde calculé à partir des mouvements financiers enregistrés (encaissements, remises, dépenses et ajustements). Il ne remplace pas un comptage physique de la caisse.</p>
 
                 <h4>Historique complet de caisse</h4>
                 <div class="admin-table-wrap">
@@ -579,7 +594,7 @@
                     <thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Note</th></tr></thead>
                     <tbody id="driverDetailCash"><tr><td colspan="4">Chargement…</td></tr></tbody>
                   </table>
-                </div>
+                  </div>
 
                 <h4>Dernières clôtures</h4>
                 <div class="admin-table-wrap">
@@ -587,7 +602,8 @@
                     <thead><tr><th>Date</th><th>Attendu</th><th>Déclaré</th><th>Reçu</th><th>Statut</th></tr></thead>
                     <tbody id="driverDetailClosures"><tr><td colspan="5">Chargement…</td></tr></tbody>
                   </table>
-                </div>
+                  </div>
+                </details>
               </section>
             </section>
 
