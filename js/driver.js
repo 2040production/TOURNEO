@@ -129,7 +129,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     ]);
     if(ordersError||toursError){say('Les commandes ou tournées ne sont pas disponibles. Recharge ou contacte l’administrateur.',true);return;}
     const rows=orders||[],openTours=tours||[];document.getElementById('driverOrdersCount').textContent=rows.length;
-    const inProgressTourIds=new Set(openTours.filter(t=>t.status==='in_progress').map(t=>t.id));
+    const startableTours=new Map(openTours.filter(t=>['planned','in_progress'].includes(t.status)).map(t=>[t.id,t]));
     let orderChatsUnavailable=false;
     try{const result=await chatRequest({action:'list'});chatsByOrder=new Map((result.chats||[]).map(chat=>[chat.tourneo_order_id,chat]));}
     catch(error){console.warn('Discussions CALI29 indisponibles pour le livreur:',error);chatsByOrder=new Map();orderChatsUnavailable=true;}
@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     previousOrderStatuses=Object.fromEntries(rows.map(order=>[order.id,order.status]));try{localStorage.setItem(orderStatusStorageKey,JSON.stringify(previousOrderStatuses));}catch{}
     document.getElementById('driverOrders').innerHTML=rows.length?rows.map(o=>{
       let action='';
-      if(o.status==='assigned')action=`${inProgressTourIds.has(o.tour_id)?`<button class="primary-btn driver-action" data-action="in_delivery" data-id="${escape(o.id)}">Démarrer la livraison</button>`:'<button class="primary-btn" type="button" disabled title="Démarre d’abord la tournée associée">Démarre la tournée pour livrer</button>'}<button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
+      if(o.status==='assigned'){const tour=startableTours.get(o.tour_id);action=`${tour?`<button class="primary-btn driver-action" data-action="in_delivery" data-id="${escape(o.id)}">${tour.status==='planned'?'Démarrer la tournée et la livraison':'Démarrer la livraison'}</button>`:'<button class="primary-btn" type="button" disabled title="La tournée associée n’est pas disponible">Tournée indisponible</button>'}<button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;}
       if(o.status==='in_delivery')action=`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Livrée</button><button class="secondary-btn driver-action" data-action="not_delivered" data-id="${escape(o.id)}">Non livrée</button><button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
       const items=o.order_items||[],chat=chatsByOrder.get(o.id);
       const chatPanel=chat?`<button class="secondary-btn driver-chat-toggle" type="button" data-chat-order="${escape(o.id)}">Discussion avec le client${chat.unread_count?` · ${chat.unread_count} non lu${chat.unread_count>1?'s':''}`:''}</button><div class="driver-chat-inline" data-chat-panel="${escape(o.id)}" data-order-chat-id="${escape(o.id)}" hidden></div>`:'';
