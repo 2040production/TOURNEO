@@ -1,4 +1,4 @@
-TOURNEO — Correctif admin.js refresh non défini
+supabase/migrations/202612130005_admin_order_status_override.sqlTOURNEO — Correctif admin.js refresh non défini
 
 Remplacer ces trois fichiers à la racine du projet TOURNEO :
 - admin.html
