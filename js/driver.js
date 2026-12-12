@@ -5,6 +5,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const say=(text,bad=false)=>{alertBox.textContent=text;alertBox.hidden=false;alertBox.classList.toggle('is-error',bad);};
   const statusLabel=status=>({'pending':'À attribuer','assigned':'À livrer','in_delivery':'En livraison','delivered':'Livrée','not_delivered':'Non livrée','cancelled':'Annulée'})[status]||status;
   const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
+  const syncCustomerOrderStatus=async()=>{
+    try{
+      const {data,error}=await db.functions.invoke('sync-cali29-status',{body:{}});
+      return !error&&data?.success===true&&Number(data.failed||0)===0&&Number(data.pending||0)===0;
+    }catch(error){console.warn('Synchronisation du statut CALI29 différée:',error);return false;}
+  };
   if(!db)return say('Connexion Supabase indisponible.');
   const {data:sessionData}=await db.auth.getSession(); const user=sessionData.session?.user;
   if(!user)return location.replace('index.html');
@@ -137,7 +143,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
       if(status==='in_delivery'){
         const {error}=await db.rpc('record_order_outcome',{p_order_id:actionButton.dataset.id,p_status:status,p_collected_amount:null,p_reason:'',p_action_id:crypto.randomUUID()});
         if(error){console.error(error);return say('Démarrage refusé : vérifie la tournée et ta connexion.',true);}
-        say('Livraison démarrée.');await load();return;
+        const synced=await syncCustomerOrderStatus();
+        say(synced?'Livraison démarrée. Le client et le tableau admin sont à jour.':'Livraison démarrée dans TOURNEO ; la mise à jour du compte CALI29 est en attente de reprise.');await load();return;
       }
       pendingOrderAction={id:actionButton.dataset.id,status};
       const needsAmount=status==='delivered',needsReason=['not_delivered','cancelled'].includes(status);
@@ -184,7 +191,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const {error}=await db.rpc('record_order_outcome',{p_order_id:pendingOrderAction.id,p_status:pendingOrderAction.status,p_collected_amount:amount,p_reason:reason,p_action_id:crypto.randomUUID()});
     if(error){console.error(error);return say(error.message?.includes('delivery_reason_required')?'Le motif est obligatoire.':'Action refusée. Vérifie la connexion et la migration métier.',true);}
     const completedStatus=pendingOrderAction.status;closeActionDialog();
-    say(completedStatus==='delivered'?'Livraison enregistrée. L’encaissement et le stock ont été mis à jour.':completedStatus==='not_delivered'?'Non-livraison enregistrée et motif transmis à l’administration.':completedStatus==='cancelled'?'Annulation enregistrée et motif transmis à l’administration.':'Statut mis à jour.');await load();
+    const synced=await syncCustomerOrderStatus();
+    const syncNote=synced?'':' La synchronisation du compte CALI29 est en attente de reprise.';
+    say((completedStatus==='delivered'?'Livraison enregistrée. L’encaissement et le stock ont été mis à jour.':completedStatus==='not_delivered'?'Non-livraison enregistrée et motif transmis à l’administration.':completedStatus==='cancelled'?'Annulation enregistrée et motif transmis à l’administration.':'Statut mis à jour.')+syncNote);await load();
   });
   await load();await loadInternalChats();
   db.channel(`tourneo-driver-${user.id}`).on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:`assigned_driver_id=eq.${user.id}`},load)

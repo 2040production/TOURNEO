@@ -15,13 +15,25 @@ Deno.serve(async (req) => {
     const { data: auth, error: authError } = await caller.auth.getUser();
     if (authError || !auth.user) return reply({ error: "authentication_required" }, 401);
     const { data: profile, error: profileError } = await caller.from("profiles").select("role,active").eq("id", auth.user.id).maybeSingle();
-    if (profileError || !profile?.active || profile.role !== "admin") return reply({ error: "admin_required" }, 403);
+    if (profileError || !profile?.active || !["admin", "driver"].includes(profile.role)) return reply({ error: "active_team_member_required" }, 403);
     const endpoint = Deno.env.get("CALI29_STATUS_SYNC_URL");
     const token = Deno.env.get("CALI29_STATUS_SYNC_TOKEN");
     const apiKey = Deno.env.get("CALI29_STATUS_SYNC_API_KEY");
     if (!endpoint || !token || !apiKey) return reply({ error: "cali29_sync_not_configured" }, 503);
     const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: events, error } = await db.from("cali29_status_sync_outbox").select("id,external_reference,operational_order_id,status,event_key,attempts").is("delivered_at", null).order("id").limit(50);
+    let ownedOrderIds: string[] | null = null;
+    if (profile.role === "driver") {
+      const { data: ownedOrders, error: ownedOrdersError } = await db.from("orders").select("id")
+        .eq("assigned_driver_id", auth.user.id)
+        .in("status", ["in_delivery", "delivered", "not_delivered", "cancelled"])
+        .limit(500);
+      if (ownedOrdersError) throw ownedOrdersError;
+      ownedOrderIds = (ownedOrders || []).map((order) => order.id);
+      if (!ownedOrderIds.length) return reply({ success: true, processed: 0, delivered: 0, failed: 0, pending: 0 });
+    }
+    let eventQuery = db.from("cali29_status_sync_outbox").select("id,external_reference,operational_order_id,status,event_key,attempts").is("delivered_at", null).order("id").limit(50);
+    if (ownedOrderIds) eventQuery = eventQuery.in("operational_order_id", ownedOrderIds);
+    const { data: events, error } = await eventQuery;
     if (error) throw error;
     let delivered = 0, failed = 0;
     for (const event of events || []) {
@@ -37,7 +49,9 @@ Deno.serve(async (req) => {
         failed++;
       }
     }
-    const { count: pending } = await db.from("cali29_status_sync_outbox").select("id", { count: "exact", head: true }).is("delivered_at", null);
+    let pendingQuery = db.from("cali29_status_sync_outbox").select("id", { count: "exact", head: true }).is("delivered_at", null);
+    if (ownedOrderIds) pendingQuery = pendingQuery.in("operational_order_id", ownedOrderIds);
+    const { count: pending } = await pendingQuery;
     return reply({ success: true, processed: (events || []).length, delivered, failed, pending: pending || 0 });
   } catch (error) {
     console.error("sync-cali29-status", error);
