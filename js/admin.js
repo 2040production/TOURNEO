@@ -173,7 +173,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('refreshChats').addEventListener('click', async () => { await loadCaliChats(); if (selectedCaliChatOrder) await showAdminChat(selectedCaliChatOrder); });
   window.setInterval(() => {
-    if (selectedCaliChatOrder && document.visibilityState === 'visible') void refreshCaliAdminChatMessages(selectedCaliChatOrder);
+    // Une discussion clôturée est un historique immuable : ne plus la sonder
+    // en boucle. Le formulaire n’existe que tant que le chat est ouvert.
+    if (selectedCaliChatOrder && document.visibilityState === 'visible' && document.getElementById('adminChatForm')) {
+      void refreshCaliAdminChatMessages(selectedCaliChatOrder);
+    }
   }, 8000);
 
   let internalContacts=[],internalChats=[],selectedInternalChatId=null;
