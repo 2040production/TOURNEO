@@ -35,9 +35,29 @@ Deno.serve(async (req) => {
     if (ownedOrderIds) eventQuery = eventQuery.in("operational_order_id", ownedOrderIds);
     const { data: events, error } = await eventQuery;
     if (error) throw error;
-    let delivered = 0, failed = 0;
+    let delivered = 0, failed = 0, superseded = 0;
     for (const event of events || []) {
       try {
+        // If a later event for this order was already accepted by CALI29,
+        // never replay an obsolete status (for example confirmed after cancelled).
+        const { data: newerDelivered, error: newerError } = await db.from("cali29_status_sync_outbox")
+          .select("id,event_key,status")
+          .eq("external_reference", event.external_reference)
+          .gt("id", event.id)
+          .not("delivered_at", "is", null)
+          .order("id", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (newerError) throw newerError;
+        if (newerDelivered) {
+          const { error: supersedeError } = await db.from("cali29_status_sync_outbox")
+            .update({ delivered_at: new Date().toISOString(), attempts: event.attempts + 1,
+              last_error: `Superseded by delivered event ${newerDelivered.event_key}`.slice(0, 1000) })
+            .eq("id", event.id).is("delivered_at", null);
+          if (supersedeError) throw supersedeError;
+          superseded++;
+          continue;
+        }
         const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", apikey: apiKey, "x-tourneo-sync-token": token }, body: JSON.stringify({ reference: event.external_reference, status: event.status, event_key: event.event_key, tourneo_order_id: event.operational_order_id }) });
         if (!response.ok) throw new Error(`CALI29 HTTP ${response.status}: ${(await response.text()).slice(0, 300)}`);
         const { error: updateError } = await db.from("cali29_status_sync_outbox").update({ delivered_at: new Date().toISOString(), attempts: event.attempts + 1, last_error: null }).eq("id", event.id).is("delivered_at", null);
@@ -52,7 +72,7 @@ Deno.serve(async (req) => {
     let pendingQuery = db.from("cali29_status_sync_outbox").select("id", { count: "exact", head: true }).is("delivered_at", null);
     if (ownedOrderIds) pendingQuery = pendingQuery.in("operational_order_id", ownedOrderIds);
     const { count: pending } = await pendingQuery;
-    return reply({ success: true, processed: (events || []).length, delivered, failed, pending: pending || 0 });
+    return reply({ success: true, processed: (events || []).length, delivered, superseded, failed, pending: pending || 0 });
   } catch (error) {
     console.error("sync-cali29-status", error);
     return reply({ error: error instanceof Error ? error.message : "sync_failed" }, 500);

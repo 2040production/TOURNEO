@@ -380,7 +380,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       if(error)throw error;
       const state=document.getElementById('caliSyncState');
-      if(state)state.textContent=data?.failed?`${data.failed} statut(s) en attente de nouvel essai.`:data?.pending?`${data.pending} statut(s) restent à synchroniser.`:'Statuts CALI29 synchronisés.';
+      if(state)state.textContent=data?.failed?`${data.failed} statut(s) en attente de nouvel essai.`:data?.pending?`${data.pending} statut(s) restent à synchroniser.`:data?.superseded?`${data.superseded} ancien(s) statut(s) ignoré(s) : une mise à jour plus récente est déjà reçue.`:'Statuts CALI29 synchronisés.';
       if(data?.failed)console.warn('Synchronisation CALI29: certains changements restent dans la file et seront réessayés.',data);
       return data;
     }catch(error){const state=document.getElementById('caliSyncState');if(state)state.textContent='Synchronisation indisponible · les changements restent en attente.';console.warn('Synchronisation différée des statuts CALI29; la file durable sera reprise au prochain rafraîchissement.',error);return null;}
