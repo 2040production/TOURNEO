@@ -297,7 +297,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const isCaliOrder=o.source_system==='cali29'||linkedCaliOrder;
       const chatAction=isCaliOrder&&chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>` : '';
       const sourceLabel=isCaliOrder?'Commande CALI29':'Saisie TOURNEO';
-      return `<tr><td><strong>#${escape(o.order_number)}</strong><small class="order-source-badge ${isCaliOrder?'is-cali29':'is-tourneo'}">${sourceLabel}</small>${isCaliOrder&&o.external_reference?`<small>Réf. ${escape(o.external_reference)}</small>`:''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td>${chatAction}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}</td></tr>`;
+      return `<tr><td><strong>#${escape(o.order_number)}</strong><small class="order-source-badge ${isCaliOrder?'is-cali29':'is-tourneo'}">${sourceLabel}</small>${isCaliOrder&&o.external_reference?`<small>Réf. ${escape(o.external_reference)}</small>`:''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td class="order-row-actions">${chatAction}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}<button class="text-btn admin-delete-order" type="button" data-delete-order="${escape(o.id)}" data-confirm-reference="${escape(o.order_number)}" aria-label="Supprimer définitivement la commande ${escape(o.order_number)}">× Supprimer</button></td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
   }
 
@@ -392,7 +392,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         &&(!operationOrder||(status==='cancelled'&&operationOrder.status==='cancelled'));
       const amount=euros(Number(order.total)*100);
       const address=caliAddress(order.delivery)||'Adresse non renseignée';
-      return `<tr class="cali-inbox-row status-${escape(status)}" data-cali-order-row="${escape(order.id)}"><td><button class="cali-order-open" type="button" data-open-cali-order="${escape(order.id)}"><span class="cali-order-open-head"><strong>${escape(order.external_reference)}</strong><span class="order-status status-${escape(status)}">${escape(statusText)}</span></span><small>Reçue le ${date(order.received_at)}</small><span class="cali-order-open-mobile"><strong>${amount}</strong><small>${escape(address)}</small></span><small class="cali-order-open-hint">Ouvrir la fiche</small></button></td><td><small>${escape(address)}</small>${order.delivery?.heureSouhaitee ? `<small style="display:block">Souhait : ${escape(order.delivery.heureSouhaitee)}</small>` : ''}${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td><small>${(order.items||[]).map(item=>`${escape(caliStockQuantity(item))} G × ${escape(displayOrderName(item.name))}`).join('<br>')||'—'}</small></td><td><strong>${amount}</strong></td><td><span class="order-status status-${escape(status)}">${escape(statusText)}</span></td><td>${assignment}${canArchive?'<small>Ouvre la fiche pour traiter ou archiver.</small>':''}</td></tr>`;
+      return `<tr class="cali-inbox-row status-${escape(status)}" data-cali-order-row="${escape(order.id)}"><td><div class="cali-order-row-actions"><button class="cali-order-open" type="button" data-open-cali-order="${escape(order.id)}"><span class="cali-order-open-head"><strong>${escape(order.external_reference)}</strong><span class="order-status status-${escape(status)}">${escape(statusText)}</span></span><small>Reçue le ${date(order.received_at)}</small><span class="cali-order-open-mobile"><strong>${amount}</strong><small>${escape(address)}</small></span><small class="cali-order-open-hint">Ouvrir la fiche</small></button><button class="text-btn admin-delete-order" type="button" data-delete-cali-order="${escape(order.id)}" data-confirm-reference="${escape(order.external_reference)}" aria-label="Supprimer définitivement la commande CALI29 ${escape(order.external_reference)}" title="Supprimer définitivement">×</button></div></td><td><small>${escape(address)}</small>${order.delivery?.heureSouhaitee ? `<small style="display:block">Souhait : ${escape(order.delivery.heureSouhaitee)}</small>` : ''}${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td><small>${(order.items||[]).map(item=>`${escape(caliStockQuantity(item))} G × ${escape(displayOrderName(item.name))}`).join('<br>')||'—'}</small></td><td><strong>${amount}</strong></td><td><span class="order-status status-${escape(status)}">${escape(statusText)}</span></td><td>${assignment}${canArchive?'<small>Ouvre la fiche pour traiter ou archiver.</small>':''}</td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande CALI29 reçue.</td></tr>';
   }
 
@@ -1594,6 +1594,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const noteField=document.getElementById('adminWorkflowNoteField'),noteInput=noteField.querySelector('textarea');
     noteField.hidden=details.noteHidden||false;noteInput.required=Boolean(details.noteRequired);noteInput.value='';
     noteInput.placeholder=details.type==='admin_order_status'?'Ex. confirmation téléphonique du livreur, erreur de statut…':'Saisir une note';
+    const referenceField=document.getElementById('adminWorkflowConfirmReferenceField'),referenceInput=referenceField.querySelector('input');
+    referenceField.hidden=details.type!=='hard_delete_order';referenceInput.required=details.type==='hard_delete_order';referenceInput.value='';referenceInput.placeholder=details.confirmReference||'';
     const confirmButton=workflowForm.querySelector('[type="submit"]');if(confirmButton)confirmButton.textContent=details.confirmLabel||'Confirmer';
     workflowDialog.showModal();
   };
@@ -1615,9 +1617,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     const chatButton = event.target.closest('[data-chat-order]');
     if (chatButton) { document.querySelector('[data-tab-target="chats"]')?.click(); await showAdminChat(chatButton.dataset.chatOrder); return; }
     const button=event.target.closest('.admin-cancel');
+    const deleteButton=event.target.closest('[data-delete-order]');
+    if(deleteButton){
+      const order=ordersCache.find(item=>item.id===deleteButton.dataset.deleteOrder);if(!order)return;
+      openAdminWorkflow({type:'hard_delete_order',id:order.id,title:'Supprimer définitivement la commande',confirmReference:String(order.order_number),
+        description:`La commande #${order.order_number} sera supprimée de TOURNEO et, si elle vient de CALI29, de la file correspondante. Les écritures déjà enregistrées de stock et de caisse seront conservées dans l’historique, détachées de la commande. Cette action est irréversible. Recopie la référence et indique un motif.`,noteRequired:true,confirmLabel:'Supprimer définitivement'});return;
+    }
     if(!button)return;
     openAdminWorkflow({type:'cancel_order',id:button.dataset.id,title:'Annuler la commande',
       description:'La commande restera dans l’historique. Le motif sera visible par le livreur et l’administration.',noteHidden:false,noteRequired:false});
+  });
+
+  document.getElementById('caliOrdersTable').addEventListener('click',event=>{
+    const button=event.target.closest('[data-delete-cali-order]');if(!button)return;
+    const order=caliOrdersCache.find(item=>item.id===button.dataset.deleteCaliOrder);if(!order)return;
+    openAdminWorkflow({type:'hard_delete_order',caliId:order.id,title:'Supprimer définitivement la commande CALI29',confirmReference:order.external_reference,
+      description:`La commande CALI29 ${order.external_reference} sera supprimée de la file et, si elle est liée, de TOURNEO. Les mouvements de stock et de caisse déjà enregistrés resteront dans l’historique, détachés de la commande. Cette action est irréversible. Recopie la référence et indique un motif.`,noteRequired:true,confirmLabel:'Supprimer définitivement'});
   });
 
   workflowForm.addEventListener('submit',async event=>{
@@ -1625,7 +1640,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const data=new FormData(workflowForm),note=String(data.get('note')||'').trim();
     const submit=workflowForm.querySelector('[type="submit"]');submit.disabled=true;
     let error=null;
-    if(pendingAdminWorkflow.type==='cali_decision'){
+    if(pendingAdminWorkflow.type==='hard_delete_order'){
+      const confirmation=String(data.get('confirm_reference')||'').trim();
+      if(confirmation!==pendingAdminWorkflow.confirmReference){submit.disabled=false;return say('La référence recopiée ne correspond pas. Rien n’a été supprimé.',true);}
+      if(!note){submit.disabled=false;return say('Indique le motif de suppression.',true);}
+      const result=await db.rpc('admin_delete_order',{p_order_id:pendingAdminWorkflow.id||null,p_cali29_order_id:pendingAdminWorkflow.caliId||null,p_confirm_reference:confirmation,p_reason:note});error=result.error;
+    }else if(pendingAdminWorkflow.type==='cali_decision'){
       if(pendingAdminWorkflow.noteRequired&&!note){submit.disabled=false;return say('Indique le motif du refus.',true);}
       const result=await db.rpc('admin_set_cali29_order_decision',{p_order_id:pendingAdminWorkflow.id,p_decision:pendingAdminWorkflow.decision,p_reason:note});error=result.error;
     }else if(pendingAdminWorkflow.type==='archive_cali29'){
@@ -1656,6 +1676,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(error){
       console.error('Action admin refusée:',{code:error.code,message:error.message,details:error.details,hint:error.hint});
       if(error.message?.includes('order_delivery_started'))return say('La commande a déjà été prise en charge. Termine-la ou utilise la procédure adaptée avant de la retirer.',true);
+      if(pendingAdminWorkflow.type==='hard_delete_order')return say(`Suppression refusée : ${error.message||'erreur inconnue'}. Aucune donnée n’a été supprimée.`,true);
       if(pendingAdminWorkflow.type==='remove_tour_order')return say('La commande n’a pas pu être retirée. Actualise le suivi et vérifie que sa tournée est encore ouverte.',true);
       if(error.message?.includes('insufficient_driver_cash'))return say('La remise dépasse le solde de caisse enregistré pour ce livreur. Vérifie le montant et ses mouvements.',true);
       if(error.message?.includes('tour_has_active_orders'))return say('La tournée contient une commande en attente ou en cours de livraison. Réaffecte-la avant d’annuler.',true);
@@ -1673,7 +1694,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       return say(message,true);
     }
     const completed=pendingAdminWorkflow;workflowDialog.close();pendingAdminWorkflow=null;
-    if(completed.type==='cali_decision'){
+    if(completed.type==='hard_delete_order'){
+      say('Commande supprimée définitivement. Les mouvements de stock et de caisse restent traçables.');
+      await Promise.all([loadOrders(),loadCaliOrders(),loadTours(),loadClosures()]);
+    }else if(completed.type==='cali_decision'){
       say(completed.decision==='validated'?'Commande CALI29 validée. Elle est maintenant disponible dans les affectations.':'Refus enregistré pour la commande CALI29.');
       await Promise.all([loadCaliOrders(),loadOrders()]);
       await syncCaliStatus();
