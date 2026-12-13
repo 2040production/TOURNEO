@@ -104,8 +104,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const { chats = [] } = await caliChatRequest({ action: 'list' });
       caliChats = chats;
-      const selectedChat = chats.find(chat => chat.tourneo_order_id === selectedCaliChatOrder);
-      if (selectedChat) selectedCaliChatStatus = selectedChat.status;
       const list = document.getElementById('adminChatList');
       list.innerHTML = chats.length ? chats.map(chat => `<button type="button" class="chat-admin-item${chat.tourneo_order_id === selectedCaliChatOrder ? ' is-selected' : ''}" data-chat-order="${escape(chat.tourneo_order_id)}"><strong>Commande #${escape(chat.orders?.order_number || chat.tourneo_order_reference || 'CALI29')}</strong><small>${escape(chat.orders?.customer_name || 'Client connecté')} · ${chat.status === 'open' ? 'Ouverte' : `Terminée · ${chat.close_reason === 'delivered' ? 'livrée' : 'annulée'}`}</small></button>`).join('') : '<p class="empty-state">Aucune discussion. Ouvre un chat depuis une commande CALI29.</p>';
       return true;
