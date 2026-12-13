@@ -84,6 +84,16 @@ document.addEventListener('DOMContentLoaded',async()=>{
     thread.innerHTML=`<header class="internal-chat-thread-head"><div><strong>${escape(chat.participant_a===user.id?chat.participant_b_name:chat.participant_a_name)}</strong><small>${chat.status==='open'?'Conversation interne ouverte':'Clôturée · historique disponible 90 jours'}</small></div></header><div class="internal-chat-messages">${rows.length?rows.map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="internal-chat-form"><textarea name="message" rows="2" maxlength="500" placeholder="Écrire un message à l’administration…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="empty-state">Discussion clôturée. Les messages et photos seront supprimés après 90 jours.</p>'}`;
     const box=thread.querySelector('.internal-chat-messages');if(box)box.scrollTop=box.scrollHeight;
   }
+  async function refreshInternalChatMessages(chatId){
+    if(selectedInternalChatId!==chatId)return;
+    const thread=document.getElementById('internalChatThread'),previous=thread?.querySelector('.internal-chat-messages');if(!previous)return;
+    const {data:rows,error}=await db.from('internal_chat_messages').select('id,sender_id,sender_name,body,attachment_path,created_at').eq('chat_id',chatId).order('created_at',{ascending:true}).limit(500);
+    if(error)return;
+    const paths=(rows||[]).filter(m=>m.attachment_path).map(m=>m.attachment_path),signed=paths.length?(await db.storage.from('internal-chat-attachments').createSignedUrls(paths,3600)).data||[]:[],urls=new Map(signed.map(x=>[x.path,x.signedUrl]));
+    const nearBottom=previous.scrollHeight-previous.scrollTop-previous.clientHeight<48,box=document.createElement('div');box.className='internal-chat-messages';
+    box.innerHTML=(rows||[]).length?(rows||[]).map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>';
+    previous.replaceWith(box);if(nearBottom)box.scrollTop=box.scrollHeight;
+  }
   document.getElementById('internalChatList')?.addEventListener('click',event=>{const b=event.target.closest('[data-internal-chat]');if(b)showInternalChat(b.dataset.internalChat);});
   document.getElementById('refreshInternalChats')?.addEventListener('click',async()=>{await loadInternalChats();if(selectedInternalChatId)await showInternalChat(selectedInternalChatId);});
   document.getElementById('internalChatThread')?.addEventListener('submit',async event=>{
@@ -93,10 +103,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
     try{
       if(file?.size){const blob=await window.tourneoCompressChatImage(file),path=`${selectedInternalChatId}/${crypto.randomUUID()}.webp`,{error:uploadError}=await db.storage.from('internal-chat-attachments').upload(path,blob,{contentType:'image/webp',upsert:false});if(uploadError)throw uploadError;const {error}=await db.rpc('send_internal_chat_attachment',{p_chat_id:selectedInternalChatId,p_path:path,p_body:body});if(error)throw error;}
       else{const {error}=await db.rpc('send_internal_chat_message',{p_chat_id:selectedInternalChatId,p_body:body});if(error)throw error;}
-      await loadInternalChats();await showInternalChat(selectedInternalChatId);document.querySelector('#internalChatThread textarea')?.focus({preventScroll:true});
+      form.elements.message.value='';form.elements.image.value='';await loadInternalChats();await refreshInternalChatMessages(selectedInternalChatId);button.disabled=false;
     }catch(error){console.error('Internal message send failed:',error);say('Message non envoyé. Vérifie que la discussion est encore ouverte et que la photo peut être compressée.',true);button.disabled=false;}
   });
-  window.setInterval(()=>{loadInternalChats().then(()=>{if(selectedInternalChatId){const editor=document.querySelector('#internalChatThread textarea');if(!editor||(!editor.value&&document.activeElement!==editor))showInternalChat(selectedInternalChatId);}});},10000);
+  window.setInterval(()=>{if(document.visibilityState==='visible')void loadInternalChats();},30000);
   let chatsByOrder=new Map(),pendingOrderAction=null;
   const orderStatusStorageKey=`tourneo-driver-order-statuses:${user.id}`;
   let previousOrderStatuses={};
@@ -244,6 +254,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
     .on('postgres_changes',{event:'*',schema:'public',table:'stock_balances',filter:`driver_id=eq.${user.id}`},load)
     .on('postgres_changes',{event:'*',schema:'public',table:'tours',filter:`driver_id=eq.${user.id}`},load)
     .on('postgres_changes',{event:'*',schema:'public',table:'driver_payroll_entries',filter:`driver_id=eq.${user.id}`},loadMyPayroll)
-    .on('postgres_changes',{event:'*',schema:'public',table:'internal_chats'},loadInternalChats)
-    .on('postgres_changes',{event:'*',schema:'public',table:'internal_chat_messages'},loadInternalChats).subscribe();
+    .on('postgres_changes',{event:'*',schema:'public',table:'internal_chats'},async payload=>{
+      const previous=internalChats.find(chat=>chat.id===selectedInternalChatId)?.status;await loadInternalChats();
+      const current=internalChats.find(chat=>chat.id===selectedInternalChatId)?.status;
+      if(selectedInternalChatId&&previous&&current&&previous!==current)await showInternalChat(selectedInternalChatId);
+    })
+    .on('postgres_changes',{event:'*',schema:'public',table:'internal_chat_messages'},async payload=>{
+      await loadInternalChats();if(selectedInternalChatId&&payload.new?.chat_id===selectedInternalChatId)await refreshInternalChatMessages(selectedInternalChatId);
+    }).subscribe();
 });

@@ -131,12 +131,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
           if (file?.size) { const image = await window.tourneoChatImagePayload(file); await caliChatRequest({ action: 'send_attachment', tourneo_order_id: orderId, message, ...image }); }
           else await caliChatRequest({ action: 'send', tourneo_order_id: orderId, message });
-          await showAdminChat(orderId);document.querySelector('#adminChatThread textarea')?.focus({preventScroll:true});
+          form.elements.message.value = ''; form.elements.image.value = '';
+          await refreshCaliAdminChatMessages(orderId);
+          button.disabled = false;
         }
         catch (error) { say(chatErrorLabel(error), true); button.disabled = false; }
       });
       document.querySelectorAll('[data-chat-order]').forEach(button => button.classList.toggle('is-selected', button.dataset.chatOrder === orderId));
     } catch (error) { thread.innerHTML = `<p class="chat-admin-error">${escape(chatErrorLabel(error))}</p>`; }
+  }
+
+  async function refreshCaliAdminChatMessages(orderId) {
+    if (selectedCaliChatOrder !== orderId || document.visibilityState !== 'visible') return;
+    const previous = document.querySelector('#adminChatThread .chat-admin-messages');
+    if (!previous) return;
+    try {
+      const { chat, messages = [] } = await caliChatRequest({ action: 'messages', tourneo_order_id: orderId });
+      if (selectedCaliChatOrder !== orderId) return;
+      if (chat.status !== 'open') { await showAdminChat(orderId); return; }
+      const nearBottom = previous.scrollHeight - previous.scrollTop - previous.clientHeight < 48;
+      const box = document.createElement('div'); box.className = 'chat-admin-messages';
+      box.innerHTML = messages.length ? messages.map(message => `<article class="chat-admin-message ${message.sender_role === 'admin' ? 'is-own' : ''}"><strong>${escape(message.sender_name || message.sender_role)}</strong><small>${date(message.created_at)}</small>${message.attachment_url ? `<a class="chat-image-link" href="${escape(message.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(message.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>` : ''}<p>${escape(message.body)}</p></article>`).join('') : '<p class="empty-state">Aucun message pour le moment.</p>';
+      previous.replaceWith(box); if (nearBottom) box.scrollTop = box.scrollHeight;
+    } catch (error) { console.warn('Actualisation des messages CALI29 différée:', error); }
   }
 
   document.getElementById('adminChatList').addEventListener('click', event => {
@@ -145,8 +162,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('refreshChats').addEventListener('click', async () => { await loadCaliChats(); if (selectedCaliChatOrder) await showAdminChat(selectedCaliChatOrder); });
   window.setInterval(() => {
-    const composer = document.querySelector('#adminChatThread textarea');
-    if (selectedCaliChatOrder && (!composer || (document.activeElement !== composer && !composer.value))) showAdminChat(selectedCaliChatOrder);
+    if (selectedCaliChatOrder && document.visibilityState === 'visible') void refreshCaliAdminChatMessages(selectedCaliChatOrder);
   }, 8000);
 
   let internalContacts=[],internalChats=[],selectedInternalChatId=null;
@@ -193,6 +209,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     thread.innerHTML=`<header class="internal-chat-thread-head"><div><strong>${escape(internalOtherName(chat))}</strong><small>${chat.status==='open'?'Conversation interne ouverte':'Clôturée · historique disponible 90 jours'}</small></div>${profile.role==='admin'&&chat.status==='open'?'<button class="secondary-btn" type="button" data-internal-close>Clôturer</button>':''}</header><div class="internal-chat-messages">${rows.length?rows.map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="internal-chat-form"><textarea name="message" rows="2" maxlength="500" placeholder="Écrire un message…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="empty-state">Discussion clôturée. Les messages et photos seront supprimés automatiquement après 90 jours.</p>'}`;
     const messageBox=thread.querySelector('.internal-chat-messages');if(messageBox)messageBox.scrollTop=messageBox.scrollHeight;
   }
+  async function refreshInternalChatMessages(chatId){
+    if(selectedInternalChatId!==chatId)return;
+    const thread=document.getElementById('internalChatThread'),previous=thread?.querySelector('.internal-chat-messages');if(!previous)return;
+    const {data:rows,error}=await db.from('internal_chat_messages').select('id,sender_id,sender_name,body,attachment_path,created_at').eq('chat_id',chatId).order('created_at',{ascending:true}).limit(500);
+    if(error)return;
+    const paths=(rows||[]).filter(m=>m.attachment_path).map(m=>m.attachment_path),signed=paths.length?(await db.storage.from(internalBucket).createSignedUrls(paths,3600)).data||[]:[],urls=new Map(signed.map(x=>[x.path,x.signedUrl]));
+    const nearBottom=previous.scrollHeight-previous.scrollTop-previous.clientHeight<48,box=document.createElement('div');box.className='internal-chat-messages';
+    box.innerHTML=(rows||[]).length?(rows||[]).map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>';
+    previous.replaceWith(box);if(nearBottom)box.scrollTop=box.scrollHeight;
+  }
   document.getElementById('internalChatSearch')?.addEventListener('input',renderInternalContacts);
   document.getElementById('internalChatContacts')?.addEventListener('click',event=>{const b=event.target.closest('[data-internal-contact]');if(b)startInternalChat(b.dataset.internalContact);});
   document.getElementById('internalChatList')?.addEventListener('click',event=>{const b=event.target.closest('[data-internal-chat]');if(b)showInternalChat(b.dataset.internalChat);});
@@ -212,12 +238,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const {error:uploadError}=await db.storage.from(internalBucket).upload(path,blob,{contentType:'image/webp',upsert:false});if(uploadError)throw uploadError;
         const {error}=await db.rpc('send_internal_chat_attachment',{p_chat_id:selectedInternalChatId,p_path:path,p_body:body});if(error)throw error;
       }else{const {error}=await db.rpc('send_internal_chat_message',{p_chat_id:selectedInternalChatId,p_body:body});if(error)throw error;}
-      await loadInternalChats();await showInternalChat(selectedInternalChatId);document.querySelector('#internalChatThread textarea')?.focus({preventScroll:true});
+      form.elements.message.value='';form.elements.image.value='';await loadInternalChats();await refreshInternalChatMessages(selectedInternalChatId);button.disabled=false;
     }catch(error){console.error('Internal chat send failed:',error);say('Message non envoyé. Vérifie que la discussion est encore ouverte et que la photo fait moins de 1 Mo après compression.',true);button.disabled=false;}
   });
   document.getElementById('driverStartInternalChat')?.addEventListener('click',()=>{if(selectedDriverId)startInternalChat(selectedDriverId);});
   (async()=>{await Promise.all([loadInternalContacts(),loadInternalChats()]);})();
-  window.setInterval(()=>{loadInternalChats().then(()=>{if(selectedInternalChatId){const editor=document.querySelector('#internalChatThread textarea');if(!editor||(!editor.value&&document.activeElement!==editor))showInternalChat(selectedInternalChatId);}});},10000);
+  window.setInterval(()=>{if(document.visibilityState==='visible')void loadInternalChats();},30000);
 
   const createDriverForm = document.getElementById('createDriverForm');
   createDriverForm?.addEventListener('submit', async event => {
@@ -1740,6 +1766,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       .on('postgres_changes',{event:'*',schema:'public',table:'tours'},refresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'tour_closures'},refresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'internal_chats'},async()=>{
+        const previous=internalChats.find(chat=>chat.id===selectedInternalChatId)?.status;await loadInternalChats();
+        const current=internalChats.find(chat=>chat.id===selectedInternalChatId)?.status;
+        if(selectedInternalChatId&&previous&&current&&previous!==current)await showInternalChat(selectedInternalChatId);
+      })
+      .on('postgres_changes',{event:'*',schema:'public',table:'internal_chat_messages'},async payload=>{
+        await loadInternalChats();if(selectedInternalChatId&&payload.new?.chat_id===selectedInternalChatId)await refreshInternalChatMessages(selectedInternalChatId);
+      })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_notifications'},payload=>{
         if(payload.new?.id)say(`${payload.new.title||'Nouvelle alerte'}${payload.new.body?` · ${payload.new.body}`:''}`);
         void refresh();
