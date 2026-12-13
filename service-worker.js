@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v58-client-chat-controls';
+const CACHE_NAME = 'tourneo-pwa-v59-admin-crosses-unified';
 
 const APP_FILES = [
   './',
@@ -8,7 +8,7 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css?v=20261214-client-chat-colors-delete-1',
+  './css/admin.css?v=20261213-crosses-unified-1',
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
