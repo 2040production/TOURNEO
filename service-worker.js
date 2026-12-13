@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v54-chat-incremental';
+const CACHE_NAME = 'tourneo-pwa-v55-closed-chat-stable';
 
 const APP_FILES = [
   './',
@@ -14,7 +14,7 @@ const APP_FILES = [
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261214-chat-no-rerender-2',
+  './js/admin.js?v=20261214-chat-no-rerender-3',
   './js/admin-tabs.js?v=20261210-mobile-nav-2',
   './js/driver.js?v=20261214-chat-no-rerender-1',
   './js/driver-ui.js?v=20261212-driver-mobile-ui-4',

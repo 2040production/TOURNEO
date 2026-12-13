@@ -148,7 +148,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const { chat, messages = [] } = await caliChatRequest({ action: 'messages', tourneo_order_id: orderId });
       if (selectedCaliChatOrder !== orderId) return;
-      if (chat.status !== 'open') { await showAdminChat(orderId); return; }
+      // Recréer le fil une seule fois si une conversation ouverte vient d'être clôturée.
+      // Une conversation déjà clôturée n'a plus de formulaire et doit rester stable.
+      if (chat.status !== 'open' && document.getElementById('adminChatForm')) { await showAdminChat(orderId); return; }
       const nearBottom = previous.scrollHeight - previous.scrollTop - previous.clientHeight < 48;
       const box = document.createElement('div'); box.className = 'chat-admin-messages';
       box.innerHTML = messages.length ? messages.map(message => `<article class="chat-admin-message ${message.sender_role === 'admin' ? 'is-own' : ''}" data-chat-message-id="${escape(message.id)}"><strong>${escape(message.sender_name || message.sender_role)}</strong><small>${date(message.created_at)}</small>${message.attachment_url ? `<a class="chat-image-link" href="${escape(message.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(message.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>` : ''}<p>${escape(message.body)}</p></article>`).join('') : '<p class="empty-state">Aucun message pour le moment.</p>';
