@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return session;
   };
 
-  let caliChats = [], selectedCaliChatOrder = null;
+  let caliChats = [], selectedCaliChatOrder = null, selectedCaliChatStatus = null;
   const caliChatRequest = async payload => {
     const send=async token=>{
       const response=await fetch(window.TOURNEO_CONFIG.cali29ChatBridgeUrl,{
@@ -104,6 +104,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const { chats = [] } = await caliChatRequest({ action: 'list' });
       caliChats = chats;
+      const selectedChat = chats.find(chat => chat.tourneo_order_id === selectedCaliChatOrder);
+      if (selectedChat) selectedCaliChatStatus = selectedChat.status;
       const list = document.getElementById('adminChatList');
       list.innerHTML = chats.length ? chats.map(chat => `<button type="button" class="chat-admin-item${chat.tourneo_order_id === selectedCaliChatOrder ? ' is-selected' : ''}" data-chat-order="${escape(chat.tourneo_order_id)}"><strong>Commande #${escape(chat.orders?.order_number || chat.tourneo_order_reference || 'CALI29')}</strong><small>${escape(chat.orders?.customer_name || 'Client connecté')} · ${chat.status === 'open' ? 'Ouverte' : `Terminée · ${chat.close_reason === 'delivered' ? 'livrée' : 'annulée'}`}</small></button>`).join('') : '<p class="empty-state">Aucune discussion. Ouvre un chat depuis une commande CALI29.</p>';
       return true;
@@ -116,10 +118,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function showAdminChat(orderId) {
     selectedCaliChatOrder = orderId;
+    selectedCaliChatStatus = null;
     const thread = document.getElementById('adminChatThread');
     thread.innerHTML = '<p class="empty-state">Chargement de la discussion…</p>';
     try {
       const { chat, messages = [] } = await caliChatRequest({ action: 'messages', tourneo_order_id: orderId });
+      selectedCaliChatStatus = chat.status;
       thread.innerHTML = `<header class="chat-admin-thread-head"><div><strong>Commande #${escape(chat.tourneo_order_reference || '')}</strong><small>${chat.status === 'open' ? 'Discussion ouverte' : 'Historique · conservation 90 jours après clôture'}</small></div></header><div class="chat-admin-messages">${messages.length ? messages.map(message => `<article class="chat-admin-message ${message.sender_role === 'admin' ? 'is-own' : ''}" data-chat-message-id="${escape(message.id)}"><strong>${escape(message.sender_name || message.sender_role)}</strong><small>${date(message.created_at)}</small>${message.attachment_url ? `<a class="chat-image-link" href="${escape(message.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(message.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>` : ''}<p>${escape(message.body)}</p></article>`).join('') : '<p class="empty-state">Aucun message pour le moment.</p>'}</div>${chat.status === 'open' ? '<form class="chat-admin-form" id="adminChatForm"><textarea name="message" maxlength="500" placeholder="Écrire au client et au livreur…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>' : ''}`;
       const messageBox = thread.querySelector('.chat-admin-messages');
       if (messageBox) messageBox.scrollTop = messageBox.scrollHeight;
@@ -148,6 +152,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const { chat, messages = [] } = await caliChatRequest({ action: 'messages', tourneo_order_id: orderId });
       if (selectedCaliChatOrder !== orderId) return;
+      selectedCaliChatStatus = chat.status;
       // Recréer le fil une seule fois si une conversation ouverte vient d'être clôturée.
       // Une conversation déjà clôturée n'a plus de formulaire et doit rester stable.
       if (chat.status !== 'open' && document.getElementById('adminChatForm')) { await showAdminChat(orderId); return; }
@@ -173,9 +178,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('refreshChats').addEventListener('click', async () => { await loadCaliChats(); if (selectedCaliChatOrder) await showAdminChat(selectedCaliChatOrder); });
   window.setInterval(() => {
-    // Une discussion clôturée est un historique immuable : ne plus la sonder
-    // en boucle. Le formulaire n’existe que tant que le chat est ouvert.
-    if (selectedCaliChatOrder && document.visibilityState === 'visible' && document.getElementById('adminChatForm')) {
+    // Une discussion clôturée est un historique immuable : aucun polling.
+    // Le statut explicite évite de dépendre d’un élément de formulaire dans le DOM.
+    if (selectedCaliChatOrder && selectedCaliChatStatus === 'open' && document.visibilityState === 'visible' && document.getElementById('adminChatForm')) {
       void refreshCaliAdminChatMessages(selectedCaliChatOrder);
     }
   }, 8000);
