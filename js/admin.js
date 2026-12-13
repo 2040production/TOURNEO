@@ -264,12 +264,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  function updateOrderNotificationBadges(caliPendingCount = caliOrdersCache.filter(order=>(order.workflow_status||'pending')==='pending').length) {
+    const actionableTourneo=ordersCache.filter(order=>order.source_system==='tourneo'&&order.status==='pending').length;
+    const total=actionableTourneo+caliPendingCount;
+    document.querySelectorAll('[data-orders-pending-badge]').forEach(badge=>{
+      badge.textContent=String(total);badge.hidden=total===0;
+      badge.setAttribute('aria-label',`${total} commande${total===1?'':'s'} à traiter`);
+    });
+  }
+
+  const orderEventActionLabel = action => ({
+    created:'Commande créée',created_and_assigned:'Commande créée et affectée',assigned:'Commande affectée à un livreur',
+    reassigned:'Commande réaffectée',in_delivery:'Livraison commencée',delivered:'Commande livrée',
+    not_delivered:'Livraison non effectuée',cancelled:'Commande annulée',removed_from_tour:'Commande retirée de la tournée',
+    admin_status_override:'Statut corrigé par l’administration',pending:'Commande mise en attente',
+    order_status_changed:'Statut de la commande modifié'
+  })[String(action||'').toLowerCase()]||'Mise à jour de la commande';
+
   function renderOrderRows() {
     const body = document.getElementById('ordersTable');
     body.innerHTML=ordersCache.length ? ordersCache.map(o=>{
       const recap=(o.order_items||[]).map(i=>{const unit=displayOrderUnit(i.unit);return `${escape(i.quantity)} × ${escape(displayOrderName(i.product_name))}${unit?` (${escape(unit)})`:''}`;}).join('<br>');
       const reason=o.cancellation_reason||o.non_delivery_reason;
-      const history=(o.order_events||[]).map(e=>`<p><strong>${escape(e.new_status||e.action)}</strong> · ${date(e.created_at)} · ${escape(e.actor_name||'Système')}${e.old_status?`<small>État précédent : ${escape(statusLabel(e.old_status))}</small>`:''}${e.details?.reason?`<small>Motif : ${escape(e.details.reason)}</small>`:''}</p>`).join('');
+      const history=(o.order_events||[]).map(e=>{
+        const transition=e.old_status&&e.new_status?`${statusLabel(e.old_status)} → ${statusLabel(e.new_status)}`:e.new_status?`Statut : ${statusLabel(e.new_status)}`:'';
+        const note=e.details?.reason||e.details?.note||e.details?.comment||'';
+        return `<p class="order-history-event"><strong>${escape(orderEventActionLabel(e.action))}</strong>${transition?`<small class="order-history-transition">${escape(transition)}</small>`:''}<small>${date(e.created_at)} · ${escape(e.actor_name||'Système')}</small>${note?`<small>Motif : ${escape(note)}</small>`:''}</p>`;
+      }).join('');
       const chat=caliChats.find(c=>c.tourneo_order_id===o.id);
       const terminal=['delivered','cancelled'].includes(o.status);
       const linkedCaliOrder=caliOrdersCache.some(c=>c.linked_tourneo_order_id===o.id);
@@ -282,7 +303,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,collected_amount,created_at,updated_at,cancellation_reason,non_delivery_reason,source_system,external_reference,tour_id,assigned_driver_id,order_items(product_name,unit,quantity,unit_price)').in('source_system',['tourneo','cali29']).order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,collected_amount,created_at,delivered_at,updated_at,cancellation_reason,non_delivery_reason,source_system,external_reference,tour_id,assigned_driver_id,order_items(product_name,unit,quantity,unit_price)').in('source_system',['tourneo','cali29']).order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
     if(orders.length){
@@ -296,12 +317,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       orders.forEach(o=>o.order_events=eventMap.get(o.id)||[]);
     }
     ordersCache=orders;
-    const today = new Date().toLocaleDateString('sv-SE');
-    document.getElementById('statToday').textContent=orders.filter(o=>new Date(o.created_at).toLocaleDateString('sv-SE')===today).length;
+    const today = dashboardDetailDateKey(new Date());
+    document.getElementById('statToday').textContent=orders.filter(o=>dashboardDetailDateKey(o.created_at)===today).length;
     document.getElementById('statPending').textContent=orders.filter(o=>o.status==='pending').length;
     document.getElementById('statDelivery').textContent=orders.filter(o=>o.status==='in_delivery').length;
-    document.getElementById('statRevenue').textContent=euros(orders.filter(o=>o.status==='delivered').reduce((sum,o)=>sum+Number(o.collected_amount||0),0));
     renderOrderRows();
+    updateOrderNotificationBadges();
     refreshAssignmentOrderOptions();
   }
 
@@ -341,7 +362,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const body = document.getElementById('caliOrdersTable');
     const { data, error } = await db.from('cali29_confirmed_orders')
       .select('id,external_reference,customer_id,delivery,items,totals,total,status,workflow_status,refusal_reason,received_at,operational_order_id,linked_tourneo_order_id')
-      .order('received_at', { ascending: false }).limit(300);
+      .is('archived_at',null).order('received_at', { ascending: false }).limit(300);
     if (error) {
       body.innerHTML = '<tr><td colspan="6">File CALI29 indisponible. Vérifie la migration 202612110004.</td></tr>';
       throw error;
@@ -349,25 +370,73 @@ document.addEventListener('DOMContentLoaded', async () => {
     caliOrdersCache = data || [];
     refreshAssignmentOrderOptions();
     const pendingCount=caliOrdersCache.filter(order=>(order.workflow_status||'pending')==='pending').length;
-    document.getElementById('caliPendingCount').textContent=`${pendingCount} en attente`;
+    const queueBadge=document.getElementById('caliPendingCount');
+    queueBadge.textContent=String(pendingCount);queueBadge.hidden=pendingCount===0;
+    queueBadge.setAttribute('aria-label',`${pendingCount} commande${pendingCount===1?'':'s'} en attente de validation`);
+    updateOrderNotificationBadges(pendingCount);
     const newPending=(data||[]).filter(order=>(order.workflow_status||'pending')==='pending').map(order=>order.external_reference);
     if(knownCaliOrderReferences){const incoming=newPending.filter(reference=>!knownCaliOrderReferences.has(reference));if(incoming.length)say(`Nouvelle commande CALI29 reçue${incoming.length>1?'s':''} : ${incoming.join(', ')}.`);}
     knownCaliOrderReferences=new Set((data||[]).map(order=>order.external_reference));
     renderOrderRows();
     const workflowLabel = {pending:'En attente de validation',validated:'Validée · à affecter',refused:'Refusée',assigned:'Affectée à une tournée',in_delivery:'En livraison',delivered:'Livrée',not_delivered:'Non livrée',cancelled:'Annulée'};
     body.innerHTML = data?.length ? data.map(order => {
-      const itemLines = (order.items || []).map(item => `${escape(caliStockQuantity(item))} G × ${escape(displayOrderName(item.name))}<small style="display:block">${euros(caliUnitPrice(item) * 100)} / G</small>`).join('<br>');
       const status = order.workflow_status || 'pending';
       const operationOrder = ordersCache.find(candidate => candidate.id === (order.operational_order_id || order.linked_tourneo_order_id));
       const assignedTour = toursCache.find(tour => tour.id === operationOrder?.tour_id);
-      const decisions = status === 'pending' ? `<button class="primary-btn" type="button" data-cali-decision="validated" data-order="${escape(order.id)}">Valider</button><input class="cali-refusal-reason" data-refusal-reason="${escape(order.id)}" maxlength="240" placeholder="Motif du refus" aria-label="Motif du refus"><button class="text-btn admin-cancel" type="button" data-cali-decision="refused" data-order="${escape(order.id)}">Refuser</button>` : `<span class="order-status status-${escape(status)}">${escape(workflowLabel[status]||status)}</span>`;
+      const statusText=workflowLabel[status]||'État à vérifier';
       const assignment = status === 'validated' || status === 'not_delivered'
         ? '<small>Affectation disponible dans « Tournées et affectations ».</small>'
-        : operationOrder ? `<small>Commande TOURNEO #${escape(operationOrder.order_number)}<br>${escape(assignedTour?.profiles?.full_name||'Livreur')} · ${assignedTour?.status==='in_progress'?'Tournée en cours':assignedTour?.status==='closed'?'Tournée clôturée':'Tournée prévue'}</small>`
+        : operationOrder ? `<small>Commande TOURNEO #${escape(operationOrder.order_number)}<br>${escape(assignedTour?.profiles?.full_name||'Livreur')} · ${escape(assignedTour?.status==='in_progress'?'Tournée en cours':assignedTour?.status==='closed'?'Tournée clôturée':'Tournée prévue')}</small>`
           : order.refusal_reason ? `<small>${escape(order.refusal_reason)}</small>` : '<span>—</span>';
-      return `<tr><td><strong>${escape(order.external_reference)}</strong><small style="display:block">Reçue le ${date(order.received_at)}</small></td><td><small>${escape(caliAddress(order.delivery))}</small>${order.delivery?.heureSouhaitee ? `<small style="display:block">Souhait : ${escape(order.delivery.heureSouhaitee)}</small>` : ''}${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td>${itemLines || '—'}</td><td><strong>${euros(Number(order.total) * 100)}</strong></td><td>${decisions}</td><td>${assignment}</td></tr>`;
+      const canArchive=!operationOrder&&['pending','validated','refused','cancelled'].includes(status);
+      const amount=euros(Number(order.total)*100);
+      const address=caliAddress(order.delivery)||'Adresse non renseignée';
+      return `<tr class="cali-inbox-row status-${escape(status)}" data-cali-order-row="${escape(order.id)}"><td><button class="cali-order-open" type="button" data-open-cali-order="${escape(order.id)}"><span class="cali-order-open-head"><strong>${escape(order.external_reference)}</strong><span class="order-status status-${escape(status)}">${escape(statusText)}</span></span><small>Reçue le ${date(order.received_at)}</small><span class="cali-order-open-mobile"><strong>${amount}</strong><small>${escape(address)}</small></span><small class="cali-order-open-hint">Ouvrir la fiche</small></button></td><td><small>${escape(address)}</small>${order.delivery?.heureSouhaitee ? `<small style="display:block">Souhait : ${escape(order.delivery.heureSouhaitee)}</small>` : ''}${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td><small>${(order.items||[]).map(item=>`${escape(caliStockQuantity(item))} G × ${escape(displayOrderName(item.name))}`).join('<br>')||'—'}</small></td><td><strong>${amount}</strong></td><td><span class="order-status status-${escape(status)}">${escape(statusText)}</span></td><td>${assignment}${canArchive?'<small>Ouvre la fiche pour traiter ou archiver.</small>':''}</td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande CALI29 reçue.</td></tr>';
   }
+
+  const caliOrderDialog=document.getElementById('caliOrderDialog');
+  function openCaliOrderDetail(orderId){
+    const order=caliOrdersCache.find(row=>row.id===orderId);if(!order)return;
+    const workflowLabel={pending:'En attente de validation',validated:'Validée · à affecter',refused:'Refusée',assigned:'Affectée à une tournée',in_delivery:'En livraison',delivered:'Livrée',not_delivered:'Non livrée',cancelled:'Annulée'};
+    const status=order.workflow_status||'pending';
+    const operationalOrder=ordersCache.find(candidate=>candidate.id===(order.operational_order_id||order.linked_tourneo_order_id));
+    const assignedTour=toursCache.find(tour=>tour.id===operationalOrder?.tour_id);
+    const lines=(order.items||[]).map(item=>{
+      const quantity=caliStockQuantity(item),price=caliUnitPrice(item)*100,total=Number(item.quantity||0)*Number(item.unit_price||0)*100;
+      return `<li><div><strong>${escape(quantity)} G × ${escape(displayOrderName(item.name))}</strong><small>${euros(price)} / G</small></div><b>${euros(total)}</b></li>`;
+    }).join('');
+    const address=caliAddress(order.delivery)||'Adresse non renseignée';
+    const linkedInfo=operationalOrder?`<section class="cali-detail-section"><h3>Suivi TOURNEO</h3><div class="cali-detail-status"><span>Commande #${escape(operationalOrder.order_number)}</span><span class="order-status status-${escape(operationalOrder.status)}">${escape(statusLabel(operationalOrder.status))}</span></div><p>${escape(assignedTour?.profiles?.full_name||'Livreur non renseigné')} · ${escape(assignedTour?.status==='in_progress'?'Tournée en cours':assignedTour?.status==='closed'?'Tournée clôturée':assignedTour?.status==='cancelled'?'Tournée annulée':'Tournée prévue')}</p></section>`:'';
+    document.getElementById('caliOrderDialogBody').innerHTML=`<div class="cali-detail-title"><h2 id="caliOrderDialogTitle">Commande ${escape(order.external_reference)}</h2><span class="order-status status-${escape(status)}">${escape(workflowLabel[status]||'État à vérifier')}</span></div><p class="cali-detail-date">Reçue le ${date(order.received_at)}</p><section class="cali-detail-section"><h3>Livraison</h3><p><strong>${escape(address)}</strong></p>${order.delivery?.heureSouhaitee?`<p>Heure souhaitée : ${escape(order.delivery.heureSouhaitee)}</p>`:''}${order.delivery?.instructions?`<p>Consigne : ${escape(order.delivery.instructions)}</p>`:''}</section><section class="cali-detail-section"><h3>Articles</h3><ul class="cali-detail-items">${lines||'<li>Détail des articles indisponible.</li>'}</ul></section><div class="cali-detail-total"><span>Total de la commande</span><strong>${euros(Number(order.total)*100)}</strong></div>${linkedInfo}${order.refusal_reason?`<section class="cali-detail-section"><h3>Motif enregistré</h3><p>${escape(order.refusal_reason)}</p></section>`:''}`;
+    const actions=[];
+    if(status==='pending'){
+      actions.push('<button class="primary-btn" type="button" data-cali-detail-action="validate">Valider la commande</button>');
+      actions.push('<button class="secondary-btn cali-detail-danger" type="button" data-cali-detail-action="refuse">Refuser</button>');
+    }
+    if(['validated','not_delivered'].includes(status))actions.push('<button class="primary-btn" type="button" data-cali-detail-action="assign">Affecter à une tournée</button>');
+    if(operationalOrder&&!['cancelled'].includes(operationalOrder.status))actions.push('<button class="secondary-btn" type="button" data-cali-detail-action="status">Modifier le statut</button>');
+    if(!operationalOrder&&['pending','validated','refused','cancelled'].includes(status))actions.push('<button class="text-btn admin-cancel" type="button" data-cali-detail-action="archive">Archiver avec motif</button>');
+    actions.push('<button class="secondary-btn" type="button" data-close-cali-order>Fermer la fiche</button>');
+    document.getElementById('caliOrderDialogActions').innerHTML=actions.join('');
+    caliOrderDialog.dataset.orderId=order.id;
+    caliOrderDialog.showModal();
+  }
+  caliOrderDialog.querySelectorAll('[data-close-cali-order]').forEach(button=>button.addEventListener('click',()=>caliOrderDialog.close()));
+  caliOrderDialog.addEventListener('click',event=>{
+    if(event.target===caliOrderDialog){caliOrderDialog.close();return;}
+    if(event.target.closest('[data-close-cali-order]')){caliOrderDialog.close();return;}
+    const button=event.target.closest('[data-cali-detail-action]');if(!button)return;
+    const openedId=caliOrderDialog.dataset.orderId;
+    const selected=caliOrdersCache.find(row=>row.id===openedId);
+    if(!selected)return;
+    const operationalOrder=ordersCache.find(candidate=>candidate.id===(selected.operational_order_id||selected.linked_tourneo_order_id));
+    const action=button.dataset.caliDetailAction;caliOrderDialog.close();
+    if(action==='validate'||action==='refuse')openAdminWorkflow({type:'cali_decision',id:selected.id,decision:action==='validate'?'validated':'refused',title:action==='validate'?'Valider la commande CALI29':'Refuser la commande CALI29',description:action==='validate'?`Confirme la validation de ${selected.external_reference}. La commande pourra ensuite être affectée à une tournée.`:`Indique le motif du refus pour ${selected.external_reference}.`,noteHidden:action==='validate',noteRequired:action==='refuse',confirmLabel:action==='validate'?'Confirmer la validation':'Enregistrer le refus'});
+    else if(action==='archive')openAdminWorkflow({type:'archive_cali29',id:selected.id,title:'Archiver cette commande',description:`La commande ${selected.external_reference} sera retirée de la file active. Le motif sera conservé dans l’historique.`,noteRequired:true,confirmLabel:'Archiver la commande'});
+    else if(action==='status'&&operationalOrder)openAdminWorkflow({type:'admin_order_status',id:operationalOrder.id,expected:operationalOrder.expected_total,collected:operationalOrder.collected_amount,title:`Modifier le statut · ${selected.external_reference}`,description:'Choisis le statut à appliquer. Les mouvements de stock et de caisse seront recalculés et historisés.',noteRequired:true});
+    else if(action==='assign'){document.querySelector('[data-tab-target="tours"]')?.click();document.getElementById('assignOrder')?.scrollIntoView({behavior:'smooth',block:'center'});say(`Commande ${selected.external_reference} prête à être affectée dans « Tournées et affectations ».`);}
+  });
 
   async function syncCaliStatus(){
     try{
@@ -386,19 +455,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }catch(error){const state=document.getElementById('caliSyncState');if(state)state.textContent='Synchronisation indisponible · les changements restent en attente.';console.warn('Synchronisation différée des statuts CALI29; la file durable sera reprise au prochain rafraîchissement.',error);return null;}
   }
 
-  document.getElementById('caliOrdersTable').addEventListener('click', async event => {
-    const button = event.target.closest('[data-cali-decision]');
-    if (!button) return;
-    button.disabled = true;
-    if (button.matches('[data-cali-decision]')) {
-      const reason = document.querySelector(`[data-refusal-reason="${CSS.escape(button.dataset.order)}"]`)?.value?.trim() || '';
-      if (button.dataset.caliDecision === 'refused' && !reason) { button.disabled=false; return say('Indique le motif du refus.',true); }
-      const { error } = await db.rpc('admin_set_cali29_order_decision',{p_order_id:button.dataset.order,p_decision:button.dataset.caliDecision,p_reason:reason});
-      if (error) { button.disabled=false; return say(error.message?.includes('already_decided')?'Cette commande a déjà été traitée.':'Décision refusée. Vérifie les droits ou les migrations.',true); }
-      say(button.dataset.caliDecision==='validated'?'Commande validée. Elle attend une tournée.':'Commande CALI29 refusée.');
-      await syncCaliStatus();
-      await loadCaliOrders();
-    }
+  document.getElementById('caliOrdersTable').addEventListener('click',event=>{
+    const button=event.target.closest('[data-open-cali-order]');
+    if(button)openCaliOrderDetail(button.dataset.openCaliOrder);
   });
   document.getElementById('refreshCaliOrders').addEventListener('click', loadCaliOrders);
 
@@ -1030,6 +1089,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       empty.textContent='Graphique indisponible : vérifie la migration de gestion.';
       empty.hidden=false;
       revenueNode.textContent='—';
+      document.getElementById('statRevenue').textContent='—';
       costNode.textContent='—';
       profitNode.textContent='—';
       countNode.textContent='—';
@@ -1045,6 +1105,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const hasSales=deliveryCount>0;
 
     revenueNode.textContent=euros(total);
+    document.getElementById('statRevenue').textContent=euros(total);
+    document.getElementById('dashboardRevenuePeriod').textContent=periodSelect.selectedOptions[0]?.textContent?.trim()||`${days} jours`;
     const hasMissingCosts=Number(summary.uncosted_items_count||0)>0;
     costNode.textContent=hasMissingCosts?'À compléter':euros(summary.total_cost_cents||0);
     profitNode.textContent=hasMissingCosts?'À compléter':euros(summary.net_profit_cents||0);
@@ -1136,6 +1198,49 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     });
   }
+
+  const dashboardDetailDialog=document.getElementById('dashboardDetailDialog');
+  const dashboardDetailDateKey=value=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
+  function openDashboardDetail(kind){
+    const todayKey=dashboardDetailDateKey(new Date());
+    const periodDays=Number(document.getElementById('salesPeriod').value)||30;
+    const [year,month,day]=todayKey.split('-').map(Number);
+    const startKey=new Date(Date.UTC(year,month-1,day-(periodDays-1))).toISOString().slice(0,10);
+    let title='',description='',rows=[];
+    if(kind==='today'){
+      title='Commandes créées aujourd’hui';description='Commandes reçues ou saisies depuis le début de la journée.';
+      rows=ordersCache.filter(order=>dashboardDetailDateKey(order.created_at)===todayKey);
+    }else if(kind==='pending'){
+      title='Commandes à attribuer';description='Commandes en attente d’affectation à une tournée.';
+      rows=ordersCache.filter(order=>order.status==='pending');
+    }else if(kind==='delivery'){
+      title='Livraisons en cours';description='Commandes dont le livreur a démarré la livraison.';
+      rows=ordersCache.filter(order=>order.status==='in_delivery');
+    }else if(kind==='revenue'){
+      title='Commandes livrées sur la période';description=`Livraisons du ${startKey.split('-').reverse().join('/')} au ${todayKey.split('-').reverse().join('/')}. Le total tient compte des encaissements réellement enregistrés.`;
+      rows=ordersCache.filter(order=>order.status==='delivered'&&order.delivered_at&&dashboardDetailDateKey(order.delivered_at)>=startKey&&dashboardDetailDateKey(order.delivered_at)<=todayKey);
+    }else{
+      title='Livreurs actifs';description='Comptes livreurs actifs dans TOURNEO.';
+      const content=document.getElementById('dashboardDetailContent');
+      content.innerHTML=driversCache.length?`<ul class="dashboard-detail-list">${driversCache.map(driver=>`<li><strong>${escape(driver.full_name||'Livreur')}</strong><small>${escape(driver.username||'Compte actif')}</small></li>`).join('')}</ul>`:'<p class="dashboard-detail-empty">Aucun livreur actif.</p>';
+      document.getElementById('dashboardDetailTitle').textContent=title;
+      document.getElementById('dashboardDetailDescription').textContent=description;
+      dashboardDetailDialog.showModal();return;
+    }
+    const content=document.getElementById('dashboardDetailContent');
+    content.innerHTML=rows.length?`<ul class="dashboard-detail-list">${rows.map(order=>{
+      const source=order.source_system==='cali29'?`CALI29 · ${order.external_reference||`#${order.order_number}`}`:`TOURNEO · #${order.order_number}`;
+      const amount=order.status==='delivered'?euros(order.collected_amount||0):euros(order.expected_total||0);
+      const stamp=kind==='revenue'?order.delivered_at:order.created_at;
+      return `<li><div><strong>${escape(source)}</strong><small>${escape(order.address||'Adresse non renseignée')}</small><small>${date(stamp)} · ${escape(statusLabel(order.status))}</small></div><b>${amount}</b></li>`;
+    }).join('')}</ul>`:`<p class="dashboard-detail-empty">Aucune commande dans cette catégorie.</p>`;
+    document.getElementById('dashboardDetailTitle').textContent=title;
+    document.getElementById('dashboardDetailDescription').textContent=description;
+    dashboardDetailDialog.showModal();
+  }
+  document.querySelectorAll('[data-dashboard-detail]').forEach(button=>button.addEventListener('click',()=>openDashboardDetail(button.dataset.dashboardDetail)));
+  dashboardDetailDialog.querySelector('[data-close-dashboard-detail]').addEventListener('click',()=>dashboardDetailDialog.close());
+  dashboardDetailDialog.addEventListener('click',event=>{if(event.target===dashboardDetailDialog)dashboardDetailDialog.close();});
 
   async function loadClosures(){
     const body=document.getElementById('closuresTable');
@@ -1517,7 +1622,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const data=new FormData(workflowForm),note=String(data.get('note')||'').trim();
     const submit=workflowForm.querySelector('[type="submit"]');submit.disabled=true;
     let error=null;
-    if(pendingAdminWorkflow.type==='admin_order_status'){
+    if(pendingAdminWorkflow.type==='cali_decision'){
+      if(pendingAdminWorkflow.noteRequired&&!note){submit.disabled=false;return say('Indique le motif du refus.',true);}
+      const result=await db.rpc('admin_set_cali29_order_decision',{p_order_id:pendingAdminWorkflow.id,p_decision:pendingAdminWorkflow.decision,p_reason:note});error=result.error;
+    }else if(pendingAdminWorkflow.type==='archive_cali29'){
+      if(!note){submit.disabled=false;return say('Indique un motif pour archiver cette commande.',true);}
+      const result=await db.rpc('admin_archive_cali29_order',{p_order_id:pendingAdminWorkflow.id,p_reason:note});error=result.error;
+    }else if(pendingAdminWorkflow.type==='admin_order_status'){
       const status=String(data.get('order_status')||'');
       const amount=status==='delivered'?Number(String(data.get('received_amount')).replace(',','.')):null;
       if(!status){submit.disabled=false;return say('Choisis le nouveau statut.',true);}
@@ -1548,6 +1659,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       if(pendingAdminWorkflow.type==='delete_tour')return say(error.message?.includes('tour_has_history')?'Cette tournée contient des commandes ou des mouvements financiers ; elle est conservée dans l’historique.':'Cette tournée ne peut plus être supprimée. Actualise la liste et vérifie son état.',true);
       if(error.message?.includes('insufficient_available_driver_stock'))return say('Le livreur n’a pas assez de stock disponible pour réactiver ou valider cette commande.',true);
       if(error.message?.includes('driver_stock_balance_missing'))return say('Impossible de corriger cette commande : le stock de ce produit n’est pas enregistré pour le livreur.',true);
+      if(error.message?.includes('cali29_order_already_operational'))return say('Cette commande est déjà liée à une tournée et ne peut pas être archivée.',true);
+      if(error.message?.includes('archive_reason_required'))return say('Un motif valide est obligatoire pour archiver cette commande.',true);
+      if(error.message?.includes('cali29_order_not_reviewable'))return say('Cette commande CALI29 a déjà été traitée. Actualise la file avant de réessayer.',true);
       if(error.message?.includes('stock_reservation_invalid')||error.message?.includes('reservation_state_invalid'))return say('Le stock réservé ne correspond plus à cette commande. Vérifie les mouvements de stock avant de corriger son statut.',true);
       if(error.message?.includes('order_not_assigned'))return say('Cette commande n’est plus affectée à une tournée et ne peut pas être corrigée depuis ce panneau.',true);
       if(error.message?.includes('tour_not_editable'))return say('Cette tournée est déjà clôturée ou annulée. Son statut ne peut plus être corrigé ici.',true);
@@ -1556,7 +1670,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       return say(message,true);
     }
     const completed=pendingAdminWorkflow;workflowDialog.close();pendingAdminWorkflow=null;
-    if(completed.type==='admin_order_status'){
+    if(completed.type==='cali_decision'){
+      say(completed.decision==='validated'?'Commande CALI29 validée. Elle est maintenant disponible dans les affectations.':'Refus enregistré pour la commande CALI29.');
+      await Promise.all([loadCaliOrders(),loadOrders()]);
+      await syncCaliStatus();
+    }else if(completed.type==='archive_cali29'){
+      say('Commande archivée avec son motif.');
+      await Promise.all([loadCaliOrders(),loadOrders()]);
+      await syncCaliStatus();
+    }else if(completed.type==='admin_order_status'){
       say('Statut de la commande corrigé. Les mouvements de stock et de caisse sont tracés, et la synchronisation client est lancée.');
       await Promise.all([loadOrders(),loadCaliOrders(),loadTours()]);await syncCaliStatus();
     }else if(completed.type==='cancel_order'){
@@ -1577,7 +1699,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   function statusLabel(status){
-    return ({pending:'À attribuer',assigned:'Attribuée',in_delivery:'En livraison',delivered:'Livrée',not_delivered:'Non livrée',cancelled:'Annulée'})[status]||status;
+    return ({pending:'À attribuer',assigned:'Attribuée',in_delivery:'En livraison',delivered:'Livrée',not_delivered:'Non livrée',cancelled:'Annulée'})[String(status||'').toLowerCase()]||'Statut mis à jour';
   }
 
   await refresh();
