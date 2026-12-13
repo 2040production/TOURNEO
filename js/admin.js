@@ -105,7 +105,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       const { chats = [] } = await caliChatRequest({ action: 'list' });
       caliChats = chats;
       const list = document.getElementById('adminChatList');
-      list.innerHTML = chats.length ? chats.map(chat => `<button type="button" class="chat-admin-item${chat.tourneo_order_id === selectedCaliChatOrder ? ' is-selected' : ''}" data-chat-order="${escape(chat.tourneo_order_id)}"><strong>Commande #${escape(chat.orders?.order_number || chat.tourneo_order_reference || 'CALI29')}</strong><small>${escape(chat.orders?.customer_name || 'Client connecté')} · ${chat.status === 'open' ? 'Ouverte' : `Terminée · ${chat.close_reason === 'delivered' ? 'livrée' : 'annulée'}`}</small></button>`).join('') : '<p class="empty-state">Aucune discussion. Ouvre un chat depuis une commande CALI29.</p>';
+      list.innerHTML = chats.length ? chats.map(chat => {
+        const status = chat.status === 'open'
+          ? { label: 'Ouverte', className: 'is-open' }
+          : chat.close_reason === 'delivered'
+            ? { label: 'Livrée', className: 'is-delivered' }
+            : chat.close_reason === 'cancelled'
+              ? { label: 'Annulée', className: 'is-cancelled' }
+              : { label: 'Clôturée', className: 'is-closed' };
+        const orderRef = chat.orders?.order_number || chat.tourneo_order_reference || 'CALI29';
+        return `<div class="chat-admin-row"><button type="button" class="chat-admin-item${chat.tourneo_order_id === selectedCaliChatOrder ? ' is-selected' : ''}" data-chat-order="${escape(chat.tourneo_order_id)}"><span class="chat-admin-item-heading"><strong>Commande #${escape(orderRef)}</strong><span class="chat-status-chip ${status.className}">${status.label}</span></span><small>${escape(chat.orders?.customer_name || 'Client connecté')}</small></button><button type="button" class="chat-admin-delete" data-chat-delete="${escape(chat.tourneo_order_id)}" aria-label="Supprimer la discussion de la commande ${escape(orderRef)}" title="Supprimer la discussion">×</button></div>`;
+      }).join('') : '<p class="empty-state">Aucune discussion. Ouvre un chat depuis une commande CALI29.</p>';
       return true;
     } catch (error) {
       console.error('Discussions CALI29:', error);
@@ -122,7 +132,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const { chat, messages = [] } = await caliChatRequest({ action: 'messages', tourneo_order_id: orderId });
       selectedCaliChatStatus = chat.status;
-      thread.innerHTML = `<header class="chat-admin-thread-head"><div><strong>Commande #${escape(chat.tourneo_order_reference || '')}</strong><small>${chat.status === 'open' ? 'Discussion ouverte' : 'Historique · conservation 90 jours après clôture'}</small></div></header><div class="chat-admin-messages">${messages.length ? messages.map(message => `<article class="chat-admin-message ${message.sender_role === 'admin' ? 'is-own' : ''}" data-chat-message-id="${escape(message.id)}"><strong>${escape(message.sender_name || message.sender_role)}</strong><small>${date(message.created_at)}</small>${message.attachment_url ? `<a class="chat-image-link" href="${escape(message.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(message.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>` : ''}<p>${escape(message.body)}</p></article>`).join('') : '<p class="empty-state">Aucun message pour le moment.</p>'}</div>${chat.status === 'open' ? '<form class="chat-admin-form" id="adminChatForm"><textarea name="message" maxlength="500" placeholder="Écrire au client et au livreur…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>' : ''}`;
+      const state = chat.status === 'open'
+        ? { label: 'Discussion ouverte', className: 'is-open' }
+        : chat.close_reason === 'delivered'
+          ? { label: 'Commande livrée', className: 'is-delivered' }
+          : chat.close_reason === 'cancelled'
+            ? { label: 'Commande annulée', className: 'is-cancelled' }
+            : { label: 'Discussion clôturée', className: 'is-closed' };
+      thread.innerHTML = `<header class="chat-admin-thread-head"><div><strong>Commande #${escape(chat.tourneo_order_reference || '')}</strong><span class="chat-status-chip ${state.className}">${state.label}</span></div></header><div class="chat-admin-messages">${messages.length ? messages.map(message => `<article class="chat-admin-message ${message.sender_role === 'admin' ? 'is-own' : ''}" data-chat-message-id="${escape(message.id)}"><strong>${escape(message.sender_name || message.sender_role)}</strong><small>${date(message.created_at)}</small>${message.attachment_url ? `<a class="chat-image-link" href="${escape(message.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(message.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>` : ''}<p>${escape(message.body)}</p></article>`).join('') : '<p class="empty-state">Aucun message pour le moment.</p>'}</div>${chat.status === 'open' ? '<form class="chat-admin-form" id="adminChatForm"><textarea name="message" maxlength="500" placeholder="Écrire au client et au livreur…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>' : ''}`;
       const messageBox = thread.querySelector('.chat-admin-messages');
       if (messageBox) messageBox.scrollTop = messageBox.scrollHeight;
       document.getElementById('adminChatForm')?.addEventListener('submit', async event => {
@@ -171,6 +188,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   document.getElementById('adminChatList').addEventListener('click', event => {
+    const deleteButton = event.target.closest('[data-chat-delete]');
+    if (deleteButton) {
+      const chat = caliChats.find(item => item.tourneo_order_id === deleteButton.dataset.chatDelete);
+      if (!chat) return;
+      const reference = chat.orders?.order_number || chat.tourneo_order_reference || 'CALI29';
+      openAdminWorkflow({type:'delete_chat',id:chat.tourneo_order_id,title:'Supprimer cette discussion ?',
+        description:`La discussion de la commande #${reference} sera masquée immédiatement. Les messages et photos suivront la conservation prévue de 90 jours. La commande restera intacte.`,
+        noteHidden:true,confirmLabel:'Supprimer la discussion'});
+      return;
+    }
     const button = event.target.closest('[data-chat-order]');
     if (button) showAdminChat(button.dataset.chatOrder);
   });
@@ -1684,7 +1711,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const data=new FormData(workflowForm),note=String(data.get('note')||'').trim();
     const submit=workflowForm.querySelector('[type="submit"]');submit.disabled=true;
     let error=null;
-    if(pendingAdminWorkflow.type==='hard_delete_order'){
+    if(pendingAdminWorkflow.type==='delete_chat'){
+      try{await caliChatRequest({action:'delete',tourneo_order_id:pendingAdminWorkflow.id});}
+      catch(requestError){error=requestError;}
+    }else if(pendingAdminWorkflow.type==='hard_delete_order'){
       const confirmation=String(data.get('confirm_reference')||'').trim();
       if(confirmation!==pendingAdminWorkflow.confirmReference){submit.disabled=false;return say('La référence recopiée ne correspond pas. Rien n’a été supprimé.',true);}
       if(!note){submit.disabled=false;return say('Indique le motif de suppression.',true);}
@@ -1733,12 +1763,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       if(error.message?.includes('stock_reservation_invalid')||error.message?.includes('reservation_state_invalid'))return say('Le stock réservé ne correspond plus à cette commande. Vérifie les mouvements de stock avant de corriger son statut.',true);
       if(error.message?.includes('order_not_assigned'))return say('Cette commande n’est plus affectée à une tournée et ne peut pas être corrigée depuis ce panneau.',true);
       if(error.message?.includes('tour_not_editable'))return say('Cette tournée est déjà clôturée ou annulée. Son statut ne peut plus être corrigé ici.',true);
+      if(pendingAdminWorkflow.type==='delete_chat')return say('La discussion n’a pas pu être supprimée. Vérifie que le pont CALI29 est déployé puis réessaie.',true);
       if(pendingAdminWorkflow.type==='admin_order_status')return say(`Correction refusée par Supabase : ${error.message||'erreur inconnue'}. Aucun changement n’a été enregistré.`,true);
       const message=pendingAdminWorkflow.type==='cancel_order'?'La commande n’a pas pu être annulée.':pendingAdminWorkflow.type==='set_tour_status'?'La tournée n’a pas pu être annulée. Vérifie son état actuel.':'La clôture n’a pas pu être traitée. Vérifie qu’elle est encore en attente.';
       return say(message,true);
     }
     const completed=pendingAdminWorkflow;workflowDialog.close();pendingAdminWorkflow=null;
-    if(completed.type==='hard_delete_order'){
+    if(completed.type==='delete_chat'){
+      if(selectedCaliChatOrder===completed.id){selectedCaliChatOrder=null;selectedCaliChatStatus=null;document.getElementById('adminChatThread').innerHTML='<p class="empty-state">Discussion supprimée. La commande reste intacte.</p>';}
+      say('Discussion supprimée de la liste. La commande est conservée.');await loadCaliChats();
+    }else if(completed.type==='hard_delete_order'){
       say('Commande supprimée définitivement. Les mouvements de stock et de caisse restent traçables.');
       await Promise.all([loadOrders(),loadCaliOrders(),loadTours(),loadClosures()]);
     }else if(completed.type==='cali_decision'){
