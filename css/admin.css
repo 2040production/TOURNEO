@@ -361,6 +361,14 @@
 .chat-admin-delete{align-self:stretch;min-width:38px;border:1px solid rgba(238,111,135,.18);border-radius:10px;background:rgba(190,66,91,.08);color:#e6a0ad;font-size:20px;line-height:1;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease}
 .chat-admin-delete:hover,.chat-admin-delete:focus-visible{border-color:rgba(238,111,135,.48);background:rgba(190,66,91,.2);color:#ffd7de}
 .chat-admin-item:hover,.driver-chat-item:hover,.chat-admin-item.is-selected,.driver-chat-item.is-selected{border-color:rgba(146,114,245,.5);background:rgba(146,114,245,.12)}
+.chat-admin-item.is-open{border-color:rgba(145,119,255,.22);background:rgba(120,98,235,.075)}
+.chat-admin-item.is-delivered{border-color:rgba(65,190,170,.2);background:rgba(41,155,140,.075)}
+.chat-admin-item.is-cancelled{border-color:rgba(238,111,135,.22);background:rgba(190,66,91,.075)}
+.chat-admin-item.is-closed{border-color:rgba(166,181,205,.18);background:rgba(116,134,160,.07)}
+.chat-admin-item.is-selected.is-open{border-color:rgba(146,114,245,.58);background:rgba(120,98,235,.13)}
+.chat-admin-item.is-selected.is-delivered{border-color:rgba(146,114,245,.58);background:rgba(41,155,140,.12)}
+.chat-admin-item.is-selected.is-cancelled{border-color:rgba(146,114,245,.58);background:rgba(190,66,91,.12)}
+.chat-admin-item.is-selected.is-closed{border-color:rgba(146,114,245,.58);background:rgba(116,134,160,.11)}
 .chat-admin-item small,.driver-chat-item small,.chat-admin-thread-head small{color:#98a7bf;font-size:11px}
 .chat-admin-thread{display:grid;grid-template-rows:auto minmax(150px,1fr) auto;gap:12px;min-width:0;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:13px;background:rgba(10,17,30,.4)}
 .chat-admin-thread-head{display:flex;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.07)}
