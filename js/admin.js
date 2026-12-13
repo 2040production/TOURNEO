@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
           if (file?.size) { const image = await window.tourneoChatImagePayload(file); await caliChatRequest({ action: 'send_attachment', tourneo_order_id: orderId, message, ...image }); }
           else await caliChatRequest({ action: 'send', tourneo_order_id: orderId, message });
-          await showAdminChat(orderId);
+          await showAdminChat(orderId);document.querySelector('#adminChatThread textarea')?.focus({preventScroll:true});
         }
         catch (error) { say(chatErrorLabel(error), true); button.disabled = false; }
       });
@@ -212,7 +212,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const {error:uploadError}=await db.storage.from(internalBucket).upload(path,blob,{contentType:'image/webp',upsert:false});if(uploadError)throw uploadError;
         const {error}=await db.rpc('send_internal_chat_attachment',{p_chat_id:selectedInternalChatId,p_path:path,p_body:body});if(error)throw error;
       }else{const {error}=await db.rpc('send_internal_chat_message',{p_chat_id:selectedInternalChatId,p_body:body});if(error)throw error;}
-      await loadInternalChats();await showInternalChat(selectedInternalChatId);
+      await loadInternalChats();await showInternalChat(selectedInternalChatId);document.querySelector('#internalChatThread textarea')?.focus({preventScroll:true});
     }catch(error){console.error('Internal chat send failed:',error);say('Message non envoyé. Vérifie que la discussion est encore ouverte et que la photo fait moins de 1 Mo après compression.',true);button.disabled=false;}
   });
   document.getElementById('driverStartInternalChat')?.addEventListener('click',()=>{if(selectedDriverId)startInternalChat(selectedDriverId);});

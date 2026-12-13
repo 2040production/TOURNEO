@@ -93,7 +93,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     try{
       if(file?.size){const blob=await window.tourneoCompressChatImage(file),path=`${selectedInternalChatId}/${crypto.randomUUID()}.webp`,{error:uploadError}=await db.storage.from('internal-chat-attachments').upload(path,blob,{contentType:'image/webp',upsert:false});if(uploadError)throw uploadError;const {error}=await db.rpc('send_internal_chat_attachment',{p_chat_id:selectedInternalChatId,p_path:path,p_body:body});if(error)throw error;}
       else{const {error}=await db.rpc('send_internal_chat_message',{p_chat_id:selectedInternalChatId,p_body:body});if(error)throw error;}
-      await loadInternalChats();await showInternalChat(selectedInternalChatId);
+      await loadInternalChats();await showInternalChat(selectedInternalChatId);document.querySelector('#internalChatThread textarea')?.focus({preventScroll:true});
     }catch(error){console.error('Internal message send failed:',error);say('Message non envoyé. Vérifie que la discussion est encore ouverte et que la photo peut être compressée.',true);button.disabled=false;}
   });
   window.setInterval(()=>{loadInternalChats().then(()=>{if(selectedInternalChatId){const editor=document.querySelector('#internalChatThread textarea');if(!editor||(!editor.value&&document.activeElement!==editor))showInternalChat(selectedInternalChatId);}});},10000);
@@ -219,7 +219,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
         else await chatRequest({action:'send',tourneo_order_id:orderId,message});
         await chatRequest({action:'read',tourneo_order_id:orderId});
         const {chat,messages=[]}=await chatRequest({action:'messages',tourneo_order_id:orderId});
-        renderDriverChat(panel,chat,messages);
+        renderDriverChat(panel,chat,messages);panel.querySelector('.driver-chat-form textarea')?.focus({preventScroll:true});
       }catch(error){say(chatErrorLabel(error),true);sendButton.disabled=false;}return;
     }
   };
