@@ -1318,6 +1318,22 @@
 .tour-order-card .tour-remove-order{justify-self:start;margin-top:12px;padding:7px 9px;border:1px solid rgba(240,163,194,.2);border-radius:7px;background:rgba(232,121,168,.055);font-size:10px}.tour-order-card .tour-remove-order:hover{background:rgba(232,121,168,.12)}
 .driver-order-chats{margin-top:22px}.driver-order-chat-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}.driver-order-chat-card{display:grid;gap:9px;min-width:0;padding:12px;border:1px solid rgba(146,114,245,.2);border-radius:10px;background:rgba(10,17,30,.4)}.driver-order-chat-card>div:first-child{display:grid;gap:4px;min-width:0}.driver-order-chat-card>div:first-child strong{color:#eaf0fa;font-size:12px}.driver-order-chat-card>div:first-child small{color:#9eabc2;font-size:10px}.driver-order-chat-card>.driver-chat-toggle{justify-self:start;margin:0}.driver-order-items{display:grid;gap:3px;margin:10px 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.07)}.driver-order-items>strong{color:#9eabc2;font-size:10px;text-transform:uppercase;letter-spacing:.04em}.driver-order-details>div>.driver-chat-inline{margin-top:10px}.driver-order-details>div>.driver-row-actions{margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}@media(max-width:600px){.driver-order-chat-card{padding:10px}.driver-order-chat-card>.driver-chat-toggle{width:100%;min-height:42px}}
 
+/* Teinte discrète des lignes de commandes sur mobile, selon leur statut. */
+@media(max-width:600px){
+  #ordersTable>tr:has(.status-pending),#ordersTable>tr:has(.status-assigned),
+  #driverOrders>tr:has(.status-pending),#driverOrders>tr:has(.status-assigned){background:rgba(91,157,232,.045)}
+  #ordersTable>tr:has(.status-in_delivery),#driverOrders>tr:has(.status-in_delivery){background:rgba(240,179,91,.055)}
+  #ordersTable>tr:has(.status-delivered),#driverOrders>tr:has(.status-delivered){background:rgba(57,201,154,.045)}
+  #ordersTable>tr:has(.status-cancelled),#ordersTable>tr:has(.status-not_delivered),
+  #driverOrders>tr:has(.status-cancelled),#driverOrders>tr:has(.status-not_delivered){background:rgba(232,121,168,.045)}
+  #ordersTable>tr:has(.status-pending)>td:first-child,#ordersTable>tr:has(.status-assigned)>td:first-child,
+  #driverOrders>tr:has(.status-pending)>td:first-child,#driverOrders>tr:has(.status-assigned)>td:first-child{box-shadow:inset 3px 0 0 rgba(131,181,255,.58)}
+  #ordersTable>tr:has(.status-in_delivery)>td:first-child,#driverOrders>tr:has(.status-in_delivery)>td:first-child{box-shadow:inset 3px 0 0 rgba(240,199,126,.64)}
+  #ordersTable>tr:has(.status-delivered)>td:first-child,#driverOrders>tr:has(.status-delivered)>td:first-child{box-shadow:inset 3px 0 0 rgba(105,210,176,.62)}
+  #ordersTable>tr:has(.status-cancelled)>td:first-child,#ordersTable>tr:has(.status-not_delivered)>td:first-child,
+  #driverOrders>tr:has(.status-cancelled)>td:first-child,#driverOrders>tr:has(.status-not_delivered)>td:first-child{box-shadow:inset 3px 0 0 rgba(240,163,194,.58)}
+}
+
 /* Commandes groupées : suivi TOURNEO et file CALI29 dans un même espace. */
 .orders-workflow-tabs{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:5px;border:1px solid rgba(255,255,255,.075);border-radius:12px;background:rgba(7,14,27,.56)}
 .orders-workflow-tab{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:8px 13px;border:1px solid transparent;border-radius:9px;background:transparent;color:#aebbd0;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease}
