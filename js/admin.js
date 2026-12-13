@@ -1352,6 +1352,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const {data,error}=await db.rpc('admin_reconcile_cali29_delivered_stock');
         if(error)console.warn('Rattrapage du stock des livraisons CALI29 indisponible :',error);
         else if(Number(data?.processed)>0||Number(data?.pending)>0)console.info('Rattrapage stock CALI29 :',data);
+        const {data:releaseData,error:releaseError}=await db.rpc('admin_release_terminal_cali29_reservations');
+        if(releaseError)console.warn('Libération des réservations CALI29 terminées indisponible :',releaseError);
+        else if(Number(releaseData?.released_quantity)>0)console.info('Réservations CALI29 terminées libérées :',releaseData);
       }
       await Promise.all([
         loadOrders(),
