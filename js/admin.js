@@ -406,7 +406,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const list=document.getElementById('productsList');
     const {data,error}=await db.from('products').select('id,name,unit,default_price,active').order('name').limit(300);
     if(error){list.innerHTML='<li>Lecture du catalogue impossible.</li>'; throw error;}
-    productCatalog=data||[];
+    const {data:costRows,error:costError}=await db.rpc('admin_list_product_costs');
+    if(costError){list.innerHTML='<li>Lecture des coûts d’achat impossible.</li>'; throw costError;}
+    const productCosts=new Map((costRows||[]).map(row=>[row.product_id,row.purchase_cost_per_unit_cents]));
+    productCatalog=(data||[]).map(product=>({...product,purchase_cost_per_unit_cents:productCosts.get(product.id)??null}));
 
     const {data:centralRows,error:stockError}=await db
       .from('stock_balances')
@@ -427,9 +430,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const quantity=centralQuantities.get(p.id)||0;
       const formatted=quantity.toLocaleString('fr-FR',{maximumFractionDigits:3});
 
-      return `<li style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
-        <div><strong>${escape(p.name)}</strong><small style="display:block;color:var(--muted);">${formatted} ${escape(p.unit)} en réserve générale</small></div>
-        ${p.active?`<button class="text-btn" type="button" data-restock-product="${escape(p.id)}">Ajouter du stock</button>`:'<small>Produit inactif</small>'}
+      const purchaseCost=p.purchase_cost_per_unit_cents==null?'':(Number(p.purchase_cost_per_unit_cents)/100).toFixed(2);
+      return `<li class="admin-product-row">
+        <div class="admin-product-summary"><strong>${escape(p.name)}</strong><small>${formatted} ${escape(p.unit)} en réserve générale</small></div>
+        <div class="admin-product-actions">
+          <label class="product-cost-field">Achat € / ${escape(p.unit)}<input type="number" min="0" step="0.01" inputmode="decimal" value="${escape(purchaseCost)}" placeholder="À renseigner" data-purchase-cost-for="${escape(p.id)}"></label>
+          <button class="secondary-btn" type="button" data-save-purchase-cost="${escape(p.id)}">Enregistrer</button>
+          ${p.active?`<button class="text-btn" type="button" data-restock-product="${escape(p.id)}">Ajouter du stock</button>`:'<small>Produit inactif</small>'}
+        </div>
       </li>`;
     }).join(''):'<li>Aucun produit au catalogue.</li>';
 
@@ -1013,6 +1021,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const empty=document.getElementById('salesChartEmpty');
     const revenueNode=document.getElementById('salesRevenue');
+    const costNode=document.getElementById('salesCost');
+    const profitNode=document.getElementById('salesProfit');
     const countNode=document.getElementById('salesOrderCount');
 
     if(error||!summary){
@@ -1020,6 +1030,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       empty.textContent='Graphique indisponible : vérifie la migration de gestion.';
       empty.hidden=false;
       revenueNode.textContent='—';
+      costNode.textContent='—';
+      profitNode.textContent='—';
       countNode.textContent='—';
       if(salesChart){salesChart.destroy();salesChart=null;}
       return;
@@ -1033,6 +1045,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const hasSales=deliveryCount>0;
 
     revenueNode.textContent=euros(total);
+    const hasMissingCosts=Number(summary.uncosted_items_count||0)>0;
+    costNode.textContent=hasMissingCosts?'À compléter':euros(summary.total_cost_cents||0);
+    profitNode.textContent=hasMissingCosts?'À compléter':euros(summary.net_profit_cents||0);
+    profitNode.title=hasMissingCosts?'Renseigne le prix d’achat de chaque produit vendu sur la période.':'';
     countNode.textContent=String(deliveryCount);
     empty.textContent=hasSales?'':'Aucune livraison datée sur cette période';
     empty.hidden=hasSales;
@@ -1185,6 +1201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const form=event.currentTarget;
     const values=Object.fromEntries(new FormData(form));
     const initialStock=Number(values.initial_stock||0);
+    const purchaseCost=String(values.purchase_cost||'').trim()===''?null:Math.round(Number(values.purchase_cost)*100);
     const productName=String(values.name||'').trim();
     const productUnit=String(values.unit||'').trim();
 
@@ -1192,11 +1209,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(!Number.isFinite(initialStock)||initialStock<0){
       return say('Le stock initial doit être un nombre positif ou égal à zéro.',true);
     }
+    if(purchaseCost!==null&&(!Number.isSafeInteger(purchaseCost)||purchaseCost<0)){
+      return say('Le prix d’achat doit être un montant valide supérieur ou égal à zéro.',true);
+    }
 
-    const {data:productId,error}=await db.rpc('create_product_with_initial_stock',{
+    const {data:productId,error}=await db.rpc('create_product_with_initial_stock_v2',{
       p_name:productName,
       p_unit:productUnit,
-      p_initial_stock:initialStock
+      p_initial_stock:initialStock,
+      p_purchase_cost_per_unit_cents:purchaseCost
     });
 
     if(error){
@@ -1353,7 +1374,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   stockOperation.addEventListener('change',updateStockForm);
   updateStockForm();
 
-  document.getElementById('productsList').addEventListener('click',event=>{
+  document.getElementById('productsList').addEventListener('click',async event=>{
+    const saveButton=event.target.closest('[data-save-purchase-cost]');
+    if(saveButton){
+      const productId=saveButton.dataset.savePurchaseCost;
+      const input=document.querySelector(`[data-purchase-cost-for="${CSS.escape(productId)}"]`);
+      const raw=String(input?.value??'').trim();
+      const amount=raw===''?null:Math.round(Number(raw.replace(',','.'))*100);
+      if(raw!==''&&(!Number.isSafeInteger(amount)||amount<0))return say('Entre un prix d’achat valide, supérieur ou égal à zéro.',true);
+      saveButton.disabled=true;
+      const {error}=await db.rpc('admin_set_product_purchase_cost',{p_product_id:productId,p_purchase_cost_per_unit_cents:amount});
+      saveButton.disabled=false;
+      if(error){console.error('Enregistrement du prix d’achat impossible :',error);return say('Prix non enregistré. Vérifie la migration et tes droits administrateur.',true);}
+      await Promise.all([loadProducts(),loadSalesChart()]);
+      return say('Prix d’achat enregistré. Le bénéfice des périodes affichées sera recalculé.');
+    }
     const button=event.target.closest('[data-restock-product]');
     if(!button)return;
     prepareCentralReceipt(button.dataset.restockProduct);

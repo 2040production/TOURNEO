@@ -1426,3 +1426,15 @@
 
 /* Le titre de la rubrique distingue la section de la tournée en cours. */
 .driver-module-tours>.driver-module-summary h2{color:#f2f5fb;font-weight:750;text-transform:uppercase;letter-spacing:.045em}
+
+
+/* Coût unitaire et résumé du bénéfice dans le tableau de bord. */
+.admin-product-row { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.admin-product-summary { display:grid; gap:4px; min-width:150px; }
+.admin-product-summary small { color:var(--muted); }
+.admin-product-actions { display:flex; align-items:end; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+.product-cost-field { display:grid; gap:4px; color:var(--muted); font-size:11px; }
+.product-cost-field input { width:120px; min-height:38px; padding:8px 10px; border:1px solid #35435e; border-radius:8px; background:#0b1425; color:#edf2fb; font:inherit; }
+.sales-profit-note { margin:0 0 10px; color:#8f9db5; font-size:10px; line-height:1.45; }
+.sales-summary > div:nth-child(3) strong { color:#b9a2ff; }
+@media (max-width:600px) { .admin-product-row { align-items:flex-start; } .admin-product-actions { width:100%; justify-content:flex-start; } .product-cost-field { flex:1 1 110px; } .product-cost-field input { width:100%; box-sizing:border-box; } .admin-product-actions button { min-height:38px; } }
