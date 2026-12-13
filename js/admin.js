@@ -388,7 +388,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         ? '<small>Affectation disponible dans « Tournées et affectations ».</small>'
         : operationOrder ? `<small>Commande TOURNEO #${escape(operationOrder.order_number)}<br>${escape(assignedTour?.profiles?.full_name||'Livreur')} · ${escape(assignedTour?.status==='in_progress'?'Tournée en cours':assignedTour?.status==='closed'?'Tournée clôturée':'Tournée prévue')}</small>`
           : order.refusal_reason ? `<small>${escape(order.refusal_reason)}</small>` : '<span>—</span>';
-      const canArchive=!operationOrder&&['pending','validated','refused','cancelled'].includes(status);
+      const canArchive=['pending','validated','refused','cancelled'].includes(status)
+        &&(!operationOrder||(status==='cancelled'&&operationOrder.status==='cancelled'));
       const amount=euros(Number(order.total)*100);
       const address=caliAddress(order.delivery)||'Adresse non renseignée';
       return `<tr class="cali-inbox-row status-${escape(status)}" data-cali-order-row="${escape(order.id)}"><td><button class="cali-order-open" type="button" data-open-cali-order="${escape(order.id)}"><span class="cali-order-open-head"><strong>${escape(order.external_reference)}</strong><span class="order-status status-${escape(status)}">${escape(statusText)}</span></span><small>Reçue le ${date(order.received_at)}</small><span class="cali-order-open-mobile"><strong>${amount}</strong><small>${escape(address)}</small></span><small class="cali-order-open-hint">Ouvrir la fiche</small></button></td><td><small>${escape(address)}</small>${order.delivery?.heureSouhaitee ? `<small style="display:block">Souhait : ${escape(order.delivery.heureSouhaitee)}</small>` : ''}${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td><small>${(order.items||[]).map(item=>`${escape(caliStockQuantity(item))} G × ${escape(displayOrderName(item.name))}`).join('<br>')||'—'}</small></td><td><strong>${amount}</strong></td><td><span class="order-status status-${escape(status)}">${escape(statusText)}</span></td><td>${assignment}${canArchive?'<small>Ouvre la fiche pour traiter ou archiver.</small>':''}</td></tr>`;
@@ -416,7 +417,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     if(['validated','not_delivered'].includes(status))actions.push('<button class="primary-btn" type="button" data-cali-detail-action="assign">Affecter à une tournée</button>');
     if(operationalOrder&&!['cancelled'].includes(operationalOrder.status))actions.push('<button class="secondary-btn" type="button" data-cali-detail-action="status">Modifier le statut</button>');
-    if(!operationalOrder&&['pending','validated','refused','cancelled'].includes(status))actions.push('<button class="text-btn admin-cancel" type="button" data-cali-detail-action="archive">Archiver avec motif</button>');
+    const canArchive=['pending','validated','refused','cancelled'].includes(status)
+      &&(!operationalOrder||(status==='cancelled'&&operationalOrder.status==='cancelled'));
+    if(canArchive)actions.push('<button class="secondary-btn cali-detail-danger" type="button" data-cali-detail-action="archive">Supprimer de la file</button>');
     actions.push('<button class="secondary-btn" type="button" data-close-cali-order>Fermer la fiche</button>');
     document.getElementById('caliOrderDialogActions').innerHTML=actions.join('');
     caliOrderDialog.dataset.orderId=order.id;
@@ -433,7 +436,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const operationalOrder=ordersCache.find(candidate=>candidate.id===(selected.operational_order_id||selected.linked_tourneo_order_id));
     const action=button.dataset.caliDetailAction;caliOrderDialog.close();
     if(action==='validate'||action==='refuse')openAdminWorkflow({type:'cali_decision',id:selected.id,decision:action==='validate'?'validated':'refused',title:action==='validate'?'Valider la commande CALI29':'Refuser la commande CALI29',description:action==='validate'?`Confirme la validation de ${selected.external_reference}. La commande pourra ensuite être affectée à une tournée.`:`Indique le motif du refus pour ${selected.external_reference}.`,noteHidden:action==='validate',noteRequired:action==='refuse',confirmLabel:action==='validate'?'Confirmer la validation':'Enregistrer le refus'});
-    else if(action==='archive')openAdminWorkflow({type:'archive_cali29',id:selected.id,title:'Archiver cette commande',description:`La commande ${selected.external_reference} sera retirée de la file active. Le motif sera conservé dans l’historique.`,noteRequired:true,confirmLabel:'Archiver la commande'});
+    else if(action==='archive')openAdminWorkflow({type:'archive_cali29',id:selected.id,title:'Supprimer cette commande de la file',description:`La commande ${selected.external_reference} sera retirée de la file active. Son motif restera consultable dans l’historique.`,noteRequired:true,confirmLabel:'Confirmer la suppression'});
     else if(action==='status'&&operationalOrder)openAdminWorkflow({type:'admin_order_status',id:operationalOrder.id,expected:operationalOrder.expected_total,collected:operationalOrder.collected_amount,title:`Modifier le statut · ${selected.external_reference}`,description:'Choisis le statut à appliquer. Les mouvements de stock et de caisse seront recalculés et historisés.',noteRequired:true});
     else if(action==='assign'){document.querySelector('[data-tab-target="tours"]')?.click();document.getElementById('assignOrder')?.scrollIntoView({behavior:'smooth',block:'center'});say(`Commande ${selected.external_reference} prête à être affectée dans « Tournées et affectations ».`);}
   });
@@ -1675,7 +1678,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       await Promise.all([loadCaliOrders(),loadOrders()]);
       await syncCaliStatus();
     }else if(completed.type==='archive_cali29'){
-      say('Commande archivée avec son motif.');
+      say('Commande retirée de la file active. Son motif reste dans l’historique.');
       await Promise.all([loadCaliOrders(),loadOrders()]);
       await syncCaliStatus();
     }else if(completed.type==='admin_order_status'){
