@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const money = value => new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(value)||0);
   const dt = value => value ? new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value)) : '—';
   const nameOf = p => [p?.first_name,p?.last_name].filter(Boolean).join(' ').trim() || p?.pseudo || 'Livreur';
-  const say = (message,bad=false) => { alertBox.textContent=message; alertBox.hidden=false; alertBox.classList.toggle('is-error',bad); };
+  const say = (message,bad=false) => window.tourneoFeedback.show(alertBox,message,bad);
   if (!db) return say('Supabase indisponible.',true);
   const {data:sessionData} = await db.auth.getSession();
   const user = sessionData.session?.user;
@@ -128,7 +128,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('driverStockTransferForm').addEventListener('submit',async event=>{event.preventDefault();if(!selectedDriver)return;const v=Object.fromEntries(new FormData(event.currentTarget));const rpc=v.operation==='in'?'admin_transfer_stock_to_driver':'admin_return_driver_stock';const {error}=await db.rpc(rpc,{p_shop_id:shopId,p_driver_id:selectedDriver.user_id,p_product_id:v.product_id,p_quantity:Number(v.quantity),p_note:v.note||''});if(error){console.error(error);return say(error.message?.includes('insufficient')?'Quantité disponible insuffisante.':'Mouvement refusé. Vérifie le stock boutique et les droits.',true);}event.currentTarget.reset();say('Mouvement de stock enregistré.');await loadDetail(selectedDriver.user_id);});
   $('managedClosures').addEventListener('click',async event=>{const b=event.target.closest('[data-review-closure]');if(!b)return;const note=prompt(b.dataset.approve==='true'?'Commentaire facultatif :':'Motif du renvoi :','')||'';const {error}=await db.rpc('admin_review_driver_cash_closure',{p_closure_id:b.dataset.reviewClosure,p_approved:b.dataset.approve==='true',p_note:note});if(error)return say('Impossible de traiter cette clôture.',true);say('Clôture mise à jour.');await loadDetail(selectedDriver.user_id);});
   $('driverCashEntryForm').addEventListener('submit',async event=>{event.preventDefault();if(!selectedDriver)return;const v=Object.fromEntries(new FormData(event.currentTarget));const {error}=await db.rpc('admin_add_driver_cash_entry',{p_shop_id:shopId,p_driver_id:selectedDriver.user_id,p_route_id:v.route_id||null,p_entry_type:v.entry_type,p_amount:Number(v.amount),p_note:v.note||''});if(error){console.error(error);return say('Mouvement de caisse refusé.',true);}event.currentTarget.reset();say('Mouvement de caisse enregistré.');await loadDetail(selectedDriver.user_id);});
-  async function refresh(){try{await loadDrivers();if(selectedDriver)await loadDetail(selectedDriver.user_id);alertBox.hidden=true;}catch(e){console.error(e);say('Chargement incomplet. Vérifie que la migration de gestion des livreurs est appliquée.',true);}}
+  async function refresh(){try{await loadDrivers();if(selectedDriver)await loadDetail(selectedDriver.user_id);}catch(e){console.error(e);say('Chargement incomplet. Vérifie que la migration de gestion des livreurs est appliquée.',true);}}
   $('reloadDrivers').addEventListener('click',refresh);
   await refresh();
   db.channel(`tourneo-driver-admin-${shopId}`).on('postgres_changes',{event:'*',schema:'public',table:'shop_members',filter:`shop_id=eq.${shopId}`},refresh)

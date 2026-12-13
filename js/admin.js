@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
   const euros = value => new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((Number(value)||0)/100);
   const date = value => new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
-  const say = (message, bad=false) => { alertBox.textContent=message; alertBox.hidden=false; alertBox.classList.toggle('is-error',bad); };
+  const say = (message, bad=false) => window.tourneoFeedback.show(alertBox,message,bad);
   let productCatalog=[], driversCache=[], toursCache=[], ordersCache=[], caliOrdersCache=[], stockRows=[], stockChart=null;
   let knownCaliOrderReferences=null;
   let caliStockReconcileAttempted=false;
@@ -507,7 +507,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const [stockRes,cashRes,ordersRes,closuresRes,payrollRes,cashSnapshotRes]=await Promise.all([
       db.from('stock_balances').select('product_id,quantity_on_hand,quantity_reserved,products(name,unit)').eq('driver_id',driverId).order('updated_at',{ascending:false}),
       loadAllCashEntries(driverId),
-      db.from('orders').select('id',{count:'exact',head:true}).eq('source_system','tourneo').eq('assigned_driver_id',driverId).eq('status','delivered'),
+      db.from('orders').select('id',{count:'exact',head:true}).eq('assigned_driver_id',driverId).eq('status','delivered'),
       db.from('tour_closures').select('expected_cash,actual_cash,received_cash,variance,status,submitted_at').eq('driver_id',driverId).order('submitted_at',{ascending:false}).limit(15),
       db.rpc('admin_get_driver_payroll',{p_driver_id:driverId}),
       db.rpc('admin_get_driver_cash_snapshot',{p_driver_id:driverId})
@@ -1169,7 +1169,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       ]);
       await loadCaliOrders();
       await syncCaliStatus();
-      alertBox.hidden=true;
     }catch(error){
       console.error('Actualisation du tableau de bord impossible :',error);
       say('Certaines données n’ont pas pu être chargées. Recharge ou vérifie la configuration Supabase.',true);

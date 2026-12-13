@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v44-order-status-tint';
+const CACHE_NAME = 'tourneo-pwa-v46-driver-delivered-count';
 
 const APP_FILES = [
   './',
@@ -8,14 +8,15 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css?v=20261213-order-status-tint-1',
+  './css/admin.css?v=20261213-styled-feedback-1',
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
-  './js/admin.js?v=20261212-driver-workflow-1',
+  './js/feedback.js?v=20261213-styled-feedback-1',
+  './js/admin.js?v=20261213-driver-delivered-count-1',
   './js/admin-tabs.js?v=20261210-mobile-nav-2',
-  './js/driver.js?v=20261213-driver-tour-start-6',
+  './js/driver.js?v=20261213-styled-feedback-1',
   './js/driver-ui.js?v=20261212-driver-mobile-ui-4',
   './js/auth.js?v=20261210-pseudo-login',
   './js/parser.js?v=20261207-mobile',

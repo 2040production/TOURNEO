@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   };
   const displayOrderName=value=>String(value??'').trim().replace(/\s+\((?:description\b|découvrez\b)[\s\S]*\)\s*$/iu,'').trim();
   const euros=value=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((Number(value)||0)/100);
-  const say=(text,bad=false)=>{alertBox.textContent=text;alertBox.hidden=false;alertBox.classList.toggle('is-error',bad);};
+  const say=(text,bad=false)=>window.tourneoFeedback.show(alertBox,text,bad);
   const statusLabel=status=>({'pending':'À attribuer','assigned':'À livrer','in_delivery':'En livraison','delivered':'Livrée','not_delivered':'Non livrée','cancelled':'Annulée'})[status]||status;
   const renderDriverTours=(tours,orders)=>tours.length?tours.map(t=>{
     const assigned=orders.filter(order=>order.tour_id===t.id);
