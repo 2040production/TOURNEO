@@ -1625,7 +1625,11 @@
 @media(max-width:700px){.driver-module-messages>.driver-module-summary{display:none}.driver-message-tabs{margin:0 8px 9px}.driver-message-tab{min-height:44px;padding:7px 5px;font-size:10px}}
 /* Discussions clients du livreur : résumé compact cliquable, détails repliés. */
 .driver-order-chat-card{padding:0;overflow:hidden}
+.driver-order-chat-card.is-chat-open{border-color:rgba(69,174,218,.36);background:linear-gradient(145deg,rgba(24,92,124,.19),rgba(10,17,30,.68))}
+.driver-order-chat-card.is-chat-closed{border-color:rgba(146,114,245,.25);background:linear-gradient(145deg,rgba(67,54,112,.18),rgba(10,17,30,.68))}
 .driver-order-chat-trigger{display:grid;grid-template-columns:minmax(0,1fr) auto 12px;align-items:center;gap:12px;width:100%;min-height:68px;padding:13px 15px;border:0;border-radius:10px;background:linear-gradient(115deg,rgba(146,114,245,.095),rgba(17,25,42,.7) 58%);color:#eaf0fa;font:inherit;text-align:left;cursor:pointer;transition:background .16s ease,box-shadow .16s ease}
+.driver-order-chat-card.is-chat-open .driver-order-chat-trigger{background:linear-gradient(115deg,rgba(69,174,218,.13),rgba(17,25,42,.7) 62%)}
+.driver-order-chat-card.is-chat-closed .driver-order-chat-trigger{background:linear-gradient(115deg,rgba(146,114,245,.09),rgba(17,25,42,.7) 62%)}
 .driver-order-chat-trigger:hover,.driver-order-chat-trigger:focus-visible{background:linear-gradient(115deg,rgba(146,114,245,.16),rgba(17,25,42,.86) 58%);outline:none;box-shadow:inset 0 0 0 1px rgba(171,145,255,.28)}
 .driver-order-chat-heading{display:grid;gap:4px;min-width:0}.driver-order-chat-heading strong{overflow:hidden;color:#f0edff;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.driver-order-chat-heading small{color:#9eabc2;font-size:10px}
 .driver-order-chat-total{color:#d5c5ff;font-size:13px;white-space:nowrap}
