@@ -153,7 +153,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
       document.getElementById('myPayrollTotalPaid').textContent=euros(data.total_paid_cents);
       document.getElementById('myPayrollTotalDue').textContent='Non configurée';
       document.getElementById('myPayrollPeriod').textContent='—';
-      document.getElementById('myPayrollPeriodDue').textContent='—';
       body.innerHTML='<tr><td colspan="5">La rémunération n’a pas encore été configurée par l’administration.</td></tr>';
       return;
     }
@@ -161,7 +160,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
     document.getElementById('myPayrollTotalPaid').textContent=euros(data.total_paid_cents);
     document.getElementById('myPayrollTotalDue').textContent=euros(data.total_due_cents);
     document.getElementById('myPayrollPeriod').textContent=payrollPeriodLabel(data.current_period_start,data.current_period_end);
-    document.getElementById('myPayrollPeriodDue').textContent=euros(data.current_period_due_cents);
     body.innerHTML=data.entries?.length?data.entries.map(entry=>{const label=entry.entry_type==='payment'&&entry.payment_source==='cash'?'Paiement depuis la caisse':entry.entry_type==='payment'&&entry.payment_source==='external'?'Paiement externe':entry.entry_type==='payment'&&entry.payment_source==='historical'?'Paiement antérieur':payrollTypeLabel[entry.entry_type]||entry.entry_type;return `<tr><td>${date(entry.created_at)}</td><td>${escape(label)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${entry.entry_type==='payment'?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`;}).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération enregistré.</td></tr>';
   }
 
