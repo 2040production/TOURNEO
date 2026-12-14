@@ -600,7 +600,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const drivers=data||[];
     driversCache=drivers.filter(d=>d.active);
     document.getElementById('statDrivers').textContent=drivers.filter(d=>d.active).length;
-    list.innerHTML=drivers.length?drivers.map(d=>`<li><span><strong>${escape(d.full_name)}</strong><small>${escape(d.username || 'Ancien compte e-mail')}</small></span><span class="driver-list-right"><i class="${d.active?'is-active':'is-inactive'}">${d.active?'Actif':'Inactif'}</i><button type="button" class="text-btn" data-driver-detail="${escape(d.id)}">Ouvrir la fiche</button></span></li>`).join(''):'<li>Aucun profil livreur.</li>';
+    list.innerHTML=drivers.length?drivers.map(d=>`<li class="driver-list-item"><button type="button" class="driver-list-card" data-driver-detail="${escape(d.id)}" aria-label="Ouvrir la fiche de ${escape(d.full_name)}"><span class="driver-card-heading"><strong>${escape(d.full_name)}</strong><i class="${d.active?'is-active':'is-inactive'}">${d.active?'Actif':'Inactif'}</i></span><small>${escape(d.username || 'Ancien compte e-mail')}</small></button></li>`).join(''):'<li>Aucun profil livreur.</li>';
     const options=driversCache.map(d=>`<option value="${escape(d.id)}">${escape(d.full_name)}</option>`).join('');
     ['tourDriver','assignDriver'].forEach(id=>{
       const select=document.getElementById(id);

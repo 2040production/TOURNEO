@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v62-admin-subviews';
+const CACHE_NAME = 'tourneo-pwa-v64-stock-overview';
 
 const APP_FILES = [
   './',
@@ -8,14 +8,14 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css?v=20261214-admin-subviews-2',
+  './css/admin.css?v=20261214-admin-subviews-5',
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261214-catalogue-tabs-1',
-  './js/admin-tabs.js?v=20261214-admin-subviews-1',
+  './js/admin.js?v=20261214-admin-subviews-4',
+  './js/admin-tabs.js?v=20261214-stock-overview-1',
   './js/driver.js?v=20261214-chat-no-rerender-1',
   './js/driver-ui.js?v=20261212-driver-mobile-ui-4',
   './js/auth.js?v=20261210-pseudo-login',

@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   activateSubview('catalogue', 'restock');
   activateSubview('tours', 'tracking');
-  activateSubview('stock', 'inventory');
+  activateSubview('stock', 'overview');
   activateSubview('drivers', 'list');
 
   if (!desktopNav || !mobileNav || !panels.length) {

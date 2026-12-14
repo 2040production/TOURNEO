@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261214-admin-subviews-2">
+  <link rel="stylesheet" href="css/admin.css?v=20261214-admin-subviews-5">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -16,8 +16,8 @@
   <script src="js/chat-media.js?v=20261212-chat-media-1" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
-  <script src="js/admin.js?v=20261214-catalogue-tabs-1" defer></script>
-  <script src="js/admin-tabs.js?v=20261214-admin-subviews-1" defer></script>
+  <script src="js/admin.js?v=20261214-admin-subviews-4" defer></script>
+  <script src="js/admin-tabs.js?v=20261214-stock-overview-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -370,18 +370,16 @@
               </div>
 
               <nav class="orders-workflow-tabs admin-subview-tabs" data-subview-tabs="stock" aria-label="Vues des stocks" role="tablist">
-                <button id="stockTabInventory" class="orders-workflow-tab is-active" type="button" data-subview-target="stock:inventory" role="tab" aria-controls="stockViewInventory" aria-selected="true">Réserve et inventaire</button>
+                <button id="stockTabOverview" class="orders-workflow-tab is-active" type="button" data-subview-target="stock:overview" role="tab" aria-controls="stockViewOverview" aria-selected="true">Vue d’ensemble</button>
+                <button id="stockTabInventory" class="orders-workflow-tab" type="button" data-subview-target="stock:inventory" role="tab" aria-controls="stockViewInventory" aria-selected="false">Réserve et inventaire</button>
                 <button id="stockTabMovements" class="orders-workflow-tab" type="button" data-subview-target="stock:movements" role="tab" aria-controls="stockViewMovements" aria-selected="false">Mouvements de stock</button>
               </nav>
 
               <section id="stockViewMovements" class="admin-subview-view" data-subview="stock:movements" role="tabpanel" aria-labelledby="stockTabMovements" hidden>
               <div class="stock-dashboard stock-movement-dashboard">
-                <details class="stock-operation-card admin-disclosure">
-                  <summary class="admin-disclosure-summary">
-                    <span class="admin-disclosure-copy"><strong>Mouvement de stock</strong><small>Ajouter à la réserve ou transférer vers un livreur.</small></span>
-                    <span class="admin-disclosure-indicator" aria-hidden="true"></span>
-                  </summary>
-
+                <section class="stock-operation-card">
+                  <h3>Mouvement de stock</h3>
+                  <p>Ajouter à la réserve ou transférer vers un livreur.</p>
                   <form class="admin-form workflow-form" id="stockForm">
                     <label>Opération
                       <select name="operation" id="stockOperation">
@@ -410,12 +408,12 @@
 
                     <button class="primary-btn" type="submit">Valider le mouvement</button>
                   </form>
-                </details>
+                </section>
 
               </div>
               </section>
-              <section id="stockViewInventory" class="admin-subview-view" data-subview="stock:inventory" role="tabpanel" aria-labelledby="stockTabInventory">
-              <div class="stock-dashboard stock-inventory-dashboard">
+              <section id="stockViewOverview" class="admin-subview-view" data-subview="stock:overview" role="tabpanel" aria-labelledby="stockTabOverview">
+              <div class="stock-dashboard stock-overview-dashboard">
                 <div class="stock-chart-card">
                   <div class="stock-chart-heading">
                     <div>
@@ -435,7 +433,11 @@
 
                   <div class="stock-chart-legend" id="stockChartLegend"></div>
                 </div>
+              </div>
+              </section>
 
+              <section id="stockViewInventory" class="admin-subview-view" data-subview="stock:inventory" role="tabpanel" aria-labelledby="stockTabInventory" hidden>
+              <div class="stock-dashboard stock-inventory-dashboard">
                 <div class="stock-inventory-card">
                   <div class="stock-inventory-heading">
                     <h3>Inventaire disponible</h3>
@@ -488,11 +490,18 @@
               </div>
 
               <nav class="orders-workflow-tabs admin-subview-tabs" data-subview-tabs="drivers" aria-label="Vues des livreurs" role="tablist">
-                <button id="driversTabList" class="orders-workflow-tab is-active" type="button" data-subview-target="drivers:list" role="tab" aria-controls="driversViewList" aria-selected="true">Livreurs</button>
-                <button id="driversTabDetail" class="orders-workflow-tab" type="button" data-subview-target="drivers:detail" role="tab" aria-controls="driversViewDetail" aria-selected="false">Fiche sélectionnée</button>
+                <button id="driversTabList" class="orders-workflow-tab is-active" type="button" data-subview-target="drivers:list" role="tab" aria-controls="driversViewList" aria-selected="true">Liste des livreurs</button>
+                <button id="driversTabCreate" class="orders-workflow-tab" type="button" data-subview-target="drivers:create" role="tab" aria-controls="driversViewCreate" aria-selected="false">Créer un livreur</button>
+                <button id="driversTabDetail" class="orders-workflow-tab" type="button" data-subview-target="drivers:detail" role="tab" aria-controls="driversViewDetail" aria-selected="false">Fiche livreur</button>
               </nav>
 
               <section id="driversViewList" class="admin-subview-view" data-subview="drivers:list" role="tabpanel" aria-labelledby="driversTabList">
+              <ul class="admin-driver-list" id="driversList">
+                <li>Chargement…</li>
+              </ul>
+              </section>
+
+              <section id="driversViewCreate" class="admin-subview-view" data-subview="drivers:create" role="tabpanel" aria-labelledby="driversTabCreate" hidden>
               <form id="createDriverForm" class="admin-form driver-create-form">
                 <label>Pseudo de connexion
                   <input name="username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" autocomplete="off" placeholder="ex. livreur-brest01" required>
@@ -506,10 +515,6 @@
                 <button class="primary-btn" type="submit">Créer le compte livreur</button>
                 <p class="admin-note">Le pseudo doit être unique. Communique le mot de passe au livreur par un canal privé.</p>
               </form>
-
-              <ul class="admin-driver-list" id="driversList">
-                <li>Chargement…</li>
-              </ul>
               </section>
 
               <section id="driversViewDetail" class="admin-subview-view" data-subview="drivers:detail" role="tabpanel" aria-labelledby="driversTabDetail" hidden>

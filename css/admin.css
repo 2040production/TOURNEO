@@ -1506,7 +1506,9 @@
 .admin-subview-view[hidden] { display: none !important; }
 .admin-subview-view .tour-workflows-grid { grid-template-columns: minmax(0, 1fr); margin-bottom: 0; }
 .stock-movement-dashboard { grid-template-columns: minmax(0, 1fr); }
-.stock-inventory-dashboard { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+.stock-overview-dashboard { grid-template-columns: minmax(0, 1fr); }
+.stock-overview-dashboard .stock-chart-card { min-height: 300px; }
+.stock-inventory-dashboard { grid-template-columns: minmax(0, 1fr); }
 .stock-inventory-dashboard .stock-inventory-card { grid-column: auto; }
 @keyframes admin-subview-in { from { opacity: .7; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 850px) {
@@ -1516,6 +1518,19 @@
   .admin-subview-tabs { margin-bottom: 12px; }
   .tours-subview-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tours-subview-tabs .orders-workflow-tab { padding: 8px 3px; font-size: 10px; }
+  .admin-subview-tabs[data-subview-tabs="drivers"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-subview-tabs[data-subview-tabs="drivers"] .orders-workflow-tab { padding: 8px 3px; font-size: 10px; }
   .stock-inventory-dashboard { grid-template-columns: minmax(0, 1fr); }
   .stock-inventory-dashboard .stock-inventory-card { grid-column: auto; }
 }
+.stock-operation-card > p { margin: 0; color: #98a7bf; font-size: 10px; line-height: 1.5; }
+.stock-operation-card .workflow-form { margin-top: 12px; }
+.admin-driver-list li.driver-list-item { display: block; padding: 0; border-top: 0; }
+.driver-list-card { display: grid; width: 100%; gap: 6px; padding: 12px 13px; border: 1px solid rgba(112,164,218,.16); border-radius: 11px; background: linear-gradient(135deg, rgba(22,39,62,.84), rgba(13,23,39,.88)); color: #dce8f7; text-align: left; cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+.driver-list-card:hover { border-color: rgba(112,183,255,.4); background: linear-gradient(135deg, rgba(29,53,82,.9), rgba(15,28,47,.94)); transform: translateY(-1px); }
+.driver-list-card:focus-visible { outline: 2px solid #80bdff; outline-offset: 2px; }
+.driver-card-heading { display: flex !important; flex-direction: row !important; align-items: center; gap: 9px; }
+.driver-card-heading strong { color: #edf5ff; font-size: 12px; }
+.driver-card-heading i { display: inline-flex; align-items: center; min-height: 22px; padding: 3px 8px; border: 1px solid rgba(57,201,154,.25); border-radius: 999px; background: rgba(57,201,154,.1); color: #93e5c7; font-size: 9px; font-style: normal; font-weight: 700; }
+.driver-card-heading i.is-inactive { border-color: rgba(232,121,168,.24); background: rgba(232,121,168,.09); color: #f0b0c9; }
+.driver-list-card > small { margin: 0 !important; color: #9eafc6; font-size: 10px !important; }
