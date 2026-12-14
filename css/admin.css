@@ -1647,17 +1647,12 @@
 @media(max-width:700px){.driver-overview-charts{grid-template-columns:1fr}.driver-module-overview{padding:13px}.driver-overview-card{padding:13px}.driver-command-tabs{gap:6px}.driver-command-tab{min-height:48px;padding:8px;font-size:10px}.driver-module-overview .driver-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.driver-mobile-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.driver-mobile-nav a{min-height:54px}.driver-mobile-nav span{font-size:8px}}
 
 /* Résumé de paie du livreur : montants distincts et historique repliable. */
-.payroll-driver-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.payroll-driver-stats article{min-width:0;padding:13px;border-radius:12px;background:linear-gradient(145deg,var(--payroll-tint,rgba(91,157,232,.08)),rgba(8,15,28,.76));border-color:var(--payroll-border,rgba(112,164,218,.2));box-shadow:inset 3px 0 0 var(--payroll-accent,#76bce8)}
-.payroll-driver-stats article:nth-child(1){--payroll-tint:rgba(91,157,232,.13);--payroll-border:rgba(91,157,232,.24);--payroll-accent:#76bce8}
-.payroll-driver-stats article:nth-child(2){--payroll-tint:rgba(66,201,160,.12);--payroll-border:rgba(66,201,160,.23);--payroll-accent:#63d5b2}
-.payroll-driver-stats article:nth-child(3){--payroll-tint:rgba(146,114,245,.14);--payroll-border:rgba(146,114,245,.26);--payroll-accent:#b69cff}
-.payroll-driver-stats article:nth-child(4){--payroll-tint:rgba(112,198,216,.11);--payroll-border:rgba(112,198,216,.22);--payroll-accent:#73c9d8}
-.payroll-driver-stats article small{color:#c3cee0;line-height:1.4}.payroll-driver-stats article strong{color:var(--payroll-accent,#edf2fb);font-size:clamp(14px,1.35vw,19px);line-height:1.25;overflow-wrap:anywhere}
+.payroll-driver-stats{grid-template-columns:minmax(0,1fr);gap:8px}
+.payroll-driver-stats article{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;padding:13px 15px;border-radius:11px;background:linear-gradient(100deg,rgba(91,157,232,.075),rgba(8,15,28,.76));border-color:rgba(112,164,218,.18);box-shadow:inset 3px 0 0 rgba(112,164,218,.32)}
+.payroll-driver-stats article small{color:#cbd7e8;font-size:12px;font-weight:650;line-height:1.45}.payroll-driver-stats article strong{margin:0;color:#e5f1fc;font-size:18px;line-height:1.25;text-align:right;overflow-wrap:anywhere}
 .driver-payroll-history{margin-top:15px;overflow:hidden;border:1px solid rgba(182,156,255,.2);border-radius:11px;background:rgba(8,14,26,.42)}
 .driver-payroll-history>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:10px 13px;color:#e3ddff;list-style:none;cursor:pointer;background:linear-gradient(100deg,rgba(146,114,245,.11),rgba(8,14,26,.2))}
 .driver-payroll-history>summary::-webkit-details-marker{display:none}.driver-payroll-history>summary::marker{content:""}
 .driver-payroll-history>summary span{font-size:11px;font-weight:700}.driver-payroll-history>summary small{color:#9eabc2;font-size:9px;text-align:right}.driver-payroll-history[open]>summary{border-bottom:1px solid rgba(255,255,255,.08)}
 .driver-payroll-history>.admin-table-wrap{margin:0;padding:4px 10px 8px}.driver-payroll-history .admin-table{min-width:620px}
-@media(max-width:850px){.payroll-driver-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.payroll-driver-stats{gap:7px}.payroll-driver-stats article{padding:10px}.payroll-driver-stats article strong{font-size:15px}.driver-payroll-history>summary{align-items:flex-start;flex-direction:column;justify-content:center;gap:3px}.driver-payroll-history>summary small{text-align:left}}
+@media(max-width:480px){.payroll-driver-stats article{padding:12px 13px}.payroll-driver-stats article small{font-size:12px}.payroll-driver-stats article strong{font-size:16px}.driver-payroll-history>summary{align-items:flex-start;flex-direction:column;justify-content:center;gap:3px}.driver-payroll-history>summary small{text-align:left}}

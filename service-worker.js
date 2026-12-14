@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v70-driver-payroll-summary';
+const CACHE_NAME = 'tourneo-pwa-v71-driver-payroll-list';
 
 const APP_FILES = [
   './',
@@ -8,7 +8,7 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
-  './css/admin.css?v=20261214-driver-payroll-summary-1',
+  './css/admin.css?v=20261214-driver-payroll-summary-2',
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
