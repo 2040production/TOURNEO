@@ -37,23 +37,25 @@
     summary.className = 'panel-heading driver-module-summary';
     summary.innerHTML = '<div><h2>Messagerie</h2><p>Choisis un espace pour retrouver les bonnes conversations.</p></div><span class="driver-module-chevron" aria-hidden="true"></span>';
     const tabs = document.createElement('div');
-    tabs.className = 'driver-message-tabs';
+    tabs.className = 'orders-workflow-tabs driver-message-tabs';
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Choisir une messagerie');
     const makeMessageTab = (id, label, detail, tone) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `driver-message-tab ${tone}`;
+      button.className = 'orders-workflow-tab driver-message-tab ' + tone;
       button.id = `${id}-tab`;
       button.setAttribute('role', 'tab');
       button.setAttribute('aria-controls', id);
-      button.innerHTML = `<span class="driver-message-tab-icon" aria-hidden="true">${tone === 'is-client' ? '↗' : '✦'}</span><span><strong>${label}</strong><small>${detail}</small></span>`;
+      button.textContent = label;
       button.addEventListener('click', () => {
         const activeClient = button === clientTab;
         clientTab.setAttribute('aria-selected', String(activeClient));
+        clientTab.classList.toggle('is-active', activeClient);
         clientTab.tabIndex = activeClient ? 0 : -1;
         orderChats.hidden = !activeClient;
         teamTab.setAttribute('aria-selected', String(!activeClient));
+        teamTab.classList.toggle('is-active', !activeClient);
         teamTab.tabIndex = activeClient ? -1 : 0;
         internal.hidden = activeClient;
       });
@@ -61,6 +63,11 @@
     };
     const clientTab = makeMessageTab('driver-client-discussions', 'Discussions clients', 'Échanges liés aux commandes', 'is-client');
     const teamTab = makeMessageTab('driver-team-discussions', 'Discussions collaborateurs', 'Messagerie interne TOURNEO', 'is-team');
+    clientTab.setAttribute('aria-selected', 'true');
+    clientTab.classList.add('is-active');
+    clientTab.tabIndex = 0;
+    teamTab.setAttribute('aria-selected', 'false');
+    teamTab.tabIndex = -1;
     tabs.append(clientTab, teamTab);
     orderChats.id = 'driver-client-discussions';
     orderChats.setAttribute('role', 'tabpanel');

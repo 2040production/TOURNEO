@@ -1616,3 +1616,10 @@
 .driver-module-messages>.driver-order-chats[hidden],.driver-module-messages>.driver-internal-chat[hidden]{display:none!important}
 .driver-module-messages>.driver-order-chats,.driver-module-messages>.driver-internal-chat{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 @media(max-width:600px){.driver-message-tabs{gap:7px;padding:9px}.driver-message-tab{min-height:78px;align-items:flex-start;gap:9px;padding:11px 9px;border-radius:10px}.driver-message-tab-icon{flex-basis:32px;width:32px;height:32px;border-radius:9px;font-size:16px}.driver-message-tab strong{font-size:11px}.driver-message-tab small{font-size:9px}.driver-module-messages>.driver-order-chats,.driver-module-messages>.driver-internal-chat{padding:10px!important}}
+/* Barre de messagerie alignée sur les onglets déjà utilisés dans l’administration. */
+.driver-message-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 12px 10px;padding:5px;border:1px solid rgba(255,255,255,.075);border-radius:12px;background:rgba(7,14,27,.56)}
+.driver-message-tab{display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 12px;border:1px solid transparent;border-radius:9px;background:transparent;color:#aebbd0;font-size:12px;font-weight:700;line-height:1.3;text-align:center;box-shadow:none;transform:none}
+.driver-message-tab:hover{transform:none;background:rgba(146,114,245,.08);color:#f2efff}
+.driver-message-tab.is-active{border-color:rgba(146,114,245,.35);background:linear-gradient(120deg,rgba(146,114,245,.2),rgba(99,67,180,.12));color:#fff;box-shadow:0 5px 18px rgba(0,0,0,.12)}
+.driver-message-tab.is-client[aria-selected="true"],.driver-message-tab.is-team[aria-selected="true"]{border-color:rgba(146,114,245,.35);background:linear-gradient(120deg,rgba(146,114,245,.2),rgba(99,67,180,.12));color:#fff}
+@media(max-width:700px){.driver-module-messages>.driver-module-summary{display:none}.driver-message-tabs{margin:0 8px 9px}.driver-message-tab{min-height:44px;padding:7px 5px;font-size:10px}}
