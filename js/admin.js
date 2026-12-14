@@ -1061,7 +1061,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     pendingCloseTourId=button.dataset.closeTour;
     const availableCashCents=Math.max(0,Number(cashSnapshot.balance_cents)||0);
-    document.getElementById('adminCloseTourSummary').textContent=`${button.dataset.driver} · total encaissé pendant la tournée : ${euros(button.dataset.cash)} · solde de caisse disponible après les paiements et remises : ${euros(availableCashCents)}. Saisis les espèces remises à l’administration.`;
+    document.getElementById('adminCloseTourSummary').innerHTML=`<strong class="tour-close-driver">${escape(button.dataset.driver)} · récapitulatif de caisse</strong><div class="tour-close-summary-grid"><div class="tour-close-metric tour-close-total"><span>Total encaissé pendant la tournée</span><strong>${euros(button.dataset.cash)}</strong></div><div class="tour-close-metric tour-close-balance"><span>Solde du sac après paiements/remises</span><strong>${euros(availableCashCents)}</strong></div></div><p class="tour-close-zero-explainer">Le solde peut être à 0 € si toute la caisse a déjà été versée au livreur comme rémunération. Ce zéro ne remplace pas le total encaissé affiché à gauche.</p>`;
     closeTourForm.elements.received_amount.value=(availableCashCents/100).toFixed(2);
     closeTourDialog.showModal();
   });
