@@ -1600,3 +1600,19 @@
  .driver-shell .driver-internal-chat>.panel-heading,.driver-shell .driver-order-chats>.panel-heading{align-items:flex-start;gap:8px;margin-bottom:10px}
  .driver-shell .driver-order-chat-card{padding:11px}
 }
+
+/* Messagerie livreur : deux espaces distincts, accessibles sans mélanger les conversations. */
+.driver-message-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(7,12,23,.18)}
+.driver-message-tab{display:flex;align-items:center;gap:12px;min-width:0;min-height:76px;padding:13px 15px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:linear-gradient(145deg,rgba(20,31,49,.92),rgba(12,19,33,.88));color:#dce7f5;text-align:left;cursor:pointer;transition:border-color .18s ease,background .18s ease,box-shadow .18s ease,transform .18s ease}
+.driver-message-tab:hover{transform:translateY(-1px);border-color:rgba(160,180,216,.3)}
+.driver-message-tab:focus-visible{outline:2px solid #bba8ff;outline-offset:2px}
+.driver-message-tab>span:last-child{display:grid;gap:5px;min-width:0}
+.driver-message-tab strong{font-size:13px;line-height:1.25}.driver-message-tab small{color:#9eabc2;font-size:10px;line-height:1.4}
+.driver-message-tab-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.04);font-size:19px;font-weight:800}
+.driver-message-tab.is-client[aria-selected="true"]{border-color:rgba(183,153,255,.55);background:linear-gradient(125deg,rgba(118,82,190,.28),rgba(41,36,72,.72));box-shadow:inset 0 0 0 1px rgba(183,153,255,.1),0 8px 20px rgba(38,23,71,.18)}
+.driver-message-tab.is-client[aria-selected="true"] .driver-message-tab-icon{border-color:rgba(183,153,255,.34);background:rgba(155,113,232,.16);color:#d5c5ff}
+.driver-message-tab.is-team[aria-selected="true"]{border-color:rgba(104,181,231,.55);background:linear-gradient(125deg,rgba(63,132,187,.25),rgba(25,47,70,.74));box-shadow:inset 0 0 0 1px rgba(104,181,231,.1),0 8px 20px rgba(15,38,64,.18)}
+.driver-message-tab.is-team[aria-selected="true"] .driver-message-tab-icon{border-color:rgba(104,181,231,.34);background:rgba(63,132,187,.17);color:#9bd7fa}
+.driver-module-messages>.driver-order-chats[hidden],.driver-module-messages>.driver-internal-chat[hidden]{display:none!important}
+.driver-module-messages>.driver-order-chats,.driver-module-messages>.driver-internal-chat{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+@media(max-width:600px){.driver-message-tabs{gap:7px;padding:9px}.driver-message-tab{min-height:78px;align-items:flex-start;gap:9px;padding:11px 9px;border-radius:10px}.driver-message-tab-icon{flex-basis:32px;width:32px;height:32px;border-radius:9px;font-size:16px}.driver-message-tab strong{font-size:11px}.driver-message-tab small{font-size:9px}.driver-module-messages>.driver-order-chats,.driver-module-messages>.driver-internal-chat{padding:10px!important}}

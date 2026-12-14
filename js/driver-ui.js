@@ -35,10 +35,44 @@
     messages.dataset.driverView = 'messages';
     const summary = document.createElement('summary');
     summary.className = 'panel-heading driver-module-summary';
-    summary.innerHTML = '<div><h2>Discussions</h2><p>Messagerie interne et échanges liés aux commandes.</p></div><span class="driver-module-chevron" aria-hidden="true"></span>';
+    summary.innerHTML = '<div><h2>Messagerie</h2><p>Choisis un espace pour retrouver les bonnes conversations.</p></div><span class="driver-module-chevron" aria-hidden="true"></span>';
+    const tabs = document.createElement('div');
+    tabs.className = 'driver-message-tabs';
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'Choisir une messagerie');
+    const makeMessageTab = (id, label, detail, tone) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `driver-message-tab ${tone}`;
+      button.id = `${id}-tab`;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-controls', id);
+      button.innerHTML = `<span class="driver-message-tab-icon" aria-hidden="true">${tone === 'is-client' ? '↗' : '✦'}</span><span><strong>${label}</strong><small>${detail}</small></span>`;
+      button.addEventListener('click', () => {
+        const activeClient = button === clientTab;
+        clientTab.setAttribute('aria-selected', String(activeClient));
+        clientTab.tabIndex = activeClient ? 0 : -1;
+        orderChats.hidden = !activeClient;
+        teamTab.setAttribute('aria-selected', String(!activeClient));
+        teamTab.tabIndex = activeClient ? -1 : 0;
+        internal.hidden = activeClient;
+      });
+      return button;
+    };
+    const clientTab = makeMessageTab('driver-client-discussions', 'Discussions clients', 'Échanges liés aux commandes', 'is-client');
+    const teamTab = makeMessageTab('driver-team-discussions', 'Discussions collaborateurs', 'Messagerie interne TOURNEO', 'is-team');
+    tabs.append(clientTab, teamTab);
+    orderChats.id = 'driver-client-discussions';
+    orderChats.setAttribute('role', 'tabpanel');
+    orderChats.setAttribute('aria-labelledby', clientTab.id);
+    internal.id = 'driver-team-discussions';
+    internal.setAttribute('role', 'tabpanel');
+    internal.setAttribute('aria-labelledby', teamTab.id);
+    internal.hidden = true;
+    orderChats.hidden = false;
     const parent = internal.parentNode;
     parent.insertBefore(messages, internal);
-    messages.append(summary, internal, orderChats);
+    messages.append(summary, tabs, orderChats, internal);
   }
   const toursPanel = shell.querySelector('#driverTours')?.closest('.panel');
   const ordersPanel = shell.querySelector('#driverOrders')?.closest('.panel');
