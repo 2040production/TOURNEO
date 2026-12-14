@@ -118,16 +118,36 @@ document.addEventListener('DOMContentLoaded',async()=>{
 
   const payrollTypeLabel={salary:'Salaire acquis',bonus:'Prime exceptionnelle',payment:'Paiement versé'};
   const payrollPeriodLabel=(start,end)=>start&&end?`${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${start}T12:00:00`))} → ${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${end}T12:00:00`))}`:'—';
+  function renderDriverPayrollProgress(data){
+    const period=document.getElementById('driverPayrollProgressPeriod'),paidValue=document.getElementById('driverPayrollPaidValue'),dueValue=document.getElementById('driverPayrollDueValue'),caption=document.getElementById('driverPayrollProgressCaption'),track=document.getElementById('driverPayrollProgressTrack');
+    if(!period||!paidValue||!dueValue||!caption||!track)return;
+    if(!data?.configured){period.textContent='Suivi non configuré';paidValue.textContent='—';dueValue.textContent='—';caption.textContent='L’administration doit configurer ta période de rémunération.';track.innerHTML='<span class="is-paid" style="width:0%"></span><span class="is-due" style="width:100%"></span>';return;}
+    const paid=Math.max(0,Number(data.current_period_paid_cents)||0),due=Math.max(0,Number(data.current_period_due_cents)||0),total=paid+due,paidPercent=total?Math.min(100,paid/total*100):0;
+    period.textContent=payrollPeriodLabel(data.current_period_start,data.current_period_end);
+    paidValue.textContent=euros(paid);dueValue.textContent=euros(due);
+    caption.textContent=total?`${Math.round(paidPercent)} % de la rémunération acquise sur cette période a été versée.`:'Aucun mouvement enregistré sur cette période.';
+    track.innerHTML=`<span class="is-paid" style="width:${paidPercent}%"></span><span class="is-due" style="width:${100-paidPercent}%"></span>`;
+  }
+  function renderDriverTourProgress(tours,orders){
+    const title=document.getElementById('driverTourProgressTitle'),value=document.getElementById('driverTourProgressValue'),caption=document.getElementById('driverTourProgressCaption'),track=document.getElementById('driverTourProgressTrack');
+    if(!title||!value||!caption||!track)return;
+    const active=tours.find(t=>t.status==='in_progress'),planned=tours.find(t=>t.status==='planned');
+    if(!active){title.textContent=planned?'Tournée prévue':'Aucune tournée en cours';value.textContent=planned?'À démarrer':'—';caption.textContent=planned?'Démarre la tournée dans l’onglet Tournées pour suivre son avancement.':'L’avancement apparaîtra au démarrage d’une tournée.';track.hidden=true;return;}
+    const assigned=orders.filter(order=>order.tour_id===active.id),delivered=assigned.filter(order=>order.status==='delivered').length,inDelivery=assigned.filter(order=>order.status==='in_delivery').length,total=assigned.length,percent=total?Math.round(delivered/total*100):0;
+    title.textContent='Tournée en cours';value.textContent=`${delivered} / ${total} livrée${total>1?'s':''}`;caption.textContent=total?`${inDelivery} en livraison · ${Math.max(0,total-delivered-inDelivery)} à traiter`:'Aucune commande affectée à cette tournée.';track.hidden=false;track.innerHTML=`<span class="is-tour" style="width:${percent}%"></span>`;
+  }
   async function loadMyPayroll(){
     const body=document.getElementById('myPayrollEntries');
     const {data,error}=await db.rpc('driver_get_my_payroll');
     if(error||!data){
+      renderDriverPayrollProgress(null);
       body.innerHTML='<tr><td colspan="5">Suivi de rémunération indisponible. Contacte l’administration.</td></tr>';
       document.getElementById('myPayrollTotalDue').textContent='—';
       document.getElementById('myPayrollMonthlySalary').textContent='—';
       document.getElementById('myPayrollTotalPaid').textContent='—';
       return;
     }
+    renderDriverPayrollProgress(data);
     if(!data.configured){
       document.getElementById('myPayrollMonthlySalary').textContent='Non configuré';
       document.getElementById('myPayrollTotalPaid').textContent=euros(data.total_paid_cents);
@@ -149,10 +169,17 @@ document.addEventListener('DOMContentLoaded',async()=>{
     await loadMyPayroll();
     const [{data:orders,error:ordersError},{data:tours,error:toursError}]=await Promise.all([
       db.from('orders').select('id,order_number,customer_name,address,instructions,expected_total,status,created_at,updated_at,tour_id,source_system,external_reference,non_delivery_reason,cancellation_reason,order_items(product_name,unit,quantity)').in('source_system',['tourneo','cali29']).eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
-      db.from('tours').select('id,status,created_at').eq('driver_id',user.id).in('status',['planned','in_progress','submitted','closed','cancelled']).order('created_at',{ascending:false}).limit(50)
+      db.from('tours').select('id,status,created_at,closed_at').eq('driver_id',user.id).in('status',['planned','in_progress','submitted','closed','cancelled']).order('created_at',{ascending:false}).limit(50)
     ]);
     if(ordersError||toursError){say('Les commandes ou tournées ne sont pas disponibles. Recharge ou contacte l’administrateur.',true);return;}
-    const rows=orders||[],openTours=tours||[];document.getElementById('driverOrdersCount').textContent=rows.length;
+    const rows=orders||[],openTours=tours||[];
+    const latestClosure=openTours.filter(t=>t.status==='closed'&&t.closed_at).sort((a,b)=>new Date(b.closed_at)-new Date(a.closed_at))[0];
+    const cutoff=latestClosure?new Date(latestClosure.closed_at).getTime():null;
+    const bucketFor=order=>{const final=['delivered','cancelled','not_delivered'].includes(order.status);return cutoff!==null&&new Date(order.created_at).getTime()<=cutoff&&final?'history':'current';};
+    const currentRows=rows.filter(order=>bucketFor(order)==='current'),historyRows=rows.filter(order=>bucketFor(order)==='history');
+    document.getElementById('driverOrdersCount').textContent=currentRows.filter(order=>order.status==='assigned').length;
+    document.getElementById('driverOrdersInProgressCount').textContent=currentRows.filter(order=>order.status==='in_delivery').length;
+    document.getElementById('driverOrdersDeliveredCount').textContent=currentRows.filter(order=>order.status==='delivered').length;
     const startableTours=new Map(openTours.filter(t=>['planned','in_progress'].includes(t.status)).map(t=>[t.id,t]));
     let orderChatsUnavailable=false;
     try{const result=await chatRequest({action:'list'});chatsByOrder=new Map((result.chats||[]).map(chat=>[chat.tourneo_order_id,chat]));}
@@ -160,15 +187,20 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const newAssignments=rows.filter(order=>order.status==='assigned'&&previousOrderStatuses[order.id]!=='assigned');
     if(newAssignments.length)say(`${newAssignments.length} nouvelle${newAssignments.length>1?'s':''} commande${newAssignments.length>1?'s':''} affectée${newAssignments.length>1?'s':''} à ta tournée.`);
     previousOrderStatuses=Object.fromEntries(rows.map(order=>[order.id,order.status]));try{localStorage.setItem(orderStatusStorageKey,JSON.stringify(previousOrderStatuses));}catch{}
-    document.getElementById('driverOrders').innerHTML=rows.length?rows.map(o=>{
+    const orderRowsHtml=rows.map(o=>{
+      const commandBucket=bucketFor(o);
       let action='';
       if(o.status==='assigned'){const tour=startableTours.get(o.tour_id);action=`${tour?`<button class="primary-btn driver-action" data-action="in_delivery" data-id="${escape(o.id)}">${tour.status==='planned'?'Démarrer la tournée et la livraison':'Démarrer la livraison'}</button>`:'<button class="primary-btn" type="button" disabled title="La tournée associée n’est pas disponible">Tournée indisponible</button>'}<button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;}
       if(o.status==='in_delivery')action=`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Livrée</button><button class="secondary-btn driver-action" data-action="not_delivered" data-id="${escape(o.id)}">Non livrée</button><button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
       const items=o.order_items||[],chat=chatsByOrder.get(o.id);
       const chatPanel=chat?`<button class="secondary-btn driver-chat-toggle" type="button" data-chat-order="${escape(o.id)}">Discussion avec le client${chat.unread_count?` · ${chat.unread_count} non lu${chat.unread_count>1?'s':''}`:''}</button><div class="driver-chat-inline" data-chat-panel="${escape(o.id)}" data-order-chat-id="${escape(o.id)}" hidden></div>`:'';
       const detail=`<details class="driver-order-details"><summary>Détail de la commande</summary><div><p><strong>Statut</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></p><p><strong>Adresse</strong><span>${escape(o.address||'—')}</span></p><p><strong>À encaisser</strong><span>${euros(o.expected_total)}</span></p><div class="driver-order-items"><strong>Articles</strong>${items.length?items.map(item=>{const unit=displayOrderUnit(item.unit);return `<p><span>${escape(displayOrderName(item.product_name))}</span><span>${escape(item.quantity)}${unit?` ${escape(unit)}`:''}</span></p>`;}).join(''):'<p>Aucun article détaillé.</p>'}</div>${o.instructions?`<p class="driver-order-instructions">Consigne : ${escape(o.instructions)}</p>`:''}${o.non_delivery_reason?`<p class="driver-order-instructions">Motif : ${escape(o.non_delivery_reason)}</p>`:''}${o.cancellation_reason?`<p class="driver-order-instructions">Annulation : ${escape(o.cancellation_reason)}</p>`:''}${chatPanel}${action?`<div class="driver-row-actions">${action}</div>`:''}</div></details>`;
-      return `<tr class="driver-order-row"><td data-label="Commande">#${escape(o.order_number)}${o.source_system==='cali29'?'<small class="muted"> · CALI29</small>':''}</td><td data-label="Adresse">${escape(o.address||'—')}</td><td data-label="À encaisser">${euros(o.expected_total)}</td><td data-label="Statut et actions"><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span>${detail}</td></tr>`;
-    }).join(''):'<tr><td colspan="4">Aucune commande attribuée pour le moment.</td></tr>';
+      return `<tr class="driver-order-row" data-command-bucket="${commandBucket}"><td data-label="Commande">#${escape(o.order_number)}${o.source_system==='cali29'?'<small class="muted"> · CALI29</small>':''}</td><td data-label="Adresse">${escape(o.address||'—')}</td><td data-label="À encaisser">${euros(o.expected_total)}</td><td data-label="Statut et actions"><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span>${detail}</td></tr>`;
+    }).join('');
+    const emptyCurrent=currentRows.length?'':`<tr data-command-bucket="current" class="driver-order-empty"><td colspan="4">Aucune commande depuis la dernière clôture.</td></tr>`;
+    const emptyHistory=historyRows.length?'':`<tr data-command-bucket="history" class="driver-order-empty"><td colspan="4">Aucune commande dans l’historique.</td></tr>`;
+    document.getElementById('driverOrders').innerHTML=orderRowsHtml+emptyCurrent+emptyHistory;
+    window.dispatchEvent(new CustomEvent('driver:orders-rendered',{detail:{current:currentRows.length,history:historyRows.length}}));
     const orderChatList=document.getElementById('driverOrderChatList'),ordersWithChat=rows.filter(order=>chatsByOrder.has(order.id));
     if(orderChatList)orderChatList.innerHTML=orderChatsUnavailable?'<p class="chat-admin-error">Les discussions CALI29 n’ont pas pu être chargées. Actualise la page ou reconnecte-toi.</p>':ordersWithChat.length?ordersWithChat.map(order=>{
       const chat=chatsByOrder.get(order.id),sourceLabel=order.source_system==='cali29'?'CALI29':'TOURNEO';
@@ -180,6 +212,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       return '<article class="driver-order-chat-card '+chatState+'"><button class="driver-order-chat-trigger" type="button" data-chat-order="'+escape(order.id)+'" aria-label="Discussion avec '+escape(clientPseudo)+' — commande '+sourceLabel+' #'+escape(order.order_number)+'" aria-expanded="false"><span class="driver-order-chat-heading"><strong>'+escape(clientPseudo)+'</strong><small>'+escape(createdAt)+'</small></span><strong class="driver-order-chat-total">'+euros(order.expected_total)+'</strong><span class="driver-order-chat-chevron" aria-hidden="true"></span></button><div class="driver-order-chat-expanded" data-chat-panel="'+escape(order.id)+'" hidden><div class="driver-order-chat-meta"><span class="order-status status-'+escape(order.status)+'">'+escape(statusLabel(order.status))+'</span><p><strong>Commande '+sourceLabel+' #'+escape(order.order_number)+'</strong></p><p><strong>Adresse</strong><span>'+escape(order.address||'Adresse non renseignée')+'</span></p>'+unread+'</div><div class="driver-chat-inline" data-order-chat-id="'+escape(order.id)+'"></div></div></article>';
     }).join(''):'<p class="empty-state">Aucune discussion liée à tes commandes pour le moment.</p>';
     document.getElementById('driverTours').innerHTML=renderDriverTours(openTours,rows);
+    renderDriverTourProgress(openTours,rows);
     const liveTours=openTours.filter(t=>['planned','in_progress'].includes(t.status));
     const currentTour=liveTours.length===1?liveTours[0]:null;
     if(liveTours.length>1)say('Plusieurs tournées ouvertes sont associées à ton compte. Contacte l’administration avant toute nouvelle opération.',true);

@@ -24,6 +24,19 @@
     return disclosure;
   };
 
+  const welcome = shell.querySelector('.admin-welcome');
+  const stats = shell.querySelector('.driver-stats');
+  const overview = document.createElement('section');
+  overview.className = 'driver-module driver-module-overview';
+  overview.id = 'driver-overview';
+  overview.dataset.driverView = 'overview';
+  overview.innerHTML = '<div class="driver-overview-heading"><span class="eyebrow">MON ACTIVITÉ</span><h2>Vue d’ensemble</h2><p>Un aperçu de tes commandes, de ta rémunération et de ta tournée en cours.</p></div><div class="driver-overview-charts"><article class="driver-overview-card driver-pay-progress-card"><div><span class="driver-overview-kicker">RÉMUNÉRATION</span><h3 id="driverPayrollProgressPeriod">Période en cours</h3></div><div class="driver-progress-legend"><span><i class="is-paid"></i>Déjà payé <strong id="driverPayrollPaidValue">—</strong></span><span><i class="is-due"></i>À percevoir <strong id="driverPayrollDueValue">—</strong></span></div><div class="driver-progress-track" id="driverPayrollProgressTrack" role="img" aria-label="Progression de la rémunération"><span class="is-paid" style="width:0%"></span><span class="is-due" style="width:100%"></span></div><p class="driver-overview-caption" id="driverPayrollProgressCaption">Chargement du suivi de rémunération…</p></article><article class="driver-overview-card driver-tour-progress-card"><div><span class="driver-overview-kicker">TOURNÉE</span><h3 id="driverTourProgressTitle">Aucune tournée en cours</h3></div><div class="driver-tour-progress-value" id="driverTourProgressValue">—</div><div class="driver-progress-track" id="driverTourProgressTrack" role="img" aria-label="Avancement de la tournée"><span class="is-tour" style="width:0%"></span></div><p class="driver-overview-caption" id="driverTourProgressCaption">L’avancement apparaîtra au démarrage d’une tournée.</p></article></div>';
+  if (welcome && stats) {
+    const parent = welcome.parentNode;
+    parent.insertBefore(overview, welcome);
+    overview.append(welcome, stats);
+  }
+
   const payroll = makeDisclosure(shell.querySelector('.driver-payroll-panel'), 'driver-payroll', 'payroll', 'Ma rémunération');
   const internal = shell.querySelector('.driver-internal-chat');
   const orderChats = shell.querySelector('.driver-order-chats');
@@ -87,9 +100,32 @@
   const tours = makeDisclosure(toursPanel, 'driver-tours', 'tours', 'Mes tournées');
   const orders = makeDisclosure(ordersPanel, 'driver-orders', 'orders', 'Mes commandes');
   const stock = makeDisclosure(stockPanel, 'driver-stock', 'stock', 'Mon stock');
-  const modules = [payroll, messages, tours, orders, stock].filter(Boolean);
+  const modules = [overview, payroll, messages, tours, orders, stock].filter(Boolean);
+  const commandTabs = [...shell.querySelectorAll('.driver-command-tab')];
+  const commandBody = shell.querySelector('#driverOrders');
+  let selectedCommandBucket = 'current';
+  const applyCommandBucket = bucket => {
+    selectedCommandBucket = bucket;
+    for (const row of commandBody?.querySelectorAll('[data-command-bucket]') || []) row.hidden = row.dataset.commandBucket !== bucket;
+    for (const tab of commandTabs) {
+      const active = tab.dataset.commandBucket === bucket;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+    }
+  };
+  commandTabs.forEach(tab => tab.addEventListener('click', () => applyCommandBucket(tab.dataset.commandBucket)));
+  window.addEventListener('driver:orders-rendered', event => {
+    const counts = event.detail || {};
+    const currentCount = shell.querySelector('#driverCurrentOrderTabCount');
+    const historyCount = shell.querySelector('#driverHistoryOrderTabCount');
+    if (currentCount) currentCount.textContent = counts.current ?? 0;
+    if (historyCount) historyCount.textContent = counts.history ?? 0;
+    applyCommandBucket(selectedCommandBucket);
+  });
+
   const links = [...nav.querySelectorAll('[data-driver-nav]')];
-  let selected = 'orders';
+  let selected = 'overview';
   const mobile = () => matchMedia('(max-width: 700px)').matches;
 
   const activate = (key, scroll = false) => {
@@ -99,12 +135,8 @@
     const isMobile = mobile();
     for (const module of modules) {
       module.hidden = isMobile && module !== target;
-      module.open = isMobile ? module === target : true;
+      if (module.tagName === 'DETAILS') module.open = isMobile ? module === target : true;
     }
-    const welcome = shell.querySelector('.admin-welcome');
-    const stats = shell.querySelector('.driver-stats');
-    if (welcome) welcome.hidden = isMobile && key !== 'orders';
-    if (stats) stats.hidden = isMobile && key !== 'orders';
     for (const link of links) {
       const active = link.dataset.driverNav === key;
       if (active) link.setAttribute('aria-current', 'page');
@@ -121,5 +153,6 @@
     activate(link.dataset.driverNav, true);
   });
   window.addEventListener('resize', () => activate(selected));
-  activate(location.hash.slice(1).replace('driver-', '') || 'orders');
+  applyCommandBucket('current');
+  activate(location.hash.slice(1).replace('driver-', '') || 'overview');
 })();
