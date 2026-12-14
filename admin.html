@@ -131,6 +131,7 @@
 
               <nav class="orders-workflow-tabs" aria-label="Vues des commandes" role="tablist">
                 <button id="ordersTabAll" class="orders-workflow-tab is-active" type="button" data-order-view-target="all" role="tab" aria-controls="ordersViewAll" aria-selected="true">Toutes les commandes</button>
+                <button id="ordersTabCreate" class="orders-workflow-tab" type="button" data-order-view-target="create" role="tab" aria-controls="ordersViewCreate" aria-selected="false">Créer une commande</button>
                 <button id="ordersTabCali" class="orders-workflow-tab" type="button" data-order-view-target="cali29" role="tab" aria-controls="ordersViewCali" aria-selected="false">File CALI29 <span class="tab-badge cali-inbox-badge" id="caliPendingCount" data-notification-badge aria-live="polite" hidden>0</span></button>
               </nav>
 
@@ -157,30 +158,6 @@
                 </div>
               </section>
 
-              <form class="admin-form order-form" id="orderForm">
-                <label>Nom du client
-                  <input name="customer_name" required maxlength="120" placeholder="Nom ou référence du client">
-                </label>
-                <label>Adresse
-                  <input name="address" required maxlength="500" placeholder="Adresse de livraison">
-                </label>
-                <label>Instructions
-                  <input name="instructions" maxlength="1000" placeholder="Informations utiles">
-                </label>
-
-                <div class="order-lines-wrap">
-                  <div class="line-heading">
-                    <strong>Articles</strong>
-                    <button class="text-btn" id="addOrderLine" type="button">＋ Ajouter un article</button>
-                  </div>
-                  <div id="orderLines"></div>
-                </div>
-
-                <label>Total calculé (€)
-                  <input name="expected_total" id="orderTotal" type="number" min="0" step="0.01" value="0" readonly aria-readonly="true">
-                </label>
-                <button class="primary-btn" type="submit">Créer la commande</button>
-              </form>
 
               <div class="admin-table-wrap">
                 <table class="admin-table">
@@ -199,6 +176,36 @@
                   </tbody>
                 </table>
               </div>
+              </section>
+
+              <section id="ordersViewCreate" class="orders-view orders-create-view" data-order-view="create" role="tabpanel" aria-labelledby="ordersTabCreate" hidden>
+                <div class="panel-heading">
+                  <div><h2>Créer une commande</h2><p>Ajoute une commande saisie directement dans TOURNEO. Elle pourra ensuite être affectée à une tournée.</p></div>
+                </div>
+                <form class="admin-form order-form" id="orderForm">
+                  <label>Nom du client
+                    <input name="customer_name" required maxlength="120" placeholder="Nom ou référence du client">
+                  </label>
+                  <label>Adresse
+                    <input name="address" required maxlength="500" placeholder="Adresse de livraison">
+                  </label>
+                  <label>Instructions
+                    <input name="instructions" maxlength="1000" placeholder="Informations utiles">
+                  </label>
+
+                  <div class="order-lines-wrap">
+                    <div class="line-heading">
+                      <strong>Articles</strong>
+                      <button class="text-btn" id="addOrderLine" type="button">＋ Ajouter un article</button>
+                    </div>
+                    <div id="orderLines"></div>
+                  </div>
+
+                  <label>Total calculé (€)
+                    <input name="expected_total" id="orderTotal" type="number" min="0" step="0.01" value="0" readonly aria-readonly="true">
+                  </label>
+                  <button class="primary-btn" type="submit">Créer la commande</button>
+                </form>
               </section>
 
               <section id="ordersViewCali" class="orders-view orders-cali-view" data-order-view="cali29" role="tabpanel" aria-labelledby="ordersTabCali" hidden>
