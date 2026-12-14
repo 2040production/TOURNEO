@@ -1409,6 +1409,11 @@
 }
 
 /* Tables livreur : cartes compactes uniquement sur téléphone, tableaux desktop inchangés. */
+.driver-shell .driver-stock-table tbody>.driver-stock-row:nth-child(5n+1){background-color:rgba(78,139,220,.055)}
+.driver-shell .driver-stock-table tbody>.driver-stock-row:nth-child(5n+2){background-color:rgba(66,190,170,.05)}
+.driver-shell .driver-stock-table tbody>.driver-stock-row:nth-child(5n+3){background-color:rgba(150,117,230,.055)}
+.driver-shell .driver-stock-table tbody>.driver-stock-row:nth-child(5n+4){background-color:rgba(224,166,83,.045)}
+.driver-shell .driver-stock-table tbody>.driver-stock-row:nth-child(5n){background-color:rgba(222,112,157,.045)}
 @media(max-width:700px){
  .driver-shell .admin-table-wrap:has(.driver-orders-table),
  .driver-shell .admin-table-wrap:has(.driver-stock-table){overflow-x:hidden}
@@ -1432,6 +1437,11 @@
  .driver-shell .driver-orders-table tbody>tr:not(.driver-order-row)>td{display:block;padding:0;border:0;white-space:normal}
  .driver-shell .driver-stock-table tbody{gap:8px}
  .driver-shell .driver-stock-table .driver-stock-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0;padding:10px;border:1px solid rgba(112,198,216,.17);border-radius:11px;background:linear-gradient(145deg,rgba(18,35,48,.94),rgba(12,20,34,.97));box-shadow:0 6px 16px rgba(0,0,0,.11)}
+ .driver-shell .driver-stock-table .driver-stock-row:nth-child(5n+1){background:linear-gradient(145deg,rgba(36,67,103,.42),rgba(12,20,34,.97) 78%)}
+ .driver-shell .driver-stock-table .driver-stock-row:nth-child(5n+2){background:linear-gradient(145deg,rgba(27,78,73,.36),rgba(12,20,34,.97) 78%)}
+ .driver-shell .driver-stock-table .driver-stock-row:nth-child(5n+3){background:linear-gradient(145deg,rgba(64,48,100,.37),rgba(12,20,34,.97) 78%)}
+ .driver-shell .driver-stock-table .driver-stock-row:nth-child(5n+4){background:linear-gradient(145deg,rgba(93,67,34,.3),rgba(12,20,34,.97) 78%)}
+ .driver-shell .driver-stock-table .driver-stock-row:nth-child(5n){background:linear-gradient(145deg,rgba(91,43,66,.28),rgba(12,20,34,.97) 78%)}
  .driver-shell .driver-stock-table .driver-stock-row>td{display:grid;align-content:center;justify-items:center;gap:4px;min-width:0;padding:8px 3px;border:1px solid rgba(255,255,255,.055);border-radius:8px;background:rgba(255,255,255,.025);color:#e2ebf5;font-size:13px;font-weight:750;text-align:center;overflow-wrap:anywhere}
  .driver-shell .driver-stock-table .driver-stock-row>td::before{content:attr(data-label);color:#91a2bc;font-size:9px;font-weight:650;line-height:1.3}
  .driver-shell .driver-stock-table .driver-stock-row>td:first-child{grid-column:1/-1;justify-items:start;padding:2px 3px 8px;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:0;background:transparent;color:#e8f4ff;font-size:13px;text-align:left}
@@ -1565,3 +1575,28 @@
 .order-row-actions .admin-delete-order[data-delete-order] { display: inline-grid !important; place-items: center; flex: 0 0 32px; width: 32px !important; min-width: 32px !important; height: 32px !important; min-height: 32px !important; padding: 0 !important; border: 1px solid rgba(255,91,117,.66) !important; border-radius: 9px !important; background: rgba(205,48,75,.34) !important; color: #ffd0d7 !important; font-size: 20px !important; font-weight: 500; line-height: 1 !important; }
 .order-row-actions .admin-delete-order[data-delete-order]:hover,
 .order-row-actions .admin-delete-order[data-delete-order]:focus-visible { border-color: #ff7187 !important; background: rgba(218,43,70,.62) !important; box-shadow: 0 0 14px rgba(218,43,70,.3); color: #fff !important; }
+
+/* Espace livreur : distinguer la messagerie interne des échanges liés aux commandes. */
+.driver-shell .driver-module-messages>.driver-internal-chat{border:1px solid rgba(104,181,231,.2)!important;border-left:3px solid rgba(104,181,231,.58)!important;border-radius:12px!important;background:linear-gradient(115deg,rgba(63,132,187,.09),rgba(10,18,32,.92) 62%)!important}
+.driver-shell .driver-internal-chat>.panel-heading h2{color:#8ac8f0}
+.driver-shell .driver-internal-chat>.panel-heading p{color:#a6b8cf}
+.driver-shell .driver-internal-layout{gap:10px}
+.driver-shell .driver-internal-layout .internal-chat-item{border-color:rgba(104,181,231,.15);background:linear-gradient(135deg,rgba(30,60,87,.48),rgba(10,17,30,.66));transition:border-color .16s ease,background .16s ease}
+.driver-shell .driver-internal-layout .internal-chat-item:hover,.driver-shell .driver-internal-layout .internal-chat-item.is-selected{border-color:rgba(104,181,231,.42);background:linear-gradient(135deg,rgba(49,104,151,.27),rgba(20,37,57,.8))}
+.driver-shell .driver-internal-layout .internal-chat-thread{border-color:rgba(104,181,231,.17);background:linear-gradient(145deg,rgba(20,38,57,.66),rgba(10,17,30,.76))}
+.driver-shell .driver-internal-layout .internal-chat-message{border-color:rgba(112,164,218,.12);background:rgba(28,48,70,.83)}
+.driver-shell .driver-internal-layout .internal-chat-message.is-own{border-color:rgba(83,190,170,.22);background:linear-gradient(135deg,rgba(31,83,82,.62),rgba(24,44,62,.88))}
+.driver-shell .driver-internal-layout .internal-chat-form textarea{border-color:rgba(104,181,231,.2);background:rgba(8,16,29,.82)}
+.driver-shell .driver-module-messages>.driver-order-chats{margin-top:0!important;border:1px solid rgba(153,125,235,.2)!important;border-left:3px solid rgba(153,125,235,.58)!important;border-radius:12px!important;background:linear-gradient(115deg,rgba(115,81,184,.09),rgba(10,18,32,.92) 62%)!important}
+.driver-shell .driver-order-chats>.panel-heading h2{color:#c5b4ff}
+.driver-shell .driver-order-chats>.panel-heading p{color:#aeb1cf}
+.driver-shell .driver-order-chat-card{border-color:rgba(153,125,235,.19);background:linear-gradient(145deg,rgba(49,39,78,.4),rgba(10,17,30,.68))}
+.driver-shell .driver-order-chat-card>.driver-chat-toggle{border-color:rgba(153,125,235,.24);background:rgba(105,75,165,.13);color:#d8ceff}
+.driver-shell .driver-chat-inline{min-width:0;border-color:rgba(104,181,231,.19);background:linear-gradient(145deg,rgba(20,38,57,.72),rgba(10,17,30,.82))}
+@media(max-width:700px){
+ .driver-shell .driver-internal-layout .internal-chat-list{grid-template-columns:1fr;max-height:210px}
+ .driver-shell .driver-internal-layout .internal-chat-item{min-height:54px}
+ .driver-shell .driver-module-messages>.driver-internal-chat,.driver-shell .driver-module-messages>.driver-order-chats{padding:10px!important}
+ .driver-shell .driver-internal-chat>.panel-heading,.driver-shell .driver-order-chats>.panel-heading{align-items:flex-start;gap:8px;margin-bottom:10px}
+ .driver-shell .driver-order-chat-card{padding:11px}
+}
