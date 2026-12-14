@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const euros = value => new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format((Number(value)||0)/100);
   const date = value => new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
   const say = (message, bad=false) => window.tourneoFeedback.show(alertBox,message,bad);
-  let productCatalog=[], driversCache=[], toursCache=[], ordersCache=[], caliOrdersCache=[], stockRows=[], stockChart=null;
+  let productCatalog=[], driversCache=[], toursCache=[], tourOrdersCache=new Map(), ordersCache=[], caliOrdersCache=[], stockRows=[], stockChart=null;
   let knownCaliOrderReferences=null;
   let caliStockReconcileAttempted=false;
   let salesChart=null;
@@ -955,6 +955,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     ]);
     if(ordersError||cashError){body.innerHTML='<tr><td colspan="6">Le suivi détaillé des tournées est indisponible.</td></tr>';throw ordersError||cashError;}
     const ordersByTour=new Map(ids.map(id=>[id,(tourOrders||[]).filter(o=>o.tour_id===id)]));
+    tourOrdersCache=ordersByTour;
     const cashByTour=new Map(ids.map(id=>[id,(cashRows||[]).filter(e=>e.tour_id===id)]));
     const expandedTourIds=new Set([...body.querySelectorAll('.tour-orders-detail-row:not([hidden])')].map(row=>row.dataset.tourOrders));
     body.innerHTML=toursCache.map(t=>{
@@ -1061,8 +1062,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     pendingCloseTourId=button.dataset.closeTour;
     const availableCashCents=Math.max(0,Number(cashSnapshot.balance_cents)||0);
-    document.getElementById('adminCloseTourSummary').innerHTML=`<strong class="tour-close-driver">${escape(button.dataset.driver)} · récapitulatif de caisse</strong><div class="tour-close-summary-grid"><div class="tour-close-metric tour-close-total"><span>Total encaissé pendant la tournée</span><strong>${euros(button.dataset.cash)}</strong></div><div class="tour-close-metric tour-close-balance"><span>Solde du sac après paiements/remises</span><strong>${euros(availableCashCents)}</strong></div></div><p class="tour-close-zero-explainer">Le solde peut être à 0 € si toute la caisse a déjà été versée au livreur comme rémunération. Ce zéro ne remplace pas le total encaissé affiché à gauche.</p>`;
-    closeTourForm.elements.received_amount.value=(availableCashCents/100).toFixed(2);
+    const soldItems=new Map();
+    for(const order of (tourOrdersCache.get(pendingCloseTourId)||[]).filter(item=>item.status==='delivered')){
+      for(const item of order.order_items||[]){
+        const name=String(item.product_name||'Produit').trim()||'Produit';
+        const unit=displayOrderUnit(item.unit);
+        const key=`${name.toLocaleLowerCase('fr-FR')}|${String(unit).toLocaleLowerCase('fr-FR')}`;
+        const current=soldItems.get(key)||{name,unit,quantity:0};
+        current.quantity+=Number(item.quantity)||0;
+        soldItems.set(key,current);
+      }
+    }
+    const soldItemsMarkup=soldItems.size
+      ? `<ul class="tour-close-product-list">${[...soldItems.values()].map(item=>`<li><span>${escape(item.name)}</span><strong>${escape(item.quantity.toLocaleString('fr-FR',{maximumFractionDigits:3}))}${item.unit?` ${escape(item.unit)}`:''}</strong></li>`).join('')}</ul>`
+      : '<p class="tour-close-products-empty">Aucun produit vendu enregistré sur cette tournée.</p>';
+    document.getElementById('adminCloseTourSummary').innerHTML=`<strong class="tour-close-driver">${escape(button.dataset.driver)} · récapitulatif de tournée</strong><div class="tour-close-metric tour-close-total"><span>Total encaissé pendant la tournée</span><strong>${euros(button.dataset.cash)}</strong></div><section class="tour-close-products"><h3>Produits vendus · commandes livrées</h3>${soldItemsMarkup}</section>`;
+    closeTourForm.elements.received_amount.value='';
+    const currentCashNode=document.getElementById('adminCloseTourCurrentBalance');
+    currentCashNode.innerHTML=`<span>Solde courant du sac après paiements/remises</span><strong>${euros(availableCashCents)}</strong><small>Ce solde peut être à zéro si toute la caisse a déjà été versée au livreur comme rémunération.</small>`;
     closeTourDialog.showModal();
   });
   document.getElementById('refreshTours')?.addEventListener('click',async()=>{await Promise.all([loadOrders(),loadCaliOrders(),loadTours()]);});
