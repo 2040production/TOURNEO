@@ -461,7 +461,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const assignedTour = toursCache.find(tour => tour.id === operationOrder?.tour_id);
       const statusText=workflowLabel[status]||'État à vérifier';
       const assignment = status === 'validated' || status === 'not_delivered'
-        ? '<small>Affectation disponible dans « Tournées et affectations ».</small>'
+        ? '<small>Affectation disponible dans Commandes → Affecter une commande.</small>'
         : operationOrder ? `<small>Commande TOURNEO #${escape(operationOrder.order_number)}<br>${escape(assignedTour?.profiles?.full_name||'Livreur')} · ${escape(assignedTour?.status==='in_progress'?'Tournée en cours':assignedTour?.status==='closed'?'Tournée clôturée':'Tournée prévue')}</small>`
           : order.refusal_reason ? `<small>${escape(order.refusal_reason)}</small>` : '<span>—</span>';
       const canArchive=['pending','validated','refused','cancelled'].includes(status)
@@ -514,7 +514,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(action==='validate'||action==='refuse')openAdminWorkflow({type:'cali_decision',id:selected.id,decision:action==='validate'?'validated':'refused',title:action==='validate'?'Valider la commande CALI29':'Refuser la commande CALI29',description:action==='validate'?`Confirme la validation de ${selected.external_reference}. La commande pourra ensuite être affectée à une tournée.`:`Indique le motif du refus pour ${selected.external_reference}.`,noteHidden:action==='validate',noteRequired:action==='refuse',confirmLabel:action==='validate'?'Confirmer la validation':'Enregistrer le refus'});
     else if(action==='archive')openAdminWorkflow({type:'archive_cali29',id:selected.id,title:'Supprimer cette commande de la file',description:`La commande ${selected.external_reference} sera retirée de la file active. Son motif restera consultable dans l’historique.`,noteRequired:true,confirmLabel:'Confirmer la suppression'});
     else if(action==='status'&&operationalOrder)openAdminWorkflow({type:'admin_order_status',id:operationalOrder.id,expected:operationalOrder.expected_total,collected:operationalOrder.collected_amount,title:`Modifier le statut · ${selected.external_reference}`,description:'Choisis le statut à appliquer. Les mouvements de stock et de caisse seront recalculés et historisés.',noteRequired:true});
-    else if(action==='assign'){document.querySelector('[data-tab-target="tours"]')?.click();document.getElementById('assignOrder')?.scrollIntoView({behavior:'smooth',block:'center'});say(`Commande ${selected.external_reference} prête à être affectée dans « Tournées et affectations ».`);}
+    else if(action==='assign'){document.querySelector('[data-tab-target="orders"]')?.click();document.querySelector('[data-order-view-target="assign"]')?.click();document.getElementById('assignOrder')?.scrollIntoView({behavior:'smooth',block:'center'});say(`Commande ${selected.external_reference} prête à être affectée dans « Commandes ».`);}
   });
 
   async function syncCaliStatus(){
@@ -1213,7 +1213,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       empty.textContent='Graphique indisponible : vérifie la migration de gestion.';
       empty.hidden=false;
       revenueNode.textContent='—';
-      document.getElementById('statRevenue').textContent='—';
       costNode.textContent='—';
       profitNode.textContent='—';
       countNode.textContent='—';
@@ -1229,8 +1228,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const hasSales=deliveryCount>0;
 
     revenueNode.textContent=euros(total);
-    document.getElementById('statRevenue').textContent=euros(total);
-    document.getElementById('dashboardRevenuePeriod').textContent=periodSelect.selectedOptions[0]?.textContent?.trim()||`${days} jours`;
     const hasMissingCosts=Number(summary.uncosted_items_count||0)>0;
     costNode.textContent=hasMissingCosts?'À compléter':euros(summary.total_cost_cents||0);
     profitNode.textContent=hasMissingCosts?'À compléter':euros(summary.net_profit_cents||0);
@@ -1323,11 +1320,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  async function loadDashboardRevenue(){
+    const {data,error}=await db.rpc('admin_get_sales_summary',{p_days:30});
+    if(error||!data){
+      console.error('Chargement du montant encaissé sur 30 jours impossible :',error);
+      document.getElementById('statRevenue').textContent='—';
+      return;
+    }
+    document.getElementById('statRevenue').textContent=euros(Number(data.total_cents)||0);
+    document.getElementById('dashboardRevenuePeriod').textContent='30 derniers jours';
+  }
+
   const dashboardDetailDialog=document.getElementById('dashboardDetailDialog');
   const dashboardDetailDateKey=value=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
   function openDashboardDetail(kind){
     const todayKey=dashboardDetailDateKey(new Date());
-    const periodDays=Number(document.getElementById('salesPeriod').value)||30;
+    const periodDays=30;
     const [year,month,day]=todayKey.split('-').map(Number);
     const startKey=new Date(Date.UTC(year,month-1,day-(periodDays-1))).toISOString().slice(0,10);
     let title='',description='',rows=[];
@@ -1413,7 +1421,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadTours(),
         loadCentralStock(),
         loadClosures(),
-        loadSalesChart()
+        loadSalesChart(),
+        loadDashboardRevenue()
       ]);
       await loadCaliOrders();
       await syncCaliStatus();

@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261214-admin-subviews-6">
+  <link rel="stylesheet" href="css/admin.css?v=20261214-command-filter-assign-2">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -16,8 +16,8 @@
   <script src="js/chat-media.js?v=20261212-chat-media-1" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
-  <script src="js/admin.js?v=20261214-compact-order-delete-1" defer></script>
-  <script src="js/admin-tabs.js?v=20261214-sales-overview-tab-1" defer></script>
+  <script src="js/admin.js?v=20261214-command-filter-assign-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261214-command-filter-assign-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -43,18 +43,6 @@
 
     <div class="admin-alert" id="adminAlert" role="status" hidden></div>
 
-    <section class="dashboard-period-control" aria-label="Période des chiffres financiers">
-      <div><strong>Vue financière</strong><small>Les encaissements et le bénéfice suivent cette période. Les autres tuiles montrent l’activité opérationnelle.</small></div>
-      <label class="sales-period">Période des ventes
-        <select id="salesPeriod">
-          <option value="1">1 jour</option>
-          <option value="7">7 derniers jours</option>
-          <option value="30" selected>30 derniers jours</option>
-          <option value="90">90 derniers jours</option>
-        </select>
-      </label>
-    </section>
-
     <section class="admin-stats" aria-label="Indicateurs de l’activité">
       <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="today"><span class="stat-label">Commandes créées aujourd’hui</span><strong id="statToday">—</strong><small class="stat-card-hint">Voir la liste</small></button>
       <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="pending"><span class="stat-label">À attribuer</span><strong id="statPending">—</strong><small class="stat-card-hint">Voir la liste</small></button>
@@ -74,7 +62,7 @@
           <span class="workspace-nav-label">GESTION</span>
           <button class="workspace-tab" type="button" data-tab-target="orders" aria-pressed="false">
             <span class="tab-icon">01</span>
-            <span class="tab-copy"><strong>Commandes</strong><small>Suivi et création</small></span>
+            <span class="tab-copy"><strong>Commandes</strong><small>Suivi, affectation et création</small></span>
             <span class="tab-badge" data-orders-pending-badge hidden aria-label="Commandes à traiter">0</span>
           </button>
           <button class="workspace-tab" type="button" data-tab-target="chats" aria-pressed="false">
@@ -87,7 +75,7 @@
           </button>
           <button class="workspace-tab" type="button" data-tab-target="tours" aria-pressed="false">
             <span class="tab-icon">03</span>
-            <span class="tab-copy"><strong>Tournées</strong><small>Affectations</small></span>
+            <span class="tab-copy"><strong>Tournées</strong><small>Suivi des tournées</small></span>
           </button>
           <button class="workspace-tab" type="button" data-tab-target="stock" aria-pressed="false">
             <span class="tab-icon">04</span>
@@ -132,6 +120,7 @@
               <nav class="orders-workflow-tabs" aria-label="Vues des commandes" role="tablist">
                 <button id="ordersTabOverview" class="orders-workflow-tab" type="button" data-order-view-target="overview" role="tab" aria-controls="ordersViewOverview" aria-selected="false">Vue d’ensemble</button>
                 <button id="ordersTabAll" class="orders-workflow-tab is-active" type="button" data-order-view-target="all" role="tab" aria-controls="ordersViewAll" aria-selected="true">Toutes les commandes</button>
+                <button id="ordersTabAssign" class="orders-workflow-tab" type="button" data-order-view-target="assign" role="tab" aria-controls="ordersViewAssign" aria-selected="false">Affecter une commande</button>
                 <button id="ordersTabCreate" class="orders-workflow-tab" type="button" data-order-view-target="create" role="tab" aria-controls="ordersViewCreate" aria-selected="false">Créer une commande</button>
                 <button id="ordersTabCali" class="orders-workflow-tab" type="button" data-order-view-target="cali29" role="tab" aria-controls="ordersViewCali" aria-selected="false">File CALI29 <span class="tab-badge cali-inbox-badge" id="caliPendingCount" data-notification-badge aria-live="polite" hidden>0</span></button>
               </nav>
@@ -141,8 +130,16 @@
                 <div class="sales-panel-heading">
                   <div>
                     <h2>Ventes livrées</h2>
-                    <p>Encaissements et bénéfice pour la période choisie au-dessus.</p>
+                    <p>Encaissements et bénéfice estimé sur la période choisie.</p>
                   </div>
+                  <label class="sales-period">Période des ventes
+                    <select id="salesPeriod">
+                      <option value="1">1 jour</option>
+                      <option value="7">7 derniers jours</option>
+                      <option value="30" selected>30 derniers jours</option>
+                      <option value="90">90 derniers jours</option>
+                    </select>
+                  </label>
                 </div>
 
                 <div class="sales-summary">
@@ -178,6 +175,31 @@
                   </tbody>
                 </table>
               </div>
+              </section>
+
+              <section id="ordersViewAssign" class="orders-view" data-order-view="assign" role="tabpanel" aria-labelledby="ordersTabAssign" hidden>
+                <div class="panel-heading">
+                  <div><h2>Affecter une commande</h2><p>Choisis une commande validée, un livreur et sa tournée ouverte.</p></div>
+                </div>
+                <div class="tour-workflows-grid">
+                  <section class="tour-workflow-card tour-assign-card">
+                    <span class="tour-workflow-kicker">AFFECTATION</span>
+                    <h3>Commande vers une tournée</h3>
+                    <p>Les commandes TOURNEO et CALI29 validées sont disponibles ici.</p>
+                    <form class="admin-form workflow-form" id="assignForm">
+                      <label>Commande à affecter
+                        <select name="order_id" id="assignOrder" required><option value="" selected disabled>Choisir une commande</option></select>
+                      </label>
+                      <label>Livreur
+                        <select name="driver_id" id="assignDriver" required><option value="" selected disabled>Choisir un livreur</option></select>
+                      </label>
+                      <label>Tournée ouverte
+                        <select name="tour_id" id="assignTour" required><option value="" selected disabled>Choisir d’abord un livreur</option></select>
+                      </label>
+                      <button class="primary-btn" type="submit">Affecter à cette tournée</button>
+                    </form>
+                  </section>
+                </div>
               </section>
 
               <section id="ordersViewCreate" class="orders-view orders-create-view" data-order-view="create" role="tabpanel" aria-labelledby="ordersTabCreate" hidden>
@@ -299,15 +321,14 @@
             <section class="panel admin-panel tours-panel tab-panel" data-tab-panel="tours">
               <div class="panel-heading">
                 <div>
-                  <h2>Tournées et affectations</h2>
-                  <p>Le stock est vérifié côté serveur avant chaque affectation.</p>
+                  <h2>Tournées</h2>
+                  <p>Crée et suis les tournées ouvertes des livreurs.</p>
                 </div>
               </div>
 
               <nav class="orders-workflow-tabs admin-subview-tabs tours-subview-tabs" data-subview-tabs="tours" aria-label="Gestion des tournées" role="tablist">
                 <button id="toursTabTracking" class="orders-workflow-tab is-active" type="button" data-subview-target="tours:tracking" role="tab" aria-controls="toursViewTracking" aria-selected="true">Suivi des tournées</button>
                 <button id="toursTabCreate" class="orders-workflow-tab" type="button" data-subview-target="tours:create" role="tab" aria-controls="toursViewCreate" aria-selected="false">Créer une tournée</button>
-                <button id="toursTabAssign" class="orders-workflow-tab" type="button" data-subview-target="tours:assign" role="tab" aria-controls="toursViewAssign" aria-selected="false">Affecter une commande</button>
               </nav>
 
               <section id="toursViewCreate" class="admin-subview-view" data-subview="tours:create" role="tabpanel" aria-labelledby="toursTabCreate" hidden>
@@ -321,27 +342,6 @@
                       <select name="driver_id" id="tourDriver" required><option value="" selected disabled>Choisir un livreur</option></select>
                     </label>
                     <button class="primary-btn" type="submit">Créer la tournée</button>
-                  </form>
-                </section>
-              </div>
-              </section>
-              <section id="toursViewAssign" class="admin-subview-view" data-subview="tours:assign" role="tabpanel" aria-labelledby="toursTabAssign" hidden>
-              <div class="tour-workflows-grid">
-                <section class="tour-workflow-card tour-assign-card">
-                  <span class="tour-workflow-kicker">2 · DISPATCH</span>
-                  <h3>Affecter une commande</h3>
-                  <p>Commandes TOURNEO et CALI29 validées. Sélectionne le livreur et sa tournée.</p>
-                  <form class="admin-form workflow-form" id="assignForm">
-                    <label>Commande à affecter
-                      <select name="order_id" id="assignOrder" required><option value="" selected disabled>Choisir une commande</option></select>
-                    </label>
-                    <label>Livreur
-                      <select name="driver_id" id="assignDriver" required><option value="" selected disabled>Choisir un livreur</option></select>
-                    </label>
-                    <label>Tournée ouverte
-                      <select name="tour_id" id="assignTour" required><option value="" selected disabled>Choisir d’abord un livreur</option></select>
-                    </label>
-                    <button class="primary-btn" type="submit">Affecter à cette tournée</button>
                   </form>
                 </section>
               </div>
