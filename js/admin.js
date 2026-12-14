@@ -27,6 +27,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let knownCaliOrderReferences=null;
   let caliStockReconcileAttempted=false;
   let salesChart=null;
+  const assignmentForm=document.getElementById('assignForm');
+  let assignmentDraftActive=false;
   if (!db) return say('Supabase ne démarre pas. Vérifie la configuration et recharge.', true);
 
   const { data: sessionData } = await db.auth.getSession();
@@ -398,6 +400,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function refreshAssignmentOrderOptions(){
+    if(assignmentDraftActive||assignmentForm?.contains(document.activeElement))return;
     const select=document.getElementById('assignOrder');if(!select)return;
     const previous=select.value;
     const tourneoOptions=ordersCache.filter(o=>o.source_system==='tourneo'&&['pending','assigned','not_delivered'].includes(o.status))
@@ -595,7 +598,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     list.innerHTML=drivers.length?drivers.map(d=>`<li><span><strong>${escape(d.full_name)}</strong><small>${escape(d.username || 'Ancien compte e-mail')}</small></span><span class="driver-list-right"><i class="${d.active?'is-active':'is-inactive'}">${d.active?'Actif':'Inactif'}</i><button type="button" class="text-btn" data-driver-detail="${escape(d.id)}">Ouvrir la fiche</button></span></li>`).join(''):'<li>Aucun profil livreur.</li>';
     const options=driversCache.map(d=>`<option value="${escape(d.id)}">${escape(d.full_name)}</option>`).join('');
     ['tourDriver','assignDriver'].forEach(id=>{
-      const select=document.getElementById(id),previous=select.value;
+      const select=document.getElementById(id);
+      if(id==='assignDriver'&&(assignmentDraftActive||assignmentForm?.contains(document.activeElement)))return;
+      const previous=select.value;
       select.innerHTML=`<option value="" disabled selected>${driversCache.length?'Choisir un livreur':'Aucun livreur actif'}</option>${options}`;
       if(driversCache.some(d=>d.id===previous))select.value=previous;
     });
@@ -1100,7 +1105,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     closeTourDialog.close();pendingCloseTourId=null;say('Tournée clôturée et remise de caisse enregistrée.');await Promise.all([loadTours(),loadClosures(),loadDriverDetail(document.getElementById('driverSelect')?.value)]);
   });
 
-  function refreshTourOptions(){
+  function refreshTourOptions(force=false){
+    if(!force&&(assignmentDraftActive||assignmentForm?.contains(document.activeElement)))return;
     const select=document.getElementById('assignTour'),driverId=document.getElementById('assignDriver')?.value,previous=select?.value,isCali29=document.getElementById('assignOrder')?.value?.startsWith('cali29:');
     if(!select)return;
     const availableStatuses=isCali29?['planned','in_progress','submitted']:['planned','in_progress'];
@@ -1466,8 +1472,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('addOrderLine').addEventListener('click',addOrderLine);
-  document.getElementById('assignDriver').addEventListener('change',refreshTourOptions);
-  document.getElementById('assignOrder').addEventListener('change',refreshTourOptions);
+  assignmentForm?.addEventListener('change',()=>{assignmentDraftActive=true;});
+  assignmentForm?.addEventListener('focusout',event=>{
+    if(!assignmentForm.contains(event.relatedTarget)){
+      assignmentDraftActive=false;
+      refreshAssignmentOrderOptions();
+      refreshTourOptions();
+    }
+  });
+  document.getElementById('assignDriver').addEventListener('change',()=>refreshTourOptions(true));
+  document.getElementById('assignOrder').addEventListener('change',()=>refreshTourOptions(true));
 
   document.getElementById('orderLines').addEventListener('change',event=>{
     const line=event.target.closest('.order-line');
@@ -1554,7 +1568,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       const msg=error.message?.includes('insufficient_driver_stock')?'Stock disponible insuffisant pour cette affectation.':error.message?.includes('cali29_order_not_assignable')?'Cette commande CALI29 n’est plus disponible pour affectation. Actualise la file.':'Affectation refusée : vérifie le livreur, sa tournée et la commande.';
       return say(msg,true);
     }
-    form.reset();refreshTourOptions();
+    assignmentDraftActive=false;
+    form.reset();
+    refreshAssignmentOrderOptions();
+    refreshTourOptions(true);
     if(isCali29){say(`Commande CALI29 affectée à ${result.data?.driver_name||'la tournée'} ; stock livreur réservé.`);await syncCaliStatus();await Promise.all([loadOrders(),loadCaliOrders(),loadTours()]);}
     else{say('Commande affectée et stock réservé.');await Promise.all([loadOrders(),loadTours(),loadCentralStock()]);}
   });
