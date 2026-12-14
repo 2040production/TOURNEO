@@ -1534,3 +1534,6 @@
 .driver-card-heading i { display: inline-flex; align-items: center; min-height: 22px; padding: 3px 8px; border: 1px solid rgba(57,201,154,.25); border-radius: 999px; background: rgba(57,201,154,.1); color: #93e5c7; font-size: 9px; font-style: normal; font-weight: 700; }
 .driver-card-heading i.is-inactive { border-color: rgba(232,121,168,.24); background: rgba(232,121,168,.09); color: #f0b0c9; }
 .driver-list-card > small { margin: 0 !important; color: #9eafc6; font-size: 10px !important; }
+.order-row-actions .admin-delete-order[data-delete-order] { display: inline-grid !important; place-items: center; flex: 0 0 32px; width: 32px !important; min-width: 32px !important; height: 32px !important; min-height: 32px !important; padding: 0 !important; border: 1px solid rgba(255,91,117,.66) !important; border-radius: 9px !important; background: rgba(205,48,75,.34) !important; color: #ffd0d7 !important; font-size: 20px !important; font-weight: 500; line-height: 1 !important; }
+.order-row-actions .admin-delete-order[data-delete-order]:hover,
+.order-row-actions .admin-delete-order[data-delete-order]:focus-visible { border-color: #ff7187 !important; background: rgba(218,43,70,.62) !important; box-shadow: 0 0 14px rgba(218,43,70,.3); color: #fff !important; }
