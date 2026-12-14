@@ -1408,6 +1408,37 @@
  .driver-stats{margin-bottom:9px}
 }
 
+/* Tables livreur : cartes compactes uniquement sur téléphone, tableaux desktop inchangés. */
+@media(max-width:700px){
+ .driver-shell .admin-table-wrap:has(.driver-orders-table),
+ .driver-shell .admin-table-wrap:has(.driver-stock-table){overflow-x:hidden}
+ .driver-shell .driver-orders-table,
+ .driver-shell .driver-stock-table{display:block;width:100%;min-width:0!important;table-layout:fixed}
+ .driver-shell .driver-orders-table thead,
+ .driver-shell .driver-stock-table thead{display:none}
+ .driver-shell .driver-orders-table tbody,
+ .driver-shell .driver-stock-table tbody{display:grid;gap:9px;width:100%}
+ .driver-shell .driver-orders-table .driver-order-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;padding:11px;border:1px solid rgba(112,164,218,.17);border-radius:11px;background:linear-gradient(145deg,rgba(18,30,49,.92),rgba(12,20,34,.96));box-shadow:0 6px 16px rgba(0,0,0,.12)}
+ .driver-shell .driver-orders-table .driver-order-row>td{display:grid;grid-template-columns:minmax(78px,27%) minmax(0,1fr);align-items:start;gap:8px;min-width:0;padding:3px 1px;border:0;color:#dce5f3;white-space:normal;overflow-wrap:anywhere}
+ .driver-shell .driver-orders-table .driver-order-row>td::before{content:attr(data-label);color:#91a2bc;font-size:10px;font-weight:700;line-height:1.45}
+ .driver-shell .driver-orders-table .driver-order-row>td:first-child{padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px;font-weight:750}
+ .driver-shell .driver-orders-table .driver-order-row>td:last-child{grid-template-columns:minmax(78px,27%) minmax(0,1fr);align-items:start;padding-top:7px;border-top:1px solid rgba(255,255,255,.07)}
+ .driver-shell .driver-orders-table .driver-order-row .driver-order-details{grid-column:1/-1;min-width:0;margin:3px 0 0}
+ .driver-shell .driver-orders-table .driver-order-row .driver-order-details>summary{min-height:38px;display:flex;align-items:center;overflow-wrap:anywhere}
+ .driver-shell .driver-orders-table .driver-order-row .driver-order-details>div{min-width:0;overflow-wrap:anywhere}
+ .driver-shell .driver-orders-table .driver-order-row .driver-row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .driver-shell .driver-orders-table .driver-order-row .driver-row-actions button{min-width:0;min-height:42px;padding:8px;white-space:normal;overflow-wrap:anywhere}
+ .driver-shell .driver-orders-table tbody>tr:not(.driver-order-row){display:block;padding:12px;border:1px solid rgba(112,164,218,.14);border-radius:10px;background:rgba(14,23,39,.8)}
+ .driver-shell .driver-orders-table tbody>tr:not(.driver-order-row)>td{display:block;padding:0;border:0;white-space:normal}
+ .driver-shell .driver-stock-table tbody{gap:8px}
+ .driver-shell .driver-stock-table .driver-stock-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0;padding:10px;border:1px solid rgba(112,198,216,.17);border-radius:11px;background:linear-gradient(145deg,rgba(18,35,48,.94),rgba(12,20,34,.97));box-shadow:0 6px 16px rgba(0,0,0,.11)}
+ .driver-shell .driver-stock-table .driver-stock-row>td{display:grid;align-content:center;justify-items:center;gap:4px;min-width:0;padding:8px 3px;border:1px solid rgba(255,255,255,.055);border-radius:8px;background:rgba(255,255,255,.025);color:#e2ebf5;font-size:13px;font-weight:750;text-align:center;overflow-wrap:anywhere}
+ .driver-shell .driver-stock-table .driver-stock-row>td::before{content:attr(data-label);color:#91a2bc;font-size:9px;font-weight:650;line-height:1.3}
+ .driver-shell .driver-stock-table .driver-stock-row>td:first-child{grid-column:1/-1;justify-items:start;padding:2px 3px 8px;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:0;background:transparent;color:#e8f4ff;font-size:13px;text-align:left}
+ .driver-shell .driver-stock-table tbody>tr:not(.driver-stock-row){display:block;padding:12px;border:1px solid rgba(112,198,216,.14);border-radius:10px;background:rgba(14,23,39,.8)}
+ .driver-shell .driver-stock-table tbody>tr:not(.driver-stock-row)>td{display:block;padding:0;border:0;white-space:normal}
+}
+
 /* TOURNEO admin : profondeur et accents bleu acier, en conservant les couleurs d’état métier. */
 .admin-body { background:radial-gradient(ellipse at 12% 0%,rgba(59,130,246,.16),transparent 32%),radial-gradient(ellipse at 88% 18%,rgba(14,165,233,.09),transparent 28%),#08111f; }
 .admin-workspace { --tourneo-blue:#76baff; --tourneo-blue-strong:#3b82f6; --tourneo-blue-soft:rgba(59,130,246,.16); }
