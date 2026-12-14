@@ -1499,3 +1499,21 @@
 .workflow-confirm-reference input{width:100%;min-height:44px;padding:10px 12px;border:1px solid rgba(112,164,218,.35);border-radius:9px;background:#0d192b;color:#eff6ff;font:inherit;letter-spacing:.04em}
 .workflow-confirm-reference input:focus{outline:2px solid rgba(112,183,255,.55);outline-offset:1px}
 @media(max-width:720px){.order-row-actions{gap:5px}.order-row-actions .admin-delete-order{min-height:38px}.cali-order-row-actions{align-items:center;padding:8px}.cali-order-row-actions .cali-order-open{min-height:88px}.cali-order-row-actions>.admin-delete-order{width:40px;height:40px;padding:0;border-radius:10px;font-size:20px;line-height:1}}
+
+/* Sous-vues cohérentes pour les rubriques qui regroupent plusieurs tâches. */
+.admin-subview-tabs { margin: 0 0 16px; }
+.admin-subview-view { min-width: 0; animation: admin-subview-in .16s ease both; }
+.admin-subview-view[hidden] { display: none !important; }
+.admin-subview-view .tour-workflows-grid { grid-template-columns: minmax(0, 1fr); margin-bottom: 0; }
+.stock-movement-dashboard { grid-template-columns: minmax(0, 1fr); }
+.stock-inventory-dashboard { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+.stock-inventory-dashboard .stock-inventory-card { grid-column: auto; }
+@keyframes admin-subview-in { from { opacity: .7; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 850px) {
+  .stock-inventory-dashboard { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .admin-subview-tabs { margin-bottom: 12px; }
+  .stock-inventory-dashboard { grid-template-columns: minmax(0, 1fr); }
+  .stock-inventory-dashboard .stock-inventory-card { grid-column: auto; }
+}

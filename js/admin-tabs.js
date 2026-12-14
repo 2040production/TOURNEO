@@ -6,6 +6,45 @@ document.addEventListener('DOMContentLoaded', () => {
   const orderViewButtons = Array.from(document.querySelectorAll('[data-order-view-target]'));
   const chatViews = Array.from(document.querySelectorAll('[data-chat-view]'));
   const chatViewButtons = Array.from(document.querySelectorAll('[data-chat-view-target]'));
+  const subviewTabs = Array.from(document.querySelectorAll('[data-subview-tabs]'));
+
+  function activateSubview(group, view) {
+    const key = `${group}:${view}`;
+    const target = document.querySelector(`[data-subview="${key}"]`);
+    if (!target) return;
+    document.querySelectorAll(`[data-subview^="${group}:"]`).forEach(panel => {
+      const active = panel === target;
+      panel.hidden = !active;
+      panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+    });
+    const tablist = document.querySelector(`[data-subview-tabs="${group}"]`);
+    tablist?.querySelectorAll('[data-subview-target]').forEach(button => {
+      const active = button.dataset.subviewTarget === key;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    if (group === 'stock' && window.stockDistributionChart && typeof window.stockDistributionChart.resize === 'function') {
+      requestAnimationFrame(() => window.stockDistributionChart.resize());
+    }
+  }
+
+  subviewTabs.forEach(tablist => {
+    tablist.addEventListener('click', event => {
+      const button = event.target.closest('[data-subview-target]');
+      if (!button || !tablist.contains(button)) return;
+      const [group, view] = button.dataset.subviewTarget.split(':');
+      activateSubview(group, view);
+    });
+  });
+  document.addEventListener('admin:select-subview', event => {
+    const { group, view } = event.detail || {};
+    if (group && view) activateSubview(group, view);
+  });
+  activateSubview('catalogue', 'products');
+  activateSubview('tours', 'tracking');
+  activateSubview('stock', 'inventory');
+  activateSubview('drivers', 'list');
 
   if (!desktopNav || !mobileNav || !panels.length) {
     console.error('[TOURNEO] Navigation admin introuvable ou incomplète.', {

@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261213-delete-crosses-2">
+  <link rel="stylesheet" href="css/admin.css?v=20261214-admin-subviews-1">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -17,7 +17,7 @@
   <script src="js/supabase.js" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
   <script src="js/admin.js?v=20261214-assign-selection-stable-1" defer></script>
-  <script src="js/admin-tabs.js?v=20261214-chat-subviews-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261214-admin-subviews-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -253,6 +253,18 @@
                 </div>
               </div>
 
+              <nav class="orders-workflow-tabs admin-subview-tabs" data-subview-tabs="catalogue" aria-label="Vues du catalogue" role="tablist">
+                <button id="catalogueTabProducts" class="orders-workflow-tab is-active" type="button" data-subview-target="catalogue:products" role="tab" aria-controls="catalogueViewProducts" aria-selected="true">Produits</button>
+                <button id="catalogueTabCreate" class="orders-workflow-tab" type="button" data-subview-target="catalogue:create" role="tab" aria-controls="catalogueViewCreate" aria-selected="false">Créer / réassort</button>
+              </nav>
+
+              <section id="catalogueViewProducts" class="admin-subview-view" data-subview="catalogue:products" role="tabpanel" aria-labelledby="catalogueTabProducts">
+                <ul class="admin-product-list" id="productsList">
+                  <li>Chargement…</li>
+                </ul>
+              </section>
+
+              <section id="catalogueViewCreate" class="admin-subview-view" data-subview="catalogue:create" role="tabpanel" aria-labelledby="catalogueTabCreate" hidden>
               <form class="admin-form" id="productForm">
                 <label>Nom
                   <input name="name" required maxlength="120" placeholder="Nom du produit">
@@ -269,9 +281,7 @@
                 <button class="primary-btn" type="submit">Créer le produit ou préparer le réassort</button>
               </form>
 
-              <ul class="admin-product-list" id="productsList">
-                <li>Chargement…</li>
-              </ul>
+              </section>
             </section>
 
             <section class="panel admin-panel tours-panel tab-panel" data-tab-panel="tours">
@@ -282,6 +292,13 @@
                 </div>
               </div>
 
+              <nav class="orders-workflow-tabs admin-subview-tabs" data-subview-tabs="tours" aria-label="Gestion des tournées" role="tablist">
+                <button id="toursTabTracking" class="orders-workflow-tab is-active" type="button" data-subview-target="tours:tracking" role="tab" aria-controls="toursViewTracking" aria-selected="true">Suivi des tournées</button>
+                <button id="toursTabCreate" class="orders-workflow-tab" type="button" data-subview-target="tours:create" role="tab" aria-controls="toursViewCreate" aria-selected="false">Créer une tournée</button>
+                <button id="toursTabAssign" class="orders-workflow-tab" type="button" data-subview-target="tours:assign" role="tab" aria-controls="toursViewAssign" aria-selected="false">Affecter une commande</button>
+              </nav>
+
+              <section id="toursViewCreate" class="admin-subview-view" data-subview="tours:create" role="tabpanel" aria-labelledby="toursTabCreate" hidden>
               <div class="tour-workflows-grid">
                 <details class="tour-workflow-card tour-create-card admin-disclosure">
                   <summary class="admin-disclosure-summary">
@@ -296,6 +313,10 @@
                     <button class="primary-btn" type="submit">Créer la tournée</button>
                   </form>
                 </details>
+              </div>
+              </section>
+              <section id="toursViewAssign" class="admin-subview-view" data-subview="tours:assign" role="tabpanel" aria-labelledby="toursTabAssign" hidden>
+              <div class="tour-workflows-grid">
                 <details class="tour-workflow-card tour-assign-card admin-disclosure">
                   <summary class="admin-disclosure-summary">
                     <span class="tour-workflow-kicker">2 · DISPATCH</span>
@@ -316,6 +337,8 @@
                   </form>
                 </details>
               </div>
+              </section>
+              <section id="toursViewTracking" class="admin-subview-view" data-subview="tours:tracking" role="tabpanel" aria-labelledby="toursTabTracking">
               <div class="tour-tracking-heading"><div><span class="tour-workflow-kicker">3 · SUIVI</span><h3>Avancement des tournées</h3><p>Clique sur une ligne pour consulter ses commandes. La clôture devient possible une fois toutes les commandes terminées ; elle enregistre la remise d’espèces et la déduit du solde du livreur.</p></div><button class="secondary-btn" id="refreshTours" type="button">Actualiser</button></div>
               <div class="admin-table-wrap">
                 <table class="admin-table">
@@ -328,6 +351,7 @@
                 </table>
               </div>
               <div class="tour-notifications" id="tourNotifications" aria-live="polite"></div>
+              </section>
             </section>
 
             <section class="panel admin-panel stock-panel tab-panel" data-tab-panel="stock">
@@ -339,7 +363,13 @@
                 <span class="stock-live">Synchronisation active</span>
               </div>
 
-              <div class="stock-dashboard">
+              <nav class="orders-workflow-tabs admin-subview-tabs" data-subview-tabs="stock" aria-label="Vues des stocks" role="tablist">
+                <button id="stockTabInventory" class="orders-workflow-tab is-active" type="button" data-subview-target="stock:inventory" role="tab" aria-controls="stockViewInventory" aria-selected="true">Réserve et inventaire</button>
+                <button id="stockTabMovements" class="orders-workflow-tab" type="button" data-subview-target="stock:movements" role="tab" aria-controls="stockViewMovements" aria-selected="false">Mouvements de stock</button>
+              </nav>
+
+              <section id="stockViewMovements" class="admin-subview-view" data-subview="stock:movements" role="tabpanel" aria-labelledby="stockTabMovements" hidden>
+              <div class="stock-dashboard stock-movement-dashboard">
                 <details class="stock-operation-card admin-disclosure">
                   <summary class="admin-disclosure-summary">
                     <span class="admin-disclosure-copy"><strong>Mouvement de stock</strong><small>Ajouter à la réserve ou transférer vers un livreur.</small></span>
@@ -376,6 +406,10 @@
                   </form>
                 </details>
 
+              </div>
+              </section>
+              <section id="stockViewInventory" class="admin-subview-view" data-subview="stock:inventory" role="tabpanel" aria-labelledby="stockTabInventory">
+              <div class="stock-dashboard stock-inventory-dashboard">
                 <div class="stock-chart-card">
                   <div class="stock-chart-heading">
                     <div>
@@ -414,6 +448,7 @@
                   </div>
                 </div>
               </div>
+              </section>
             </section>
 
             <section class="panel admin-panel closures-panel tab-panel" data-tab-panel="closures">
@@ -442,10 +477,16 @@
               <div class="panel-heading">
                 <div>
                   <h2>Livreurs</h2>
-                  <p>Créer un accès individuel par pseudo et mot de passe.</p>
+                  <p>Gérer les accès et consulter les fiches individuelles des livreurs.</p>
                 </div>
               </div>
 
+              <nav class="orders-workflow-tabs admin-subview-tabs" data-subview-tabs="drivers" aria-label="Vues des livreurs" role="tablist">
+                <button id="driversTabList" class="orders-workflow-tab is-active" type="button" data-subview-target="drivers:list" role="tab" aria-controls="driversViewList" aria-selected="true">Livreurs</button>
+                <button id="driversTabDetail" class="orders-workflow-tab" type="button" data-subview-target="drivers:detail" role="tab" aria-controls="driversViewDetail" aria-selected="false">Fiche sélectionnée</button>
+              </nav>
+
+              <section id="driversViewList" class="admin-subview-view" data-subview="drivers:list" role="tabpanel" aria-labelledby="driversTabList">
               <form id="createDriverForm" class="admin-form driver-create-form">
                 <label>Pseudo de connexion
                   <input name="username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" autocomplete="off" placeholder="ex. livreur-brest01" required>
@@ -463,7 +504,10 @@
               <ul class="admin-driver-list" id="driversList">
                 <li>Chargement…</li>
               </ul>
+              </section>
 
+              <section id="driversViewDetail" class="admin-subview-view" data-subview="drivers:detail" role="tabpanel" aria-labelledby="driversTabDetail" hidden>
+              <p class="empty-state" id="driverDetailEmpty">Sélectionne un livreur dans l’onglet « Livreurs » pour afficher sa fiche.</p>
               <section class="driver-detail" id="driverDetail" hidden aria-live="polite">
                 <div class="driver-detail-heading">
                   <div>
@@ -616,6 +660,7 @@
                   </table>
                   </div>
                 </details>
+              </section>
               </section>
             </section>
 

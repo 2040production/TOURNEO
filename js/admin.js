@@ -639,6 +639,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(!driver)return say('Livreur introuvable.',true);
     selectedDriverId=driverId;
     driverDetail.hidden=false;
+    document.getElementById('driverDetailEmpty').hidden=true;
+    document.dispatchEvent(new CustomEvent('admin:select-subview',{detail:{group:'drivers',view:'detail'}}));
     document.getElementById('driverDetailName').textContent=driver.full_name||'Livreur';
     document.getElementById('driverDetailUsername').textContent=(driver.username||'Compte e-mail')+' · '+(driver.active?'Actif':'Inactif');
     document.getElementById('toggleDriverActive').textContent=driver.active?'Désactiver le compte':'Réactiver le compte';
@@ -808,7 +810,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('closeDriverDetail').addEventListener('click',()=>{
     driverDetail.hidden=true;
+    document.getElementById('driverDetailEmpty').hidden=false;
     selectedDriverId=null;
+    document.dispatchEvent(new CustomEvent('admin:select-subview',{detail:{group:'drivers',view:'list'}}));
   });
 
   document.getElementById('driverCashOpeningForm').addEventListener('submit',async event=>{
