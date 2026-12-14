@@ -1623,3 +1623,16 @@
 .driver-message-tab.is-active{border-color:rgba(146,114,245,.35);background:linear-gradient(120deg,rgba(146,114,245,.2),rgba(99,67,180,.12));color:#fff;box-shadow:0 5px 18px rgba(0,0,0,.12)}
 .driver-message-tab.is-client[aria-selected="true"],.driver-message-tab.is-team[aria-selected="true"]{border-color:rgba(146,114,245,.35);background:linear-gradient(120deg,rgba(146,114,245,.2),rgba(99,67,180,.12));color:#fff}
 @media(max-width:700px){.driver-module-messages>.driver-module-summary{display:none}.driver-message-tabs{margin:0 8px 9px}.driver-message-tab{min-height:44px;padding:7px 5px;font-size:10px}}
+/* Discussions clients du livreur : résumé compact cliquable, détails repliés. */
+.driver-order-chat-card{padding:0;overflow:hidden}
+.driver-order-chat-trigger{display:grid;grid-template-columns:minmax(0,1fr) auto 12px;align-items:center;gap:12px;width:100%;min-height:68px;padding:13px 15px;border:0;border-radius:10px;background:linear-gradient(115deg,rgba(146,114,245,.095),rgba(17,25,42,.7) 58%);color:#eaf0fa;font:inherit;text-align:left;cursor:pointer;transition:background .16s ease,box-shadow .16s ease}
+.driver-order-chat-trigger:hover,.driver-order-chat-trigger:focus-visible{background:linear-gradient(115deg,rgba(146,114,245,.16),rgba(17,25,42,.86) 58%);outline:none;box-shadow:inset 0 0 0 1px rgba(171,145,255,.28)}
+.driver-order-chat-heading{display:grid;gap:4px;min-width:0}.driver-order-chat-heading strong{overflow:hidden;color:#f0edff;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.driver-order-chat-heading small{color:#9eabc2;font-size:10px}
+.driver-order-chat-total{color:#d5c5ff;font-size:13px;white-space:nowrap}
+.driver-order-chat-chevron{width:9px;height:9px;border-right:2px solid #bba8ff;border-bottom:2px solid #bba8ff;transform:rotate(45deg);transition:transform .18s ease}
+.driver-order-chat-trigger[aria-expanded="true"] .driver-order-chat-chevron{transform:rotate(225deg)}
+.driver-order-chat-expanded{display:grid;gap:10px;padding:12px 14px;border-top:1px solid rgba(146,114,245,.16);background:rgba(8,14,26,.36)}
+.driver-order-chat-expanded[hidden]{display:none!important}
+.driver-order-chat-meta{display:grid;justify-items:start;gap:8px}.driver-order-chat-meta p{display:grid;gap:3px;margin:0;color:#dbe4f3;font-size:11px;overflow-wrap:anywhere}.driver-order-chat-meta p strong{color:#91a1bb;font-size:9px;text-transform:uppercase;letter-spacing:.04em}.driver-order-chat-meta>small{color:#9eabc2;font-size:10px}
+.driver-order-chat-expanded .driver-chat-inline{margin:0;padding:0;border:0;background:transparent}
+@media(max-width:600px){.driver-order-chat-list{grid-template-columns:minmax(0,1fr)}.driver-order-chat-trigger{grid-template-columns:minmax(0,1fr) auto 10px;gap:8px;min-height:64px;padding:11px 12px}.driver-order-chat-total{font-size:12px}.driver-order-chat-expanded{padding:10px}}

@@ -62,11 +62,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
   };
   async function openOrderChat(chatButton){
     const orderId=chatButton.dataset.chatOrder,scope=chatButton.closest('.driver-order-chat-card')||chatButton.closest('.driver-order-details');
-    const panel=scope?.querySelector(`[data-chat-panel="${CSS.escape(orderId)}"]`);if(!panel)return;
-    if(!panel.hidden){panel.hidden=true;chatButton.textContent='Ouvrir la discussion';return;}
-    panel.hidden=false;panel.innerHTML='<p class="admin-note">Chargement de la discussion…</p>';
-    try{const {chat,messages=[]}=await chatRequest({action:'read',tourneo_order_id:orderId});renderDriverChat(panel,chat,messages);chatButton.textContent='Fermer la discussion';}
-    catch(error){panel.innerHTML=`<p class="admin-note is-error">${escape(chatErrorLabel(error))}</p>`;}
+    const panel=scope?.querySelector('[data-chat-panel="' + CSS.escape(orderId) + '"]');if(!panel)return;
+    const cardTrigger=chatButton.matches('.driver-order-chat-trigger');
+    if(!panel.hidden){panel.hidden=true;if(cardTrigger)chatButton.setAttribute('aria-expanded','false');else chatButton.textContent='Ouvrir la discussion';return;}
+    panel.hidden=false;if(cardTrigger)chatButton.setAttribute('aria-expanded','true');
+    const conversation=panel.querySelector('[data-order-chat-id]')||panel;
+    conversation.innerHTML='<p class="admin-note">Chargement de la discussion…</p>';
+    try{const {chat,messages=[]}=await chatRequest({action:'read',tourneo_order_id:orderId});renderDriverChat(conversation,chat,messages);if(!cardTrigger)chatButton.textContent='Fermer la discussion';}
+    catch(error){conversation.innerHTML='<p class="admin-note is-error">' + escape(chatErrorLabel(error)) + '</p>';}
   }
   let internalChats=[],selectedInternalChatId=null;
   async function loadInternalChats(){
@@ -167,7 +170,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
       return `<tr class="driver-order-row"><td data-label="Commande">#${escape(o.order_number)}${o.source_system==='cali29'?'<small class="muted"> · CALI29</small>':''}</td><td data-label="Adresse">${escape(o.address||'—')}</td><td data-label="À encaisser">${euros(o.expected_total)}</td><td data-label="Statut et actions"><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span>${detail}</td></tr>`;
     }).join(''):'<tr><td colspan="4">Aucune commande attribuée pour le moment.</td></tr>';
     const orderChatList=document.getElementById('driverOrderChatList'),ordersWithChat=rows.filter(order=>chatsByOrder.has(order.id));
-    if(orderChatList)orderChatList.innerHTML=orderChatsUnavailable?'<p class="chat-admin-error">Les discussions CALI29 n’ont pas pu être chargées. Actualise la page ou reconnecte-toi.</p>':ordersWithChat.length?ordersWithChat.map(order=>{const chat=chatsByOrder.get(order.id),isOpen=chat.status==='open';return `<article class="driver-order-chat-card"><div><strong>Commande ${order.source_system==='cali29'?'CALI29 ':''}#${escape(order.order_number)}</strong><small>${escape(statusLabel(order.status))} · ${isOpen?'Discussion ouverte':'Discussion clôturée'}${chat.unread_count?` · ${chat.unread_count} non lu${chat.unread_count>1?'s':''}`:''}</small></div><button class="secondary-btn driver-chat-toggle" type="button" data-chat-order="${escape(order.id)}">Ouvrir la discussion</button><div class="driver-chat-inline" data-chat-panel="${escape(order.id)}" data-order-chat-id="${escape(order.id)}" hidden></div></article>`;}).join(''):'<p class="empty-state">Aucune discussion liée à tes commandes pour le moment.</p>';
+    if(orderChatList)orderChatList.innerHTML=orderChatsUnavailable?'<p class="chat-admin-error">Les discussions CALI29 n’ont pas pu être chargées. Actualise la page ou reconnecte-toi.</p>':ordersWithChat.length?ordersWithChat.map(order=>{
+      const chat=chatsByOrder.get(order.id),sourceLabel=order.source_system==='cali29'?'CALI29':'TOURNEO';
+      const createdAt=order.created_at?new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium'}).format(new Date(order.created_at)):'Date indisponible';
+      const unread=chat.unread_count?'<small>'+chat.unread_count+' message'+(chat.unread_count>1?'s':'')+' non lu'+(chat.unread_count>1?'s':'')+'</small>':'';
+      return '<article class="driver-order-chat-card"><button class="driver-order-chat-trigger" type="button" data-chat-order="'+escape(order.id)+'" aria-expanded="false"><span class="driver-order-chat-heading"><strong>Commande '+sourceLabel+' #'+escape(order.order_number)+'</strong><small>'+escape(createdAt)+'</small></span><strong class="driver-order-chat-total">'+euros(order.expected_total)+'</strong><span class="driver-order-chat-chevron" aria-hidden="true"></span></button><div class="driver-order-chat-expanded" data-chat-panel="'+escape(order.id)+'" hidden><div class="driver-order-chat-meta"><span class="order-status status-'+escape(order.status)+'">'+escape(statusLabel(order.status))+'</span><p><strong>Adresse</strong><span>'+escape(order.address||'Adresse non renseignée')+'</span></p>'+unread+'</div><div class="driver-chat-inline" data-order-chat-id="'+escape(order.id)+'"></div></div></article>';
+    }).join(''):'<p class="empty-state">Aucune discussion liée à tes commandes pour le moment.</p>';
     document.getElementById('driverTours').innerHTML=renderDriverTours(openTours,rows);
     const liveTours=openTours.filter(t=>['planned','in_progress'].includes(t.status));
     const currentTour=liveTours.length===1?liveTours[0]:null;
@@ -218,7 +226,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     }
     const chatButton=event.target.closest('.driver-chat-toggle');if(chatButton)await openOrderChat(chatButton);
   });
-  document.getElementById('driverOrderChatList')?.addEventListener('click',event=>{const chatButton=event.target.closest('.driver-chat-toggle');if(chatButton)openOrderChat(chatButton);});
+  document.getElementById('driverOrderChatList')?.addEventListener('click',event=>{const chatButton=event.target.closest('.driver-chat-toggle,.driver-order-chat-trigger');if(chatButton)openOrderChat(chatButton);});
   const submitOrderChat=async event=>{
     const chatForm=event.target.closest('.driver-chat-form');if(chatForm){
       event.preventDefault();const panel=chatForm.closest('[data-order-chat-id]'),orderId=panel?.dataset.orderChatId;
