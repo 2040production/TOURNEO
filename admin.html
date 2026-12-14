@@ -35,7 +35,7 @@
     <section class="admin-welcome">
       <div>
         <span class="eyebrow">ESPACE ADMINISTRATEUR</span>
-        <h1>Vue d’ensemble</h1>
+        <h1>Administration</h1>
         <p>Les données ci-dessous sont lues et enregistrées dans le projet Supabase TOURNEO.</p>
       </div>
       <button class="secondary-btn" id="refreshAdmin" type="button">Actualiser</button>
@@ -43,13 +43,6 @@
 
     <div class="admin-alert" id="adminAlert" role="status" hidden></div>
 
-    <section class="admin-stats" aria-label="Indicateurs de l’activité">
-      <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="today"><span class="stat-label">Commandes créées aujourd’hui</span><strong id="statToday">—</strong><small class="stat-card-hint">Voir la liste</small></button>
-      <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="pending"><span class="stat-label">À attribuer</span><strong id="statPending">—</strong><small class="stat-card-hint">Voir la liste</small></button>
-      <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="delivery"><span class="stat-label">En livraison maintenant</span><strong id="statDelivery">—</strong><small class="stat-card-hint">Voir la liste</small></button>
-      <button class="stat-card dashboard-stat-card highlight-card" type="button" data-dashboard-detail="revenue"><span class="stat-label">Montant encaissé · <span id="dashboardRevenuePeriod">30 derniers jours</span></span><strong id="statRevenue">—</strong><small class="stat-card-hint">Voir les commandes livrées</small></button>
-      <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="drivers"><span class="stat-label">Livreurs actifs</span><strong id="statDrivers">—</strong><small class="stat-card-hint">Voir les profils</small></button>
-    </section>
 
     <div class="admin-workspace">
       <nav class="workspace-tabs workspace-tabs-left" aria-label="Navigation administration">
@@ -60,6 +53,10 @@
 
         <div class="workspace-nav-group">
           <span class="workspace-nav-label">GESTION</span>
+          <button class="workspace-tab" type="button" data-tab-target="overview" aria-pressed="false">
+            <span class="tab-icon">00</span>
+            <span class="tab-copy"><strong>Vue générale</strong><small>Activité et ventes</small></span>
+          </button>
           <button class="workspace-tab" type="button" data-tab-target="orders" aria-pressed="false">
             <span class="tab-icon">01</span>
             <span class="tab-copy"><strong>Commandes</strong><small>Suivi, affectation et création</small></span>
@@ -108,24 +105,15 @@
       <div class="admin-workspace-center">
         <div class="admin-panels">
           <section class="admin-grid">
-
-            <section class="panel admin-panel tab-panel" data-tab-panel="orders">
-              <div class="panel-heading">
-                <div>
-                  <h2>Commandes</h2>
-                  <p>Liste centralisée des commandes créées dans Supabase.</p>
-                </div>
-              </div>
-
-              <nav class="orders-workflow-tabs" aria-label="Vues des commandes" role="tablist">
-                <button id="ordersTabOverview" class="orders-workflow-tab" type="button" data-order-view-target="overview" role="tab" aria-controls="ordersViewOverview" aria-selected="false">Vue d’ensemble</button>
-                <button id="ordersTabAll" class="orders-workflow-tab is-active" type="button" data-order-view-target="all" role="tab" aria-controls="ordersViewAll" aria-selected="true">Toutes les commandes</button>
-                <button id="ordersTabAssign" class="orders-workflow-tab" type="button" data-order-view-target="assign" role="tab" aria-controls="ordersViewAssign" aria-selected="false">Affecter une commande</button>
-                <button id="ordersTabCreate" class="orders-workflow-tab" type="button" data-order-view-target="create" role="tab" aria-controls="ordersViewCreate" aria-selected="false">Créer une commande</button>
-                <button id="ordersTabCali" class="orders-workflow-tab" type="button" data-order-view-target="cali29" role="tab" aria-controls="ordersViewCali" aria-selected="false">File CALI29 <span class="tab-badge cali-inbox-badge" id="caliPendingCount" data-notification-badge aria-live="polite" hidden>0</span></button>
-              </nav>
-
-              <section id="ordersViewOverview" class="orders-view" data-order-view="overview" role="tabpanel" aria-labelledby="ordersTabOverview" hidden>
+            <section class="panel admin-panel tab-panel overview-panel" data-tab-panel="overview">
+              <div class="panel-heading"><div><h2>Vue générale</h2><p>Les indicateurs et les ventes de la période choisie sont regroupés ici.</p></div></div>
+    <section class="admin-stats" aria-label="Indicateurs de l’activité">
+      <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="today"><span class="stat-label">Commandes créées aujourd’hui</span><strong id="statToday">—</strong><small class="stat-card-hint">Voir la liste</small></button>
+      <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="pending"><span class="stat-label">À attribuer</span><strong id="statPending">—</strong><small class="stat-card-hint">Voir la liste</small></button>
+      <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="delivery"><span class="stat-label">En livraison maintenant</span><strong id="statDelivery">—</strong><small class="stat-card-hint">Voir la liste</small></button>
+      <button class="stat-card dashboard-stat-card highlight-card" type="button" data-dashboard-detail="revenue"><span class="stat-label">Montant encaissé · <span id="dashboardRevenuePeriod">30 derniers jours</span></span><strong id="statRevenue">—</strong><small class="stat-card-hint">Voir les commandes livrées</small></button>
+      <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="drivers"><span class="stat-label">Livreurs actifs</span><strong id="statDrivers">—</strong><small class="stat-card-hint">Voir les profils</small></button>
+    </section>
               <section class="panel sales-panel" aria-label="Graphique des ventes">
                 <div class="sales-panel-heading">
                   <div>
@@ -155,7 +143,22 @@
                   <div class="sales-chart-empty" id="salesChartEmpty">Aucune vente livrée sur cette période</div>
                 </div>
               </section>
-              </section>
+            </section>
+
+            <section class="panel admin-panel tab-panel" data-tab-panel="orders">
+              <div class="panel-heading">
+                <div>
+                  <h2>Commandes</h2>
+                  <p>Liste centralisée des commandes créées dans Supabase.</p>
+                </div>
+              </div>
+
+              <nav class="orders-workflow-tabs" aria-label="Vues des commandes" role="tablist">
+                <button id="ordersTabAll" class="orders-workflow-tab is-active" type="button" data-order-view-target="all" role="tab" aria-controls="ordersViewAll" aria-selected="true">Toutes</button>
+                <button id="ordersTabAssign" class="orders-workflow-tab" type="button" data-order-view-target="assign" role="tab" aria-controls="ordersViewAssign" aria-selected="false">Affectation</button>
+                <button id="ordersTabCreate" class="orders-workflow-tab" type="button" data-order-view-target="create" role="tab" aria-controls="ordersViewCreate" aria-selected="false">Créer</button>
+                <button id="ordersTabCali" class="orders-workflow-tab" type="button" data-order-view-target="cali29" role="tab" aria-controls="ordersViewCali" aria-selected="false">File CALI29 <span class="tab-badge cali-inbox-badge" id="caliPendingCount" data-notification-badge aria-live="polite" hidden>0</span></button>
+              </nav>
 
               <section id="ordersViewAll" class="orders-view" data-order-view="all" role="tabpanel" aria-labelledby="ordersTabAll">
               <div class="admin-table-wrap">
@@ -372,7 +375,7 @@
               </div>
 
               <nav class="orders-workflow-tabs admin-subview-tabs" data-subview-tabs="stock" aria-label="Vues des stocks" role="tablist">
-                <button id="stockTabOverview" class="orders-workflow-tab is-active" type="button" data-subview-target="stock:overview" role="tab" aria-controls="stockViewOverview" aria-selected="true">Vue d’ensemble</button>
+                <button id="stockTabOverview" class="orders-workflow-tab is-active" type="button" data-subview-target="stock:overview" role="tab" aria-controls="stockViewOverview" aria-selected="true">Répartition du stock</button>
                 <button id="stockTabInventory" class="orders-workflow-tab" type="button" data-subview-target="stock:inventory" role="tab" aria-controls="stockViewInventory" aria-selected="false">Réserve et inventaire</button>
                 <button id="stockTabMovements" class="orders-workflow-tab" type="button" data-subview-target="stock:movements" role="tab" aria-controls="stockViewMovements" aria-selected="false">Mouvements de stock</button>
               </nav>

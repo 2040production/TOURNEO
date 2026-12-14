@@ -153,7 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Resize visible charts only after their panel is displayed.
     requestAnimationFrame(() => {
-      if (name === 'orders' && window.salesChart && typeof window.salesChart.resize === 'function') {
+      if (name === 'overview' && window.salesChart && typeof window.salesChart.resize === 'function') {
         window.salesChart.resize();
       }
       if (name === 'stock' && window.stockDistributionChart &&
@@ -177,9 +177,6 @@ document.addEventListener('DOMContentLoaded', () => {
       button.setAttribute('aria-selected', String(active));
       button.tabIndex = active ? 0 : -1;
     });
-    if (name === 'overview' && window.salesChart && typeof window.salesChart.resize === 'function') {
-      requestAnimationFrame(() => window.salesChart.resize());
-    }
   }
 
   orderViewButtons.forEach(button => {
@@ -231,6 +228,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event.key === 'Escape' && !moreMenu.hidden) setMoreOpen(false, true);
   });
 
-  // Default tab: orders, so the sales chart is visible at first load.
-  activateTab('orders');
+  // La vue générale rassemble les indicateurs et le graphique des ventes.
+  activateTab('overview');
 });
