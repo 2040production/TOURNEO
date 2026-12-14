@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const { group, view } = event.detail || {};
     if (group && view) activateSubview(group, view);
   });
-  activateSubview('catalogue', 'products');
+  activateSubview('catalogue', 'restock');
   activateSubview('tours', 'tracking');
   activateSubview('stock', 'inventory');
   activateSubview('drivers', 'list');

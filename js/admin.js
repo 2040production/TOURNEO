@@ -579,6 +579,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       </li>`;
     }).join(''):'<li>Aucun produit au catalogue.</li>';
 
+    const restockSelect=document.getElementById('catalogueRestockProduct');
+    restockSelect.innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';
+
     document.getElementById('stockProduct').innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';
 
     const chartSelect=document.getElementById('stockChartProduct');
@@ -1588,14 +1591,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const stockQuantity=document.getElementById('stockQuantity');
 
   function prepareCentralReceipt(productId,quantity=''){
-    stockOperation.value='receive_central_stock';
-    updateStockForm();
-    stockProduct.value=productId;
-    stockQuantity.value=quantity>0?String(quantity):'';
-    document.getElementById('stockNote').value='';
-    document.querySelector('[data-tab-target="stock"]')?.click();
-    stockQuantity.focus({preventScroll:true});
-    stockQuantity.scrollIntoView({behavior:'smooth',block:'center'});
+    document.querySelector('[data-tab-target="catalogue"]')?.click();
+    document.dispatchEvent(new CustomEvent('admin:select-subview',{detail:{group:'catalogue',view:'restock'}}));
+    document.getElementById('catalogueRestockProduct').value=productId;
+    document.getElementById('catalogueRestockQuantity').value=quantity>0?String(quantity):'';
+    document.getElementById('catalogueRestockNote').value='';
+    document.getElementById('catalogueRestockQuantity').focus({preventScroll:true});
   }
 
   function updateStockForm(){
@@ -1613,6 +1614,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   stockOperation.addEventListener('change',updateStockForm);
   updateStockForm();
+
+  document.getElementById('centralRestockForm').addEventListener('submit',event=>{
+    event.preventDefault();
+    const values=Object.fromEntries(new FormData(event.currentTarget));
+    stockOperation.value='receive_central_stock';
+    updateStockForm();
+    stockProduct.value=values.product_id;
+    stockQuantity.value=values.quantity;
+    document.getElementById('stockNote').value=values.note||'';
+    const movementForm=document.getElementById('stockForm');
+    if(!movementForm.reportValidity())return;
+    movementForm.dataset.catalogueRestock='true';
+    event.currentTarget.querySelector('button[type="submit"]').disabled=true;
+    movementForm.requestSubmit();
+  });
 
   document.getElementById('productsList').addEventListener('click',async event=>{
     const saveButton=event.target.closest('[data-save-purchase-cost]');
@@ -1707,6 +1723,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     }finally{
       if(submitButton)submitButton.disabled=false;
+      if(form.dataset.catalogueRestock==='true'){
+        delete form.dataset.catalogueRestock;
+        document.querySelector('#centralRestockForm button[type="submit"]').disabled=false;
+      }
     }
   });
 

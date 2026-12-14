@@ -1514,6 +1514,8 @@
 }
 @media (max-width: 600px) {
   .admin-subview-tabs { margin-bottom: 12px; }
+  .tours-subview-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tours-subview-tabs .orders-workflow-tab { padding: 8px 3px; font-size: 10px; }
   .stock-inventory-dashboard { grid-template-columns: minmax(0, 1fr); }
   .stock-inventory-dashboard .stock-inventory-card { grid-column: auto; }
 }
