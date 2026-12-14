@@ -17,7 +17,7 @@
   <script src="js/supabase.js" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
   <script src="js/admin.js?v=20261214-compact-order-delete-1" defer></script>
-  <script src="js/admin-tabs.js?v=20261214-stock-overview-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261214-sales-overview-tab-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -130,12 +130,13 @@
               </div>
 
               <nav class="orders-workflow-tabs" aria-label="Vues des commandes" role="tablist">
+                <button id="ordersTabOverview" class="orders-workflow-tab" type="button" data-order-view-target="overview" role="tab" aria-controls="ordersViewOverview" aria-selected="false">Vue d’ensemble</button>
                 <button id="ordersTabAll" class="orders-workflow-tab is-active" type="button" data-order-view-target="all" role="tab" aria-controls="ordersViewAll" aria-selected="true">Toutes les commandes</button>
                 <button id="ordersTabCreate" class="orders-workflow-tab" type="button" data-order-view-target="create" role="tab" aria-controls="ordersViewCreate" aria-selected="false">Créer une commande</button>
                 <button id="ordersTabCali" class="orders-workflow-tab" type="button" data-order-view-target="cali29" role="tab" aria-controls="ordersViewCali" aria-selected="false">File CALI29 <span class="tab-badge cali-inbox-badge" id="caliPendingCount" data-notification-badge aria-live="polite" hidden>0</span></button>
               </nav>
 
-              <section id="ordersViewAll" class="orders-view" data-order-view="all" role="tabpanel" aria-labelledby="ordersTabAll">
+              <section id="ordersViewOverview" class="orders-view" data-order-view="overview" role="tabpanel" aria-labelledby="ordersTabOverview" hidden>
               <section class="panel sales-panel" aria-label="Graphique des ventes">
                 <div class="sales-panel-heading">
                   <div>
@@ -157,8 +158,9 @@
                   <div class="sales-chart-empty" id="salesChartEmpty">Aucune vente livrée sur cette période</div>
                 </div>
               </section>
+              </section>
 
-
+              <section id="ordersViewAll" class="orders-view" data-order-view="all" role="tabpanel" aria-labelledby="ordersTabAll">
               <div class="admin-table-wrap">
                 <table class="admin-table">
                   <thead>

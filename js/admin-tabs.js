@@ -177,6 +177,9 @@ document.addEventListener('DOMContentLoaded', () => {
       button.setAttribute('aria-selected', String(active));
       button.tabIndex = active ? 0 : -1;
     });
+    if (name === 'overview' && window.salesChart && typeof window.salesChart.resize === 'function') {
+      requestAnimationFrame(() => window.salesChart.resize());
+    }
   }
 
   orderViewButtons.forEach(button => {

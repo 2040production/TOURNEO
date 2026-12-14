@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v65-compact-order-delete';
+const CACHE_NAME = 'tourneo-pwa-v66-sales-overview-tab';
 
 const APP_FILES = [
   './',
@@ -15,7 +15,7 @@ const APP_FILES = [
   './js/supabase.js?v=1',
   './js/feedback.js?v=20261213-styled-feedback-1',
   './js/admin.js?v=20261214-compact-order-delete-1',
-  './js/admin-tabs.js?v=20261214-stock-overview-1',
+  './js/admin-tabs.js?v=20261214-sales-overview-tab-1',
   './js/driver.js?v=20261214-chat-no-rerender-1',
   './js/driver-ui.js?v=20261212-driver-mobile-ui-4',
   './js/auth.js?v=20261210-pseudo-login',
