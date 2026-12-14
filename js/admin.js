@@ -106,6 +106,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const { chats = [] } = await caliChatRequest({ action: 'list' });
       caliChats = chats;
+      const unreadTotal = chats.reduce((total, chat) => total + Math.max(0, Number(chat.unread_count) || 0), 0);
+      document.querySelectorAll('[data-chat-unread-badge]').forEach(badge => {
+        badge.textContent = unreadTotal > 99 ? '99+' : String(unreadTotal);
+        badge.hidden = unreadTotal === 0;
+        badge.setAttribute('aria-label', `${unreadTotal} message${unreadTotal > 1 ? 's' : ''} non lu${unreadTotal > 1 ? 's' : ''}`);
+      });
       const list = document.getElementById('adminChatList');
       list.innerHTML = chats.length ? chats.map(chat => {
         const status = chat.status === 'open'

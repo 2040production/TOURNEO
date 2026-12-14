@@ -1656,3 +1656,9 @@
 .driver-payroll-history>summary span{font-size:11px;font-weight:700}.driver-payroll-history>summary small{color:#9eabc2;font-size:9px;text-align:right}.driver-payroll-history[open]>summary{border-bottom:1px solid rgba(255,255,255,.08)}
 .driver-payroll-history>.admin-table-wrap{margin:0;padding:4px 10px 8px}.driver-payroll-history .admin-table{min-width:620px}
 @media(max-width:480px){.payroll-driver-stats article{padding:12px 13px}.payroll-driver-stats article small{font-size:12px}.payroll-driver-stats article strong{font-size:16px}.driver-payroll-history>summary{align-items:flex-start;flex-direction:column;justify-content:center;gap:3px}.driver-payroll-history>summary small{text-align:left}}
+
+/* Unread message indicators */
+.chat-unread-badge{border-color:rgba(255,255,255,.2)!important;background:linear-gradient(135deg,#ff6478,#d92948)!important;box-shadow:0 0 14px rgba(235,50,78,.32)!important;color:#fff!important}
+.driver-mobile-nav a{position:relative}
+.driver-mobile-nav .driver-message-badge{position:absolute;top:3px;right:calc(50% - 23px);display:grid;min-width:17px;width:auto;height:17px;place-items:center;padding:0 4px;border:1px solid #ffb6c0;border-radius:999px;background:#e52c4b;color:#fff;font-size:9px;font-weight:800;line-height:1;box-shadow:0 0 10px rgba(235,50,78,.4)}
+.driver-mobile-nav .driver-message-badge[hidden]{display:none!important}

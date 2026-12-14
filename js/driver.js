@@ -182,6 +182,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
     let orderChatsUnavailable=false;
     try{const result=await chatRequest({action:'list'});chatsByOrder=new Map((result.chats||[]).map(chat=>[chat.tourneo_order_id,chat]));}
     catch(error){console.warn('Discussions CALI29 indisponibles pour le livreur:',error);chatsByOrder=new Map();orderChatsUnavailable=true;}
+    const unreadMessages=[...chatsByOrder.values()].reduce((total,chat)=>total+Math.max(0,Number(chat.unread_count)||0),0);
+    const messageBadge=document.querySelector('[data-driver-message-badge]');
+    if(messageBadge){messageBadge.textContent=unreadMessages>99?'99+':String(unreadMessages);messageBadge.hidden=unreadMessages===0;messageBadge.setAttribute('aria-label',`${unreadMessages} message${unreadMessages>1?'s':''} non lu${unreadMessages>1?'s':''}`);}
     const newAssignments=rows.filter(order=>order.status==='assigned'&&previousOrderStatuses[order.id]!=='assigned');
     if(newAssignments.length)say(`${newAssignments.length} nouvelle${newAssignments.length>1?'s':''} commande${newAssignments.length>1?'s':''} affectée${newAssignments.length>1?'s':''} à ta tournée.`);
     previousOrderStatuses=Object.fromEntries(rows.map(order=>[order.id,order.status]));try{localStorage.setItem(orderStatusStorageKey,JSON.stringify(previousOrderStatuses));}catch{}
