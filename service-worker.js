@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v68-driver-overview-orders';
+const CACHE_NAME = 'tourneo-pwa-v69-driver-overview-title';
 
 const APP_FILES = [
   './',
@@ -17,7 +17,7 @@ const APP_FILES = [
   './js/admin.js?v=20261214-command-filter-assign-1',
   './js/admin-tabs.js?v=20261214-command-filter-assign-1',
   './js/driver.js?v=20261214-driver-overview-orders-1',
-  './js/driver-ui.js?v=20261214-driver-overview-orders-1',
+  './js/driver-ui.js?v=20261214-driver-overview-orders-2',
   './js/auth.js?v=20261210-pseudo-login',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
