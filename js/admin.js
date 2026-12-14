@@ -693,7 +693,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     cashBody.innerHTML=cash.length?cash.map(c=>`<tr><td>${date(c.created_at)}</td><td>${escape(cashTypeLabel[c.entry_type]||c.entry_type)}</td><td>${signedCashAmount(c)}</td><td>${escape(c.note||'—')}</td></tr>`).join(''):'<tr><td colspan="4">Aucun mouvement financier enregistré.</td></tr>';
 
-    closuresBody.innerHTML=closures.length?closures.map(c=>`<tr><td>${date(c.submitted_at)}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${c.received_cash===null?'—':euros(c.received_cash)}</td><td>${c.status==='submitted'?'À contrôler':c.status==='approved'?'Validée':'Renvoyée'}</td></tr>`).join(''):'<tr><td colspan="5">Aucune clôture enregistrée.</td></tr>'; 
+    closuresBody.innerHTML=closures.length?closures.map(c=>`<tr><td>${date(c.submitted_at)}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${c.received_cash===null?'—':euros(c.received_cash)}</td><td>${c.status==='submitted'?'À contrôler':c.status==='approved'?'Validée':'Renvoyée'}</td></tr>`).join(''):'<tr><td colspan="5">Aucune clôture enregistrée.</td></tr>';
 
     const payroll=payrollRes.data;
     const payrollBody=document.getElementById('driverDetailPayroll');
@@ -1061,7 +1061,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     pendingCloseTourId=button.dataset.closeTour;
     const availableCashCents=Math.max(0,Number(cashSnapshot.balance_cents)||0);
-    document.getElementById('adminCloseTourSummary').textContent=`${button.dataset.driver} · encaissé sur cette tournée : ${euros(button.dataset.cash)} · solde actuel de sa caisse après les paiements et remises : ${euros(availableCashCents)}. Saisis la somme réellement récupérée.`;
+    document.getElementById('adminCloseTourSummary').textContent=`${button.dataset.driver} · total encaissé pendant la tournée : ${euros(button.dataset.cash)} · solde de caisse disponible après les paiements et remises : ${euros(availableCashCents)}. Saisis les espèces remises à l’administration.`;
     closeTourForm.elements.received_amount.value=(availableCashCents/100).toFixed(2);
     closeTourDialog.showModal();
   });

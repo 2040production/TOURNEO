@@ -16,7 +16,7 @@
   <script src="js/chat-media.js?v=20261212-chat-media-1" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
-  <script src="js/admin.js?v=20261214-tour-cash-payroll-1" defer></script>
+  <script src="js/admin.js?v=20261214-tour-cash-labels-1" defer></script>
   <script src="js/admin-tabs.js?v=20261212-admin-organized-1" defer></script>
 </head>
 <body class="admin-body">
@@ -414,7 +414,7 @@
                 <table class="admin-table">
                   <thead>
                     <tr>
-                      <th>Livreur</th><th>Attendu</th><th>Déclaré</th><th>Écart</th><th>Note livreur</th><th></th>
+                      <th>Livreur</th><th>Total encaissé tournée</th><th>Remise déclarée</th><th>Écart</th><th>Note livreur</th><th></th>
                     </tr>
                   </thead>
                   <tbody id="closuresTable">
@@ -597,7 +597,7 @@
                 <h4>Dernières clôtures</h4>
                 <div class="admin-table-wrap">
                   <table class="admin-table">
-                    <thead><tr><th>Date</th><th>Attendu</th><th>Déclaré</th><th>Reçu</th><th>Statut</th></tr></thead>
+                    <thead><tr><th>Date</th><th>Total encaissé tournée</th><th>Remise déclarée</th><th>Remise reçue</th><th>Statut</th></tr></thead>
                     <tbody id="driverDetailClosures"><tr><td colspan="5">Chargement…</td></tr></tbody>
                   </table>
                   </div>
@@ -621,7 +621,7 @@
     </div>
 
     <footer class="admin-footer">TOURNEO V3 · Accès réservé aux comptes admin actifs</footer>
-    <dialog class="driver-action-dialog tour-close-dialog" id="adminCloseTourDialog" aria-labelledby="adminCloseTourTitle"><form id="adminCloseTourForm"><button class="driver-dialog-close" type="button" aria-label="Fermer">×</button><span class="eyebrow">CLÔTURE ADMINISTRATIVE</span><h2 id="adminCloseTourTitle">Clôturer la tournée</h2><p id="adminCloseTourSummary"></p><div class="tour-close-impact"><strong>Après confirmation</strong><p>Le montant prérempli correspond au solde actuel de la caisse, après les paiements et remises déjà enregistrés. Vérifie la somme réellement récupérée : elle sera déduite de la caisse. La clôture reste bloquée si une commande est en attente ou en livraison.</p></div><label>Montant réellement récupéré (€)<input name="received_amount" type="number" min="0" step="0.01" required></label><label>Note facultative<input name="note" maxlength="500" placeholder="Écart, anomalie ou remarque"></label><div class="driver-dialog-actions"><button class="secondary-btn" type="button" data-dismiss-admin-close>Retour</button><button class="primary-btn" type="submit">Confirmer la clôture</button></div></form></dialog>
+    <dialog class="driver-action-dialog tour-close-dialog" id="adminCloseTourDialog" aria-labelledby="adminCloseTourTitle"><form id="adminCloseTourForm"><button class="driver-dialog-close" type="button" aria-label="Fermer">×</button><span class="eyebrow">CLÔTURE ADMINISTRATIVE</span><h2 id="adminCloseTourTitle">Clôturer la tournée</h2><p id="adminCloseTourSummary"></p><div class="tour-close-impact"><strong>Après confirmation</strong><p>Le total encaissé pendant la tournée reste affiché dans le récapitulatif. Ce champ indique uniquement les espèces remises maintenant à l’administration ; il est prérempli avec le solde de caisse après les paiements et remises déjà enregistrés.</p></div><label>Espèces remises à l’administration (€)<input name="received_amount" type="number" min="0" step="0.01" required></label><label>Note facultative<input name="note" maxlength="500" placeholder="Écart, anomalie ou remarque"></label><div class="driver-dialog-actions"><button class="secondary-btn" type="button" data-dismiss-admin-close>Retour</button><button class="primary-btn" type="submit">Confirmer la clôture</button></div></form></dialog>
     <dialog class="driver-action-dialog dashboard-detail-dialog" id="dashboardDetailDialog" aria-labelledby="dashboardDetailTitle"><section class="dashboard-detail"><button class="driver-dialog-close" type="button" data-close-dashboard-detail aria-label="Fermer">×</button><span class="eyebrow">VUE D’ENSEMBLE</span><h2 id="dashboardDetailTitle">Détail</h2><p id="dashboardDetailDescription"></p><div id="dashboardDetailContent"></div></section></dialog>
     <dialog class="driver-action-dialog cali-order-dialog" id="caliOrderDialog" aria-labelledby="caliOrderDialogTitle"><section class="cali-order-detail"><button class="driver-dialog-close" type="button" data-close-cali-order aria-label="Fermer">×</button><span class="eyebrow">FILE CALI29</span><div id="caliOrderDialogBody"></div><div class="cali-order-detail-actions" id="caliOrderDialogActions"></div></section></dialog>
     <dialog class="driver-action-dialog" id="adminWorkflowDialog" aria-labelledby="adminWorkflowTitle"><form id="adminWorkflowForm"><button class="driver-dialog-close" type="button" data-dismiss-admin-workflow aria-label="Fermer">×</button><span class="eyebrow">ACTION ADMINISTRATIVE</span><h2 id="adminWorkflowTitle">Confirmer l’action</h2><p id="adminWorkflowDescription"></p><label id="adminWorkflowStatusField" hidden>Nouveau statut<select name="order_status"><option value="" selected disabled>Choisir le statut</option><option value="assigned">Attribuée</option><option value="in_delivery">En livraison</option><option value="delivered">Livrée</option><option value="not_delivered">Non livrée</option><option value="cancelled">Annulée</option></select></label><label id="adminWorkflowAmountField" hidden><span>Somme reçue (€)</span><input name="received_amount" type="number" min="0" step="0.01"></label><label id="adminWorkflowConfirmReferenceField" class="workflow-confirm-reference" hidden><span>Pour confirmer, recopie la référence affichée</span><input name="confirm_reference" type="text" autocomplete="off" spellcheck="false"></label><label id="adminWorkflowNoteField">Note / motif<textarea name="note" rows="3" maxlength="500" placeholder="Saisir une note"></textarea></label><div class="driver-dialog-actions"><button class="secondary-btn" type="button" data-dismiss-admin-workflow>Retour</button><button class="primary-btn" type="submit">Confirmer</button></div></form></dialog>
