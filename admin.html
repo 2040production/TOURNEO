@@ -17,7 +17,7 @@
   <script src="js/supabase.js" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
   <script src="js/admin.js?v=20261214-assign-selection-stable-1" defer></script>
-  <script src="js/admin-tabs.js?v=20261212-admin-organized-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261214-chat-subviews-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -223,21 +223,28 @@
             </section>
 
             <section class="panel admin-panel tab-panel" data-tab-panel="chats">
-              <div class="panel-heading"><div><h2>Discussions clients</h2><p>Valide une commande CALI29 pour ouvrir le chat. Les échanges restent consultables après livraison ou annulation.</p></div><button class="secondary-btn" id="refreshChats" type="button">Actualiser</button></div>
-              <h3 class="chat-section-title">Discussions de commandes CALI29</h3>
-              <div class="chat-admin-layout">
-                <div class="chat-admin-list" id="adminChatList"><p>Chargement…</p></div>
-                <section class="chat-admin-thread" id="adminChatThread" aria-live="polite"><p class="empty-state">Choisis une discussion pour consulter son historique.</p></section>
-              </div>
-              <div class="internal-chat-section">
+              <div class="panel-heading"><div><h2>Discussions</h2><p>Choisis les échanges avec les clients ou la messagerie interne des collaborateurs.</p></div></div>
+              <nav class="orders-workflow-tabs chat-workflow-tabs" aria-label="Types de discussions" role="tablist">
+                <button id="chatTabCustomer" class="orders-workflow-tab is-active" type="button" data-chat-view-target="customer" role="tab" aria-controls="chatViewCustomer" aria-selected="true">Discussions clients</button>
+                <button id="chatTabInternal" class="orders-workflow-tab" type="button" data-chat-view-target="internal" role="tab" aria-controls="chatViewInternal" aria-selected="false">Messagerie interne</button>
+              </nav>
+
+              <section id="chatViewCustomer" class="chat-view" data-chat-view="customer" role="tabpanel" aria-labelledby="chatTabCustomer">
+                <div class="panel-heading"><div><h3>Discussions clients CALI29</h3><p>Les échanges restent consultables après livraison ou annulation.</p></div><button class="secondary-btn" id="refreshChats" type="button">Actualiser</button></div>
+                <div class="chat-admin-layout">
+                  <div class="chat-admin-list" id="adminChatList"><p>Chargement…</p></div>
+                  <section class="chat-admin-thread" id="adminChatThread" aria-live="polite"><p class="empty-state">Choisis une discussion pour consulter son historique.</p></section>
+                </div>
+              </section>
+
+              <section id="chatViewInternal" class="chat-view" data-chat-view="internal" role="tabpanel" aria-labelledby="chatTabInternal" hidden>
                 <div class="panel-heading"><div><h3>Messagerie interne TOURNEO</h3><p>Échange avec un collaborateur enregistré. Les discussions clôturées sont supprimées après 90 jours.</p></div><button class="secondary-btn" id="refreshInternalChats" type="button">Actualiser</button></div>
                 <div class="internal-chat-layout">
                   <aside class="internal-chat-sidebar"><label class="internal-chat-search">Rechercher un collaborateur<input id="internalChatSearch" type="search" placeholder="Nom ou pseudo…" autocomplete="off"></label><div class="internal-chat-contacts" id="internalChatContacts"><p class="empty-state">Chargement des collaborateurs…</p></div><h4>Discussions</h4><div class="internal-chat-list" id="internalChatList"><p class="empty-state">Chargement…</p></div></aside>
                   <section class="internal-chat-thread" id="internalChatThread" aria-live="polite"><p class="empty-state">Choisis un collaborateur ou une discussion.</p></section>
                 </div>
-              </div>
+              </section>
             </section>
-
             <section class="panel admin-panel catalogue-panel tab-panel" data-tab-panel="catalogue">
               <div class="panel-heading">
                 <div>

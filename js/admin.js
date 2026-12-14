@@ -240,8 +240,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function startInternalChat(recipientId){
     const {data:chatId,error}=await db.rpc('start_internal_chat',{p_recipient_id:recipientId});
     if(error){console.error('Internal chat start failed:',error);say('Impossible de démarrer la discussion. Vérifie que le compte collaborateur est actif et que la migration est appliquée.',true);return;}
-    await loadInternalChats();await showInternalChat(chatId);
+    await loadInternalChats();
     document.querySelector('[data-tab-target="chats"]')?.click();
+    document.querySelector('[data-chat-view-target="internal"]')?.click();
+    await showInternalChat(chatId);
   }
   async function showInternalChat(chatId){
     selectedInternalChatId=chatId;renderInternalChatList();
@@ -1741,7 +1743,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('ordersTable').addEventListener('click',async event=>{
     const chatButton = event.target.closest('[data-chat-order]');
-    if (chatButton) { document.querySelector('[data-tab-target="chats"]')?.click(); await showAdminChat(chatButton.dataset.chatOrder); return; }
+    if (chatButton) { document.querySelector('[data-tab-target="chats"]')?.click(); document.querySelector('[data-chat-view-target="customer"]')?.click(); await showAdminChat(chatButton.dataset.chatOrder); return; }
     const button=event.target.closest('.admin-cancel');
     const deleteButton=event.target.closest('[data-delete-order]');
     if(deleteButton){

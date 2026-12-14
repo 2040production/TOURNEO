@@ -4,6 +4,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const panels = Array.from(document.querySelectorAll('[data-tab-panel]'));
   const orderViews = Array.from(document.querySelectorAll('[data-order-view]'));
   const orderViewButtons = Array.from(document.querySelectorAll('[data-order-view-target]'));
+  const chatViews = Array.from(document.querySelectorAll('[data-chat-view]'));
+  const chatViewButtons = Array.from(document.querySelectorAll('[data-chat-view-target]'));
 
   if (!desktopNav || !mobileNav || !panels.length) {
     console.error('[TOURNEO] Navigation admin introuvable ou incomplète.', {
@@ -142,6 +144,26 @@ document.addEventListener('DOMContentLoaded', () => {
     button.addEventListener('click', () => activateOrderView(button.dataset.orderViewTarget));
   });
   activateOrderView('all');
+  function activateChatView(name) {
+    const target = chatViews.find(view => view.dataset.chatView === name);
+    if (!target) return;
+    chatViews.forEach(view => {
+      const active = view === target;
+      view.hidden = !active;
+      view.setAttribute('aria-hidden', active ? 'false' : 'true');
+    });
+    chatViewButtons.forEach(button => {
+      const active = button.dataset.chatViewTarget === name;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+  }
+
+  chatViewButtons.forEach(button => {
+    button.addEventListener('click', () => activateChatView(button.dataset.chatViewTarget));
+  });
+  activateChatView('customer');
 
   desktopTabButtons.forEach(button => {
     button.addEventListener('click', () => activateTab(button.dataset.tabTarget));
