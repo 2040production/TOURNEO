@@ -744,12 +744,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     const form=event.currentTarget,values=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type="submit"]');
     button.disabled=true;
     try{
+    if(values.entry_type==='payment'){
+      const {data:openTours,error:openToursError}=await db.from('tours').select('id,status')
+        .eq('driver_id',selectedDriverId).in('status',['planned','in_progress','submitted']).limit(1);
+      if(openToursError){console.error('Vérification de tournée avant paiement impossible:',openToursError);return say('Paiement suspendu : impossible de vérifier si une tournée est encore ouverte.',true);}
+      if(openTours?.length)return say('Paiement impossible tant que ce livreur a une tournée ouverte. Clôture d’abord la tournée et enregistre la remise de caisse.',true);
+    }
     const {error}=await db.rpc('admin_record_driver_payroll_movement',{
       p_driver_id:selectedDriverId,p_entry_type:values.entry_type,p_amount:Number(values.amount),p_note:values.note||'',
       p_paid_from_cash:values.paid_from_cash==='true',p_action_id:form.dataset.actionId||(form.dataset.actionId=crypto.randomUUID())
     });
     button.disabled=false;
     if(error){
+      if(error.message?.includes('driver_has_open_tour'))return say('Paiement impossible tant que ce livreur a une tournée ouverte. Clôture d’abord la tournée et enregistre la remise de caisse.',true);
       if(error.message?.includes('insufficient_driver_cash'))return say('Paiement refusé : le solde de caisse du livreur est insuffisant.',true);
       if(error.message?.includes('payment_exceeds_payroll_due'))return say('Paiement refusé : le montant dépasse ce qui reste à lui verser.',true);
       if(error.message?.includes('payroll_not_configured'))return say('Enregistre d’abord la date de début et le salaire de ce livreur.',true);
