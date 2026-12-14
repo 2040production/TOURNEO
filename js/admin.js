@@ -963,7 +963,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const ready=total>0&&treated===total&&assigned===0&&inDelivery===0&&['planned','in_progress'].includes(t.status);
       const canCancel=['planned','in_progress'].includes(t.status)&&assigned===0&&inDelivery===0;
       let actions='';
-      if(ready)actions=`<button class="primary-btn close-tour-action" type="button" data-close-tour="${escape(t.id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}" data-cash="${collected}">Clôturer la tournée</button>`;
+      if(ready)actions=`<button class="primary-btn close-tour-action" type="button" data-close-tour="${escape(t.id)}" data-driver-id="${escape(t.driver_id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}" data-cash="${collected}">Clôturer la tournée</button>`;
       else if(t.status==='submitted')actions='<button class="text-btn" type="button" data-open-closures>Contrôler la clôture</button>';
       else if(t.status==='planned')actions=`<button class="secondary-btn" type="button" data-set-tour-status="in_progress" data-tour-id="${escape(t.id)}">Passer en cours</button>${canCancel?`<button class="text-btn admin-cancel" type="button" data-set-tour-status="cancelled" data-tour-id="${escape(t.id)}">Annuler la tournée</button>`:''}${assigned||inDelivery?`<div class="tour-close-blocked"><strong>Clôture en attente</strong><small>${assigned?`${assigned} commande${assigned>1?'s':''} à livrer`:''}${assigned&&inDelivery?' · ':''}${inDelivery?`${inDelivery} en livraison`:''}</small></div>`:''}`;
       else if(t.status==='in_progress'&&canCancel)actions=`<button class="text-btn admin-cancel" type="button" data-set-tour-status="cancelled" data-tour-id="${escape(t.id)}">Annuler la tournée</button>`;
@@ -995,7 +995,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const closeTourDialog=document.getElementById('adminCloseTourDialog'),closeTourForm=document.getElementById('adminCloseTourForm');
   let pendingCloseTourId=null;
   closeTourDialog.querySelectorAll('[data-dismiss-admin-close],.driver-dialog-close').forEach(button=>button.addEventListener('click',()=>closeTourDialog.close()));
-  document.getElementById('toursTable').addEventListener('click',event=>{
+  document.getElementById('toursTable').addEventListener('click',async event=>{
     const deleteTourButton=event.target.closest('[data-delete-tour]');
     if(deleteTourButton){
       openAdminWorkflow({type:'delete_tour',id:deleteTourButton.dataset.deleteTour,title:'Supprimer cette tournée vide ?',description:`La tournée de ${deleteTourButton.dataset.driver} sera supprimée. Cette action est réservée aux tournées sans commande ni mouvement financier et ne peut pas être annulée.`,noteHidden:true,confirmLabel:'Supprimer la tournée'});
@@ -1042,9 +1042,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     if(event.target.closest('[data-open-closures]')){document.querySelector('[data-tab-target="closures"]')?.click();return;}
     const button=event.target.closest('[data-close-tour]');if(!button)return;
+    button.disabled=true;
+    let cashSnapshot,cashSnapshotError;
+    try{
+      ({data:cashSnapshot,error:cashSnapshotError}=await db.rpc('admin_get_driver_cash_snapshot',{p_driver_id:button.dataset.driverId}));
+    }catch(error){cashSnapshotError=error;}
+    button.disabled=false;
+    if(cashSnapshotError||!cashSnapshot){
+      console.error('Lecture de la caisse avant clôture impossible:',cashSnapshotError);
+      return say('Impossible de lire le solde de caisse du livreur. Actualise les tournées puis réessaie.',true);
+    }
     pendingCloseTourId=button.dataset.closeTour;
-    document.getElementById('adminCloseTourSummary').textContent=`${button.dataset.driver} · encaissements enregistrés sur cette tournée : ${euros(button.dataset.cash)}.`;
-    closeTourForm.elements.received_amount.value=(Number(button.dataset.cash||0)/100).toFixed(2);
+    const availableCashCents=Math.max(0,Number(cashSnapshot.balance_cents)||0);
+    document.getElementById('adminCloseTourSummary').textContent=`${button.dataset.driver} · encaissé sur cette tournée : ${euros(button.dataset.cash)} · solde actuel de sa caisse après les paiements et remises : ${euros(availableCashCents)}. Saisis la somme réellement récupérée.`;
+    closeTourForm.elements.received_amount.value=(availableCashCents/100).toFixed(2);
     closeTourDialog.showModal();
   });
   document.getElementById('refreshTours')?.addEventListener('click',async()=>{await Promise.all([loadOrders(),loadCaliOrders(),loadTours()]);});
