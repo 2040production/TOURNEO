@@ -644,6 +644,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   async function loadDriverDetail(driverId){
+    if(!driverId)return;
     const driver=driversCache.concat([]).find(d=>d.id===driverId) || (await db.from('profiles').select('id,full_name,username,active').eq('id',driverId).maybeSingle()).data;
     if(!driver)return say('Livreur introuvable.',true);
     selectedDriverId=driverId;
@@ -1117,7 +1118,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const {error}=await db.rpc('admin_close_tour',{p_tour_id:pendingCloseTourId,p_received_amount:amount,p_note:String(data.get('note')||''),p_action_id:crypto.randomUUID()});
     button.disabled=false;
     if(error){console.error('Clôture admin refusée:',error);return say(error.message?.includes('unfinished_tour_orders')?'Une commande est encore à traiter. Termine-la ou réaffecte-la avant de clôturer.':error.message?.includes('insufficient_driver_cash')?'Le montant reçu dépasse l’argent disponible dans le sac du livreur.':'Clôture impossible. Vérifie la caisse et la migration de gestion.',true);}
-    closeTourDialog.close();pendingCloseTourId=null;say('Tournée clôturée et remise de caisse enregistrée.');await Promise.all([loadTours(),loadClosures(),loadDriverDetail(document.getElementById('driverSelect')?.value)]);
+    closeTourDialog.close();pendingCloseTourId=null;say('Tournée clôturée et remise de caisse enregistrée.');await Promise.all([loadTours(),loadClosures(),...(selectedDriverId?[loadDriverDetail(selectedDriverId)]:[])]);
   });
 
   function refreshTourOptions(force=false){
