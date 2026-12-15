@@ -8,12 +8,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const chatViewButtons = Array.from(document.querySelectorAll('[data-chat-view-target]'));
   const subviewTabs = Array.from(document.querySelectorAll('[data-subview-tabs]'));
 
+  function releasePanelFocus(panel, fallback) {
+    if (!panel.contains(document.activeElement)) return;
+    if (fallback && !panel.contains(fallback) && fallback.getClientRects().length) {
+      fallback.focus({ preventScroll: true });
+    }
+    if (panel.contains(document.activeElement)) document.activeElement?.blur();
+  }
   function activateSubview(group, view) {
     const key = `${group}:${view}`;
     const target = document.querySelector(`[data-subview="${key}"]`);
     if (!target) return;
     document.querySelectorAll(`[data-subview^="${group}:"]`).forEach(panel => {
       const active = panel === target;
+      if (!active) releasePanelFocus(panel, document.querySelector(`[data-subview-target="${key}"]`));
       panel.hidden = !active;
       panel.setAttribute('aria-hidden', active ? 'false' : 'true');
     });
@@ -130,6 +138,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     panels.forEach(panel => {
       const active = panel === target;
+
+      if (!active) releasePanelFocus(panel, desktopTabButtons.find(button => button.dataset.tabTarget === name) || moreToggle);
       panel.hidden = !active;
       panel.classList.toggle('is-active', active);
       panel.setAttribute('aria-hidden', active ? 'false' : 'true');
@@ -168,6 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!target) return;
     orderViews.forEach(view => {
       const active = view === target;
+      if (!active) releasePanelFocus(view, null);
       view.hidden = !active;
       view.setAttribute('aria-hidden', active ? 'false' : 'true');
     });
@@ -188,6 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!target) return;
     chatViews.forEach(view => {
       const active = view === target;
+      if (!active) releasePanelFocus(view, null);
       view.hidden = !active;
       view.setAttribute('aria-hidden', active ? 'false' : 'true');
     });
