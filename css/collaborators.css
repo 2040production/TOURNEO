@@ -43,3 +43,21 @@
  #collabMobileNav{display:flex!important;position:fixed!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important;left:8px!important;right:8px!important;width:auto!important;height:68px!important;min-height:0!important;max-height:68px!important;box-sizing:border-box;align-items:stretch;justify-content:space-between;gap:3px;padding:6px;overflow:hidden}
  #collabMobileNav button{flex:1 1 0;min-width:0!important;height:54px!important;min-height:0!important;max-height:54px!important;margin:0!important;box-sizing:border-box}
 }
+
+.collaborator-shell .admin-user{flex-direction:row;align-items:center;gap:8px}
+.collaborator-shell .admin-user .account-bell{order:1}
+.collaborator-shell #collabLogout{order:2}
+.collab-distribution{margin-top:18px;padding:15px;border:1px solid #30445e;border-radius:14px;background:linear-gradient(135deg,#18283d,#101b2c)}
+.collab-distribution h3{margin:0 0 5px;color:#e5edf8}
+.collab-distribution p{margin:0 0 14px;color:#a8b9cf;font-size:12px}
+.collab-chart-layout{display:grid;grid-template-columns:minmax(150px,210px) minmax(0,1fr);align-items:center;gap:20px}
+.collab-donut{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;max-width:210px}
+.collab-donut>div{width:69%;aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#142236;color:#e5edf8;gap:4px}
+.collab-donut small{color:#a8b9cf;font-size:11px}.collab-donut strong{font-size:clamp(14px,3vw,20px)}
+.collab-chart-legend{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.collab-chart-legend li{display:flex;align-items:center;gap:8px;color:#e5edf8;font-size:13px;min-width:0}
+.collab-chart-legend i{width:10px;height:10px;border-radius:50%;flex:none}
+.collab-chart-legend span{flex:1;overflow-wrap:anywhere}.collab-chart-legend b{color:#c5b5ff;white-space:nowrap}
+.collab-supplied-total{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;margin:12px 0;border:1px solid #375579;border-radius:12px;background:linear-gradient(110deg,#223d5b,#18263c);color:#e5edf8}
+.collab-supplied-total strong{color:#d4c4ff}
+@media(max-width:600px){.collab-chart-layout{grid-template-columns:minmax(0,1fr);gap:14px}.collab-donut{width:160px;justify-self:center}.collaborator-shell .admin-user{gap:5px}}

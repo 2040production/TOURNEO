@@ -2,10 +2,10 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020"><title>Espace collaborateur · TOURNEO</title>
 <link rel="icon" href="assets/tourneo.svg"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/admin.css?v=20261215-collaborators-1">
-<link rel="stylesheet" href="css/collaborators.css?v=20261215-collab-menu-4">
+<link rel="stylesheet" href="css/collaborators.css?v=20261215-collab-overview-5">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js" defer></script><script src="js/supabase.js" defer></script>
-<script src="js/chat-media.js?v=20261212-chat-media-1" defer></script><script src="js/feedback.js" defer></script><script src="js/collaborator.js?v=20261215-collab-menu-4" defer></script>
+<script src="js/chat-media.js?v=20261212-chat-media-1" defer></script><script src="js/feedback.js" defer></script><script src="js/collaborator.js?v=20261215-collab-overview-5" defer></script>
 <link rel="stylesheet" href="css/role-bell.css?v=1"><script src="js/role-bell.js?v=1" defer></script></head><body class="admin-body"><main class="admin-shell collaborator-shell">
 <header class="admin-topbar"><a class="admin-brand" href="collaborator.html"><span class="brand-icon">T</span><span><strong>TOURNEO</strong><small>Espace collaborateur</small></span></a>
 <div class="admin-user"><span id="collabName">Connexion…</span><button class="secondary-btn" id="collabLogout" type="button">Déconnexion</button></div></header>
@@ -18,9 +18,9 @@
 <button type="button" class="orders-workflow-tab" data-collab-tab="chat">Discussion</button>
 <button type="button" class="orders-workflow-tab" data-collab-tab="tools">Mes outils</button>
 </nav>
-<section class="panel admin-panel" data-collab-view="summary"><h2>Vue générale</h2><div class="admin-stats"><article class="stat-card highlight-card"><span>Solde dû</span><strong id="collabBalance">—</strong></article></div></section>
+<section class="panel admin-panel" data-collab-view="summary"><h2>Vue générale</h2><div class="admin-stats"><article class="stat-card highlight-card"><span>Solde dû</span><strong id="collabBalance">—</strong></article></div><section class="collab-distribution"><h3>Répartition des marchandises fournies</h3><p>Part de chaque produit dans le montant total fourni.</p><div id="collabDistribution" aria-live="polite">Chargement…</div></section></section>
 <section class="panel admin-panel" data-collab-view="orders" hidden><h2>Mes commandes</h2><div id="collabOrders"></div></section>
-<section class="panel admin-panel" data-collab-view="stock" hidden><h2>Marchandises fournies</h2><div id="collabStock"></div></section>
+<section class="panel admin-panel" data-collab-view="stock" hidden><h2>Marchandises fournies</h2><div class="collab-supplied-total"><span>Total fourni</span><strong id="collabSuppliedTotal">—</strong></div><div id="collabStock"></div></section>
 <section class="panel admin-panel" data-collab-view="finance" hidden><h2>Historique financier</h2><div id="collabFinance"></div></section>
 <section class="panel admin-panel" data-collab-view="chat" hidden><h2>Discussion interne</h2><div id="collabChatList"></div><div id="collabChatThread"></div></section>
 <section class="panel admin-panel" data-collab-view="tools" hidden><h2>Mes outils</h2>

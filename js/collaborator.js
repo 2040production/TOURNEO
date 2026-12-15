@@ -33,13 +33,41 @@ document.addEventListener('DOMContentLoaded',async()=>{
   });
   document.querySelector('[data-collab-tab="summary"]')?.click();
   const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement',adjustment:'Correction'};
+  async function readEntries(){
+    const entries=[];
+    for(let start=0;;start+=1000){
+      const {data,error}=await db.from('collaborator_entries').select('id,kind,amount_cents,note,created_at,collaborator_items(quantity,unit_price_cents,products(name,unit))').order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+999);
+      if(error)return {data:null,error};
+      entries.push(...(data||[]));
+      if(!data||data.length<1000)return {data:entries,error:null};
+    }
+  }
+  function showDistribution(entries){
+    const supplies=entries.filter(e=>e.kind==='supply');
+    const total=supplies.reduce((sum,e)=>sum+Number(e.amount_cents),0);
+    $('collabSuppliedTotal').textContent=money(total);
+    const products=new Map();
+    for(const entry of supplies)for(const item of entry.collaborator_items||[]){
+      const name=item.products?.name||'Produit';
+      products.set(name,(products.get(name)||0)+Number(item.quantity)*Number(item.unit_price_cents));
+    }
+    const rows=[...products].filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+    const sum=rows.reduce((n,[,v])=>n+v,0);
+    const target=$('collabDistribution');
+    if(!sum){target.textContent='Aucune fourniture valorisée pour le moment.';return;}
+    const colors=['#a88bff','#64b9ee','#5bcbb4','#e9a66e','#df82b8','#8199da'];
+    let position=0;
+    const parts=rows.map(([,v],i)=>{const start=position;position+=v/sum*100;return colors[i%colors.length]+' '+start+'% '+position+'%';});
+    target.innerHTML='<div class="collab-chart-layout"><div class="collab-donut" role="img" aria-label="Répartition par valeur des marchandises" style="background:conic-gradient('+parts.join(',')+')"><div><small>Total fourni</small><strong>'+money(total)+'</strong></div></div><ul class="collab-chart-legend">'+rows.map(([name,v],i)=>'<li><i style="background:'+colors[i%colors.length]+'"></i><span>'+esc(name)+'</span><b>'+Math.round(v/sum*100)+' %</b></li>').join('')+'</ul></div>';
+  }
   async function load(){
     const [{data:entries,error},{data:note},{data:orders,error:orderError}]=await Promise.all([
-      db.from('collaborator_entries').select('id,kind,amount_cents,note,created_at,collaborator_items(quantity,unit_price_cents,products(name,unit))').order('created_at',{ascending:false}),
+      readEntries(),
       db.from('collaborator_notes').select('body').eq('user_id',user.id).maybeSingle(),
       db.from('collaborator_order_assignments').select('status,assigned_at,orders(order_number,address,expected_total,order_items(product_name,unit,quantity))').order('assigned_at',{ascending:false})
     ]);
     if(error){say('Impossible de lire les opérations.',true);return;}
+    showDistribution(entries);
     $('collabBalance').textContent=money(entries.reduce((s,e)=>s+Number(e.amount_cents),0));
     const rows=entries.map(e=>`<li><div><strong>${esc(labels[e.kind])}</strong><small>${esc(new Date(e.created_at).toLocaleString('fr-FR'))} · ${esc(e.note)}</small></div><b>${money(e.amount_cents)}</b></li>`).join('');
     $('collabFinance').innerHTML=rows?`<ul class="dashboard-detail-list">${rows}</ul>`:'Aucune opération.';
