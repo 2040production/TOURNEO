@@ -11,11 +11,13 @@ document.addEventListener('DOMContentLoaded',async()=>{
   $('collabName').textContent=profile.full_name;
   window.mountAccountBell({host:document.querySelector('.admin-user'),key:'tourneo-collaborator:'+user.id,
     load:async()=>{
-      const [a,u]=await Promise.all([
+      const [a,u,entries]=await Promise.all([
         db.from('collaborator_order_assignments').select('order_id,status,assigned_at,orders(order_number)').eq('collaborator_id',user.id).order('assigned_at',{ascending:false}).limit(40),
-        db.rpc('internal_chat_unread_count')]);
+        db.rpc('internal_chat_unread_count'),
+        db.from('collaborator_entries').select('id,kind,amount_cents,created_at').eq('collaborator_id',user.id).in('kind',['supply','payment']).order('created_at',{ascending:false}).limit(30)]);
       if(a.error)throw a.error;
-      const rows=(a.data||[]).map(o=>({id:'order:'+o.order_id+':'+o.status,title:'Commande #'+(o.orders?.order_number||''),body:({assigned:'Attribuée',fulfilled:'Fournie',cancelled:'Retirée'})[o.status],date:o.assigned_at,target:'orders'}));
+      const rows=(a.data||[]).filter(o=>o.status==='assigned').map(o=>({id:'order:'+o.order_id+':'+o.status,title:'Commande #'+(o.orders?.order_number||''),body:({assigned:'Attribuée',fulfilled:'Fournie',cancelled:'Retirée'})[o.status],date:o.assigned_at,target:'orders'}));
+      for(const e of entries.data||[])rows.unshift({id:'entry:'+e.id,title:e.kind==='supply'?'Marchandises fournies':'Paiement enregistré',body:money(Math.abs(Number(e.amount_cents))),date:e.created_at,target:e.kind==='supply'?'stock':'finance'});
       if(!u.error&&u.data>0)rows.unshift({id:'messages:'+u.data,title:'Messages internes',body:u.data+' message(s) non lu(s)',target:'chat'});
       return rows;
     },navigate:r=>document.querySelector('[data-collab-tab="'+r.target+'"]')?.click()});

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v81-role-bells';
+const CACHE_NAME = 'tourneo-pwa-v82-useful-bells';
 
 const APP_FILES = [
   './',
@@ -10,12 +10,12 @@ const APP_FILES = [
   './js/role-bell.js?v=1',
   './css/role-bell.css?v=1',
   './css/admin-bell.css?v=1',
-  './js/admin-bell.js?v=1',
+  './js/admin-bell.js?v=2',
   './driver.html',
   './js/realtime-lifecycle.js?v=1',
   './collaborator.html',
   './css/collaborators.css?v=20261215-collab-list-1',
-  './js/collaborator.js?v=20261215-role-bells-1',
+  './js/collaborator.js?v=20261215-useful-bells-1',
   './js/collaborator-admin.js?v=20261215-collab-list-1',
   './css/admin.css?v=20261215-driver-cash-1',
   './css/workflows.css?v=20261212-driver-tours-1',
@@ -23,7 +23,7 @@ const APP_FILES = [
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261215-admin-bell-1',
+  './js/admin.js?v=20261215-useful-bells-1',
   './js/admin-tabs.js?v=20261215-driver-cash-1',
   './js/driver.js?v=20261215-driver-cash-1',
   './js/driver-ui.js?v=20261214-driver-overview-orders-2',

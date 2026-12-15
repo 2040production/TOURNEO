@@ -1063,7 +1063,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadTourNotifications(){
     const noticeHost=document.getElementById('tourNotifications');
     const {data:notices,error}=await db.from('admin_notifications').select('id,event_type,title,body,created_at')
-      .is('read_at',null).order('created_at',{ascending:false}).limit(8);
+      .neq('event_type','tour_ready').is('read_at',null).order('created_at',{ascending:false}).limit(8);
     if(error){noticeHost.innerHTML='<p class="admin-note">Notifications opérationnelles indisponibles.</p>';return;}
     noticeHost.innerHTML=notices?.length?`<h3>Alertes à traiter</h3>${notices.map(n=>`<article class="tour-notice"><div><strong>${escape(n.title)}</strong><small>${date(n.created_at)}</small><p>${escape(n.body)}</p></div><button class="text-btn" type="button" data-notice-read="${escape(n.id)}">Marquer comme lu</button></article>`).join('')}`:'<p class="admin-note">Aucune alerte en attente.</p>';
   }
@@ -2052,7 +2052,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_notifications'},payload=>{
         document.dispatchEvent(new CustomEvent('tourneo:admin-bell-refresh'));
-        if(payload.new?.id)say(`${payload.new.title||'Nouvelle alerte'}${payload.new.body?` · ${payload.new.body}`:''}`);
+        if(payload.new?.id&&payload.new.event_type!=='tour_ready')say(`${payload.new.title||'Nouvelle alerte'}${payload.new.body?` · ${payload.new.body}`:''}`);
         void refresh();
       });
   },connected=>{

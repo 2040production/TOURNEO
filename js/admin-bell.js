@@ -25,9 +25,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!ready||busy)return;
     busy=true;
     try{
-      const {data,error}=await db.from('admin_notifications').select('id,event_type,title,body,created_at').order('created_at',{ascending:false}).limit(50);
+      const {data,error}=await db.from('admin_notifications').select('id,event_type,title,body,created_at').in('event_type',['order_cancelled','order_not_delivered']).order('created_at',{ascending:false}).limit(50);
       failed=!!error;
-      if(!error)events=(data||[]).map(n=>({id:'event:'+n.id,title:n.title,body:n.body,date:n.created_at,target:n.event_type==='tour_ready'?'tours':'orders'}));
+      if(!error)events=(data||[]).filter(n=>['order_cancelled','order_not_delivered'].includes(n.event_type)).map(n=>({id:'event:'+n.id,title:n.title,body:n.body,date:n.created_at,target:'orders'}));
     }catch{failed=true;}finally{busy=false;render();}
   }
   document.addEventListener('tourneo:admin-bell-snapshot',e=>{

@@ -76,7 +76,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
   let bellOrders=[];
   window.mountAccountBell({host:document.querySelector('.admin-user'),key:'tourneo-driver:'+user.id,
     load:async()=>{
-      const rows=bellOrders.filter(o=>['assigned','in_delivery','delivered','not_delivered','cancelled'].includes(o.status)).slice(0,40).map(o=>({id:'order:'+o.id+':'+o.status+':'+o.updated_at,title:'Commande #'+o.order_number,body:statusLabel(o.status),date:o.updated_at,target:'orders'}));
+      const rows=bellOrders.filter(o=>o.status==='assigned').slice(0,40).map(o=>({id:'order:'+o.id+':assigned:'+o.updated_at,title:'Nouvelle affectation · #'+o.order_number,body:'Commande à livrer',date:o.updated_at,target:'orders'}));
+      const [pay,stock]=await Promise.all([
+        db.from('driver_payroll_entries').select('id,entry_type,amount_cents,created_at').eq('driver_id',user.id).order('created_at',{ascending:false}).limit(30),
+        db.from('stock_movements').select('id,movement_type,quantity,created_at,products(name,unit)').eq('driver_id',user.id).eq('movement_type','replenishment').order('created_at',{ascending:false}).limit(30)]);
+      for(const p of pay.data||[])rows.unshift({id:'pay:'+p.id,title:p.entry_type==='payment'?'Paiement enregistré':p.entry_type==='bonus'?'Prime enregistrée':'Salaire acquis',body:euros(p.amount_cents),date:p.created_at,target:'payroll'});
+      for(const s of stock.data||[])rows.unshift({id:'stock:'+s.id,title:'Réassort reçu',body:`${s.products?.name||'Produit'} · ${s.quantity} ${s.products?.unit||''}`,date:s.created_at,target:'stock'});
       for(const [id,c] of chatsByOrder)if(c.unread_count>0)rows.unshift({id:'chat:'+id+':'+c.unread_count,title:'Discussion client',body:c.unread_count+' message(s) non lu(s)',target:'messages'});
       if(teamUnread)rows.unshift({id:'team:'+teamUnread,title:'Discussion interne',body:teamUnread+' message(s) non lu(s)',target:'messages'});
       return rows;
