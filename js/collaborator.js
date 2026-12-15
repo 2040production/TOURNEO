@@ -54,6 +54,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }
   // Internal chat uses the existing participant-scoped conversations.
   let selected=null,selectedChat=null;
+  const chatTab=document.querySelector('[data-collab-tab="chat"]');
+  const chatBadge=document.createElement('span');chatBadge.className='tab-badge';chatBadge.hidden=true;chatTab?.append(chatBadge);
+  async function unread(){
+    const r=await db.rpc('internal_chat_unread_count');if(r.error)return;
+    const n=Number(r.data)||0;chatBadge.hidden=!n;chatBadge.textContent=n>99?'99+':String(n);
+  }
   async function chats(){
     const {data,error}=await db.from('internal_chats').select('id,participant_a,participant_a_name,participant_b_name,status').order('updated_at',{ascending:false});
     if(error){$('collabChatList').textContent='Discussion indisponible.';return;}
@@ -63,6 +69,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }
   async function thread(id,chat){
     selected=id;selectedChat=chat;
+    void db.rpc('mark_internal_chat_read',{p_chat:id}).then(()=>unread());
     const {data,error}=await db.from('internal_chat_messages').select('sender_name,body,attachment_path,created_at').eq('chat_id',id).order('created_at');
     if(selected!==id)return;
     if(error){$('collabChatThread').textContent='Lecture impossible.';return;}
@@ -94,9 +101,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
       };
     }
   }
-  await Promise.all([load(),chats()]);
+  await Promise.all([load(),chats(),unread()]);
   setInterval(async()=>{
     if(document.visibilityState!=='visible')return;
+    void unread();
     await chats();
     const form=$('collabMessageForm');
     if(selected&&selectedChat&&!form?.elements.image.files.length&&!form?.elements.body.value)await thread(selected,selectedChat);

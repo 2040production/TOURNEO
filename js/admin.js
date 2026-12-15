@@ -107,11 +107,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const { chats = [] } = await caliChatRequest({ action: 'list' });
       caliChats = chats;
       const unreadTotal = chats.reduce((total, chat) => total + Math.max(0, Number(chat.unread_count) || 0), 0);
-      document.querySelectorAll('[data-chat-unread-badge]').forEach(badge => {
-        badge.textContent = unreadTotal > 99 ? '99+' : String(unreadTotal);
-        badge.hidden = unreadTotal === 0;
-        badge.setAttribute('aria-label', `${unreadTotal} message${unreadTotal > 1 ? 's' : ''} non lu${unreadTotal > 1 ? 's' : ''}`);
-      });
+      customerUnread=unreadTotal;renderMessageBadge();
       const list = document.getElementById('adminChatList');
       list.innerHTML = chats.length ? chats.map(chat => {
         const status = chat.status === 'open'
@@ -232,7 +228,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const rows=internalContacts.filter(c=>`${c.full_name} ${c.username||''} ${c.role}`.toLocaleLowerCase('fr').includes(q));
     box.innerHTML=rows.length?rows.map(c=>`<button class="internal-chat-item" type="button" data-internal-contact="${escape(c.id)}"><strong>${escape(c.full_name)}</strong><small>${c.role==='admin'?'Administration':c.role==='collaborator'?'Collaborateur':'Livreur'}${c.username?` · @${escape(c.username)}`:''}</small></button>`).join(''):'<p class="empty-state">Aucun collaborateur correspondant.</p>';
   }
+  async function updateInternalUnread(){
+    const {data,error}=await db.rpc('internal_chat_unread_count');
+    if(error)return;
+    internalUnread=Number(data)||0;renderMessageBadge();
+  }
+  let internalUnread=0,customerUnread=0;
+  function renderMessageBadge(){
+    const count=internalUnread+customerUnread;
+    document.querySelectorAll('[data-chat-unread-badge]').forEach(b=>{b.textContent=count>99?'99+':String(count);b.hidden=!count;b.setAttribute('aria-label',count+' messages non lus');});
+  }
   async function loadInternalChats(){
+    void updateInternalUnread();
     const box=document.getElementById('internalChatList');if(!box)return;
     const {data,error}=await db.from('internal_chats').select('id,participant_a,participant_b,participant_a_name,participant_b_name,status,opened_by,created_at,updated_at,closed_at').or(`participant_a.eq.${user.id},participant_b.eq.${user.id}`).order('updated_at',{ascending:false}).limit(150);
     if(error){box.innerHTML='<p class="chat-admin-error">Messagerie interne indisponible. Applique la migration TOURNEO correspondante.</p>';return;}
@@ -252,6 +259,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await showInternalChat(chatId);
   }
   async function showInternalChat(chatId){
+    void db.rpc('mark_internal_chat_read',{p_chat:chatId}).then(()=>updateInternalUnread());
     selectedInternalChatId=chatId;renderInternalChatList();
     const thread=document.getElementById('internalChatThread');thread.innerHTML='<p class="internal-chat-empty">Chargement…</p>';
     const chat=internalChats.find(c=>c.id===chatId);if(!chat){thread.innerHTML='<p class="internal-chat-empty">Discussion introuvable.</p>';return;}

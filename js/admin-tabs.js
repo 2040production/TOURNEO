@@ -104,7 +104,14 @@ document.addEventListener('DOMContentLoaded', () => {
     button.querySelector('.workspace-tab-label').textContent = label.replace(/^Commandes /, '');
 
     const badge = sourceButton.querySelector('.tab-badge, .notification-badge, [data-notification-badge]');
-    if (badge) button.append(badge.cloneNode(true));
+    if (badge) {
+      const copy=badge.cloneNode(true);
+      copy.removeAttribute('id');
+      button.append(copy);
+      const sync=()=>{copy.hidden=badge.hidden;copy.textContent=badge.textContent;copy.setAttribute('aria-label',badge.getAttribute('aria-label')||'');};
+      new MutationObserver(sync).observe(badge,{attributes:true,childList:true,characterData:true,subtree:true});
+      sync();
+    }
     button.addEventListener('click', () => {
       activateTab(tabId);
       if (inMoreMenu) moreToggle.focus({ preventScroll: true });
@@ -231,6 +238,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const sourceButton = desktopTabButtons.find(button => button.dataset.tabTarget === tabId);
     if (sourceButton) mobileNav.appendChild(createMobileTab(sourceButton));
   });
+  const moreBadge=document.createElement('span');
+  moreBadge.className='tab-badge';moreBadge.hidden=true;moreToggle.append(moreBadge);
+  function updateMoreBadge(){
+    const badges=[...moreMenu.querySelectorAll('.tab-badge')].filter(b=>!b.hidden);
+    const n=badges.reduce((sum,b)=>sum+(parseInt(b.textContent,10)||0),0);
+    moreBadge.hidden=!n;moreBadge.textContent=n>99?'99+':String(n);
+  }
+  new MutationObserver(updateMoreBadge).observe(moreMenu,{subtree:true,attributes:true,childList:true,characterData:true});
   mobileNav.appendChild(moreToggle);
   secondaryTabButtons.forEach(button => moreMenu.appendChild(createMobileTab(button, { inMoreMenu: true })));
   mobileNav.insertAdjacentElement('afterend', moreMenu);

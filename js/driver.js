@@ -72,7 +72,25 @@ document.addEventListener('DOMContentLoaded',async()=>{
     catch(error){conversation.innerHTML='<p class="admin-note is-error">' + escape(chatErrorLabel(error)) + '</p>';}
   }
   let internalChats=[],selectedInternalChatId=null;
+  let clientUnread=0,teamUnread=0;
+  const orderReadKey='tourneo-driver-orders-read-'+user.id;
+  function updateOrderBadge(rows){
+    const badge=document.querySelector('[data-driver-order-badge]');if(!badge)return;
+    const last=localStorage.getItem(orderReadKey)||'1970-01-01T00:00:00.000Z';
+    const n=rows.filter(o=>o.status==='assigned'&&o.updated_at>last).length;
+    badge.hidden=!n;badge.textContent=n>99?'99+':String(n);
+  }
+  document.querySelector('[data-driver-nav="orders"]')?.addEventListener('click',()=>{
+    localStorage.setItem(orderReadKey,new Date().toISOString());
+    const b=document.querySelector('[data-driver-order-badge]');if(b)b.hidden=true;
+  });
+  function updateDriverMessageBadge(){
+    const badge=document.querySelector('[data-driver-message-badge]');if(!badge)return;
+    const n=clientUnread+teamUnread;badge.textContent=n>99?'99+':String(n);badge.hidden=!n;badge.setAttribute('aria-label',n+' messages non lus');
+  }
   async function loadInternalChats(){
+    const unread=await db.rpc('internal_chat_unread_count');
+    if(!unread.error){teamUnread=Number(unread.data)||0;updateDriverMessageBadge();}
     const list=document.getElementById('internalChatList');if(!list)return;
     const {data,error}=await db.from('internal_chats').select('id,participant_a,participant_b,participant_a_name,participant_b_name,status,created_at,updated_at,closed_at').or(`participant_a.eq.${user.id},participant_b.eq.${user.id}`).order('updated_at',{ascending:false}).limit(150);
     if(error){list.innerHTML='<p class="chat-admin-error">Messagerie interne indisponible. Recharge la page ou contacte l’administration.</p>';return;}
@@ -80,6 +98,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     list.innerHTML=internalChats.length?internalChats.map(c=>`<button class="internal-chat-item${c.id===selectedInternalChatId?' is-selected':''}" type="button" data-internal-chat="${escape(c.id)}"><strong>${escape(c.participant_a===user.id?c.participant_b_name:c.participant_a_name)}</strong><small>${c.status==='open'?'Discussion ouverte':'Terminée · 90 jours'} · ${date(c.updated_at)}</small></button>`).join(''):'<p class="empty-state">Aucune discussion interne pour le moment. L’administration peut en démarrer une depuis ta fiche.</p>';
   }
   async function showInternalChat(chatId){
+    void db.rpc('mark_internal_chat_read',{p_chat:chatId}).then(async()=>{const r=await db.rpc('internal_chat_unread_count');if(!r.error){teamUnread=Number(r.data)||0;updateDriverMessageBadge();}});
     selectedInternalChatId=chatId;const thread=document.getElementById('internalChatThread'),chat=internalChats.find(c=>c.id===chatId);if(!chat)return;
     const {data:messages,error}=await db.from('internal_chat_messages').select('id,sender_id,sender_name,body,attachment_path,created_at').eq('chat_id',chatId).order('created_at',{ascending:true}).limit(500);
     if(error){thread.innerHTML='<p class="chat-admin-error">Lecture des messages impossible.</p>';return;}
@@ -170,7 +189,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       db.from('tours').select('id,status,created_at,closed_at').eq('driver_id',user.id).in('status',['planned','in_progress','submitted','closed','cancelled']).order('created_at',{ascending:false}).limit(50)
     ]);
     if(ordersError||toursError){say('Les commandes ou tournées ne sont pas disponibles. Recharge ou contacte l’administrateur.',true);return;}
-    const rows=orders||[],openTours=tours||[];
+    const rows=orders||[],openTours=tours||[];updateOrderBadge(rows);
     const latestClosure=openTours.filter(t=>t.status==='closed'&&t.closed_at).sort((a,b)=>new Date(b.closed_at)-new Date(a.closed_at))[0];
     const cutoff=latestClosure?new Date(latestClosure.closed_at).getTime():null;
     const bucketFor=order=>{const final=['delivered','cancelled','not_delivered'].includes(order.status);return cutoff!==null&&new Date(order.created_at).getTime()<=cutoff&&final?'history':'current';};
@@ -184,7 +203,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     catch(error){console.warn('Discussions CALI29 indisponibles pour le livreur:',error);chatsByOrder=new Map();orderChatsUnavailable=true;}
     const unreadMessages=[...chatsByOrder.values()].reduce((total,chat)=>total+Math.max(0,Number(chat.unread_count)||0),0);
     const messageBadge=document.querySelector('[data-driver-message-badge]');
-    if(messageBadge){messageBadge.textContent=unreadMessages>99?'99+':String(unreadMessages);messageBadge.hidden=unreadMessages===0;messageBadge.setAttribute('aria-label',`${unreadMessages} message${unreadMessages>1?'s':''} non lu${unreadMessages>1?'s':''}`);}
+    clientUnread=unreadMessages;updateDriverMessageBadge();
     const newAssignments=rows.filter(order=>order.status==='assigned'&&previousOrderStatuses[order.id]!=='assigned');
     if(newAssignments.length)say(`${newAssignments.length} nouvelle${newAssignments.length>1?'s':''} commande${newAssignments.length>1?'s':''} affectée${newAssignments.length>1?'s':''} à ta tournée.`);
     previousOrderStatuses=Object.fromEntries(rows.map(order=>[order.id,order.status]));try{localStorage.setItem(orderStatusStorageKey,JSON.stringify(previousOrderStatuses));}catch{}

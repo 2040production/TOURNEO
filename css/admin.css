@@ -1665,3 +1665,6 @@
 
 [data-subview^="dashboard:"][hidden] { display: none !important; }
 [data-subview="dashboard:chart"] .sales-panel { margin-bottom: 0; }
+
+/* Notifications de navigation */
+.workspace-tab .tab-badge,.orders-workflow-tab .tab-badge{background:linear-gradient(135deg,#ff6478,#d92948);color:#fff;border-color:#ff9aaa;box-shadow:0 0 12px #e63b574d}
