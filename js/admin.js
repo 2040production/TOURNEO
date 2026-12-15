@@ -1904,9 +1904,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   await refresh();
-  let adminRealtimeRetryTimer=null,adminRealtimeRetryAttempt=0;
+  let adminRealtimeRetryTimer=null,adminRealtimeRetryAttempt=0,adminRealtimeChannel=null,adminRealtimeGeneration=0;
   function connectAdminRealtime(){
-    const channel=db.channel('tourneo-admin-live')
+    if(adminRealtimeChannel)return;
+    const generation=++adminRealtimeGeneration;
+    const channel=db.channel('tourneo-admin-live-'+generation)
       .on('postgres_changes',{event:'*',schema:'public',table:'orders'},refresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'cali29_confirmed_orders'},loadCaliOrders)
       .on('postgres_changes',{event:'*',schema:'public',table:'products'},refresh)
@@ -1926,14 +1928,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         if(payload.new?.id)say(`${payload.new.title||'Nouvelle alerte'}${payload.new.body?` · ${payload.new.body}`:''}`);
         void refresh();
       });
-    channel.subscribe(async status=>{
-      if(status==='SUBSCRIBED'){adminRealtimeRetryAttempt=0;return;}
+    adminRealtimeChannel=channel;
+    channel.subscribe(status=>{
+      if(adminRealtimeChannel!==channel)return;
+      if(status==='SUBSCRIBED'){adminRealtimeRetryAttempt=0;if(adminRealtimeRetryTimer){window.clearTimeout(adminRealtimeRetryTimer);adminRealtimeRetryTimer=null;}return;}
       if(!['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))return;
       console.warn('Realtime TOURNEO interrompu; reconnexion automatique et rafraîchissement périodique actifs.');
       if(adminRealtimeRetryTimer)return;
       const delay=Math.min(30000,2000*(2**adminRealtimeRetryAttempt++));
       adminRealtimeRetryTimer=window.setTimeout(async()=>{
-        adminRealtimeRetryTimer=null;await db.removeChannel(channel);connectAdminRealtime();
+        adminRealtimeRetryTimer=null;
+        if(adminRealtimeChannel!==channel)return;
+        adminRealtimeChannel=null;
+        try{await db.removeChannel(channel);}catch(error){console.warn('Fermeture de la connexion temps réel différée.',error);}
+        connectAdminRealtime();
       },delay);
     });
   }
