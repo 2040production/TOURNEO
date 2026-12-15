@@ -234,8 +234,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     internalUnread=Number(data)||0;renderMessageBadge();
   }
   let internalUnread=0,customerUnread=0;
+  function publishBellSnapshot(){
+    const orders=[...ordersCache.filter(o=>o.source_system==='tourneo'&&o.status==='pending').map(o=>({id:'order:'+o.id,title:'Commande TOURNEO · #'+o.order_number,body:'À traiter · '+(o.address||''),date:o.created_at,target:'orders',view:'all'})),
+      ...caliOrdersCache.filter(o=>(o.workflow_status||'pending')==='pending').map(o=>({id:'cali:'+o.id,title:'Commande CALI29 · '+o.external_reference,body:'En attente de validation',date:o.received_at,target:'orders',view:'cali29'}))];
+    document.dispatchEvent(new CustomEvent('tourneo:admin-bell-snapshot',{detail:{orders,messages:internalUnread+customerUnread}}));
+  }
   function renderMessageBadge(){
     const count=internalUnread+customerUnread;
+    publishBellSnapshot();
     document.querySelectorAll('[data-chat-unread-badge]').forEach(b=>{b.textContent=count>99?'99+':String(count);b.hidden=!count;b.setAttribute('aria-label',count+' messages non lus');});
   }
   async function loadInternalChats(){
@@ -357,6 +363,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updateOrderNotificationBadges(caliPendingCount = caliOrdersCache.filter(order=>(order.workflow_status||'pending')==='pending').length) {
     const actionableTourneo=ordersCache.filter(order=>order.source_system==='tourneo'&&order.status==='pending').length;
     const total=actionableTourneo+caliPendingCount;
+    publishBellSnapshot();
     document.querySelectorAll('[data-orders-pending-badge]').forEach(badge=>{
       badge.textContent=String(total);badge.hidden=total===0;
       badge.setAttribute('aria-label',`${total} commande${total===1?'':'s'} à traiter`);
@@ -2044,6 +2051,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await loadInternalChats();if(selectedInternalChatId&&payload.new?.chat_id===selectedInternalChatId)await refreshInternalChatMessages(selectedInternalChatId);
       })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_notifications'},payload=>{
+        document.dispatchEvent(new CustomEvent('tourneo:admin-bell-refresh'));
         if(payload.new?.id)say(`${payload.new.title||'Nouvelle alerte'}${payload.new.body?` · ${payload.new.body}`:''}`);
         void refresh();
       });

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v79-collab-list';
+const CACHE_NAME = 'tourneo-pwa-v80-admin-bell';
 
 const APP_FILES = [
   './',
@@ -7,6 +7,8 @@ const APP_FILES = [
   './css/style.css?v=20261207-mobile',
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
+  './css/admin-bell.css?v=1',
+  './js/admin-bell.js?v=1',
   './driver.html',
   './js/realtime-lifecycle.js?v=1',
   './collaborator.html',
@@ -19,7 +21,7 @@ const APP_FILES = [
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261215-driver-cash-1',
+  './js/admin.js?v=20261215-admin-bell-1',
   './js/admin-tabs.js?v=20261215-driver-cash-1',
   './js/driver.js?v=20261215-driver-cash-1',
   './js/driver-ui.js?v=20261214-driver-overview-orders-2',
