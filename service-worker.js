@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v98-collab-stock-balance';
+const CACHE_NAME = 'tourneo-pwa-v99-mobile-meta';
 
 const APP_FILES = [
   './',
@@ -31,7 +31,7 @@ const APP_FILES = [
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
   './js/calculator.js?v=20261207-mobile',
-  './js/pwa.js?v=3',
+  './js/pwa.js?v=5',
   './assets/images/app-icon-180.png',
   './assets/images/app-icon-192.png',
   './assets/images/app-icon-512.png'

@@ -80,7 +80,7 @@
   }
 
   window.addEventListener('beforeinstallprompt', event => {
-    event.preventDefault();
+    // Le navigateur conserve son invitation native d’installation.
     deferredInstallPrompt = event;
   });
 
