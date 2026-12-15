@@ -87,3 +87,11 @@
 .collab-latest-list li:last-child{border-bottom:0;padding-bottom:0}
 .collab-latest-list small{display:block;color:#a8b9cf;font-size:11px;margin-top:3px}
 .collab-latest-list strong{color:#d4c4ff;white-space:nowrap;font-size:14px}
+
+/* Couleurs des valeurs de la vue générale. */
+[data-collab-view="summary"] [data-tone="due"]{color:#f1bc79!important}
+[data-collab-view="summary"] [data-tone="settled"]{color:#75d6b5!important}
+[data-collab-view="summary"] [data-tone="credit"]{color:#76c4ee!important}
+[data-collab-view="summary"] .collab-supply-value,[data-collab-view="summary"] .collab-latest-list strong{color:#c4acff!important}
+[data-collab-view="summary"] .collab-quantity{font-style:normal;color:#76c4ee;font-weight:650}
+[data-collab-view="summary"] .collab-unit-price{font-style:normal;color:#e5b983;font-weight:650}
