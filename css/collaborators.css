@@ -98,3 +98,9 @@
 
 .collab-stock-total{margin:18px 0 0;padding-top:12px;border-top:1px solid #30445e;color:#a8b9cf;font-size:14px}
 .collab-stock-total strong{color:#c4acff;font-size:16px}
+
+.collab-finance-balance{margin:18px 0 0;padding-top:12px;border-top:1px solid #30445e;color:#a8b9cf;font-size:14px}
+.collab-finance-balance strong{font-size:17px}
+.collab-finance-balance [data-tone="due"]{color:#f1bc79}
+.collab-finance-balance [data-tone="settled"]{color:#75d6b5}
+.collab-finance-balance [data-tone="credit"]{color:#76c4ee}

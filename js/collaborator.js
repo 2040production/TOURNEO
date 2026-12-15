@@ -92,6 +92,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
     chartEntries=entries;renderChart();
     const balance=entries.reduce((s,e)=>s+Number(e.amount_cents),0);
     $('collabBalance').textContent=money(balance);
+    $('collabFinanceBalance').textContent=money(balance);
+    $('collabFinanceBalance').dataset.tone=balance>0?'due':balance<0?'credit':'settled';
     $('collabBalance').dataset.tone=balance>0?'due':balance<0?'credit':'settled';
     const rows=entries.map(e=>`<li><div><strong>${esc(labels[e.kind])}</strong><small>${esc(new Date(e.created_at).toLocaleString('fr-FR'))} · ${esc(e.note)}</small></div><b>${money(e.amount_cents)}</b></li>`).join('');
     $('collabFinance').innerHTML=rows?`<ul class="dashboard-detail-list">${rows}</ul>`:'Aucune opération.';
