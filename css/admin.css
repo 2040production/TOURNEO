@@ -1668,3 +1668,34 @@
 
 /* Notifications de navigation */
 .workspace-tab .tab-badge,.orders-workflow-tab .tab-badge{background:linear-gradient(135deg,#ff6478,#d92948);color:#fff;border-color:#ff9aaa;box-shadow:0 0 12px #e63b574d}
+
+/* Suivi des tournées */
+.tour-tracking-dialog{width:min(820px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #34516e;border-radius:18px;padding:20px;background:linear-gradient(145deg,#17283d,#0c1728);color:#e5edf8;box-shadow:0 20px 70px #0008}
+.tour-tracking-dialog::backdrop{background:#050a14b8}
+.tour-tracking-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.tour-tracking-dialog-head h2{margin:4px 0;font-size:20px;color:#eff7ff}
+.tour-tracking-dialog-head .driver-dialog-close{position:static;flex:0 0 36px}
+.tour-tracking-dialog-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tour-tracking-dialog-metrics>div{min-width:0;padding:10px;border:1px solid #30445e;border-radius:10px;background:#111e30}
+.tour-tracking-dialog-metrics small{display:block;color:#a8b9cf;font-size:11px}
+.tour-tracking-dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tour-tracking-dialog .tour-orders-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.tour-inspect-toggle .tour-order-count{display:block}
+@media(max-width:700px){
+ #toursViewTracking .admin-table-wrap{overflow:visible}
+ #toursViewTracking .admin-table,#toursViewTracking .admin-table tbody{display:block;width:100%;min-width:0}
+ #toursViewTracking .admin-table thead,#toursViewTracking .tour-orders-detail-row,#toursViewTracking .tour-summary-row>td:nth-child(n+5){display:none!important}
+ #toursViewTracking .tour-summary-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:0 0 9px;padding:10px;border:1px solid #30445e;border-radius:13px;background:linear-gradient(125deg,#182b42,#101b2c)}
+ #toursViewTracking .tour-summary-row>td{display:block;min-width:0;padding:0!important;border:0!important;background:transparent!important;overflow-wrap:anywhere}
+ #toursViewTracking .tour-summary-row>td:first-child{grid-column:1/-1}
+ #toursViewTracking .tour-inspect-toggle{border:0;background:transparent;padding:0;gap:3px}
+ #toursViewTracking .tour-driver-name{font-size:15px;color:#edf5ff}
+ #toursViewTracking .tour-order-count{font-size:11px}
+ #toursViewTracking .tour-summary-row>td:nth-child(2){grid-column:1}
+ #toursViewTracking .tour-summary-row>td:nth-child(3){grid-column:2}
+ #toursViewTracking .tour-summary-row>td:nth-child(4){grid-column:1/-1;border-top:1px solid #30445e!important;padding-top:6px!important}
+ #toursViewTracking .tour-summary-row>td small{font-size:10px;line-height:1.35}
+ #toursViewTracking .tour-progress-track{min-width:0}
+ .tour-tracking-dialog{width:calc(100vw - 16px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding:13px}
+ .tour-tracking-dialog-actions>*{min-height:42px}
+}
