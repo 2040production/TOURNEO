@@ -63,8 +63,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     else{
       const quantity=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:3});
       latestTarget.innerHTML='<p class="collab-latest-date">'+esc(dateLabel.format(new Date(last.created_at)))+'</p>'+
-        '<ul class="collab-latest-list">'+(last.collaborator_items||[]).map(i=>'<li><span><b>'+esc(i.products?.name||'Produit')+'</b><small>'+esc(quantity.format(Number(i.quantity)))+' '+esc(i.products?.unit||'')+' · '+money(i.unit_price_cents)+' / unité</small></span><strong>'+money(Math.round(Number(i.quantity)*Number(i.unit_price_cents)))+'</strong></li>').join('')+'</ul>'+
-        (last.note?'<p class="collab-latest-note">'+esc(last.note)+'</p>':'');
+        '<ul class="collab-latest-list">'+(last.collaborator_items||[]).map(i=>'<li><span><b>'+esc(i.products?.name||'Produit')+'</b><small>'+esc(quantity.format(Number(i.quantity)))+' '+esc(i.products?.unit||'')+' · '+money(i.unit_price_cents)+' / unité</small></span><strong>'+money(Math.round(Number(i.quantity)*Number(i.unit_price_cents)))+'</strong></li>').join('')+'</ul>';
     }
     const products=new Map();
     for(const entry of supplies)for(const item of entry.collaborator_items||[]){
