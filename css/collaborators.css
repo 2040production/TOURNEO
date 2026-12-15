@@ -95,3 +95,6 @@
 [data-collab-view="summary"] .collab-supply-value,[data-collab-view="summary"] .collab-latest-list strong{color:#c4acff!important}
 [data-collab-view="summary"] .collab-quantity{font-style:normal;color:#76c4ee;font-weight:650}
 [data-collab-view="summary"] .collab-unit-price{font-style:normal;color:#e5b983;font-weight:650}
+
+.collab-stock-total{margin:18px 0 0;padding-top:12px;border-top:1px solid #30445e;color:#a8b9cf;font-size:14px}
+.collab-stock-total strong{color:#c4acff;font-size:16px}
