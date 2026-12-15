@@ -371,8 +371,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     order_status_changed:'Statut de la commande modifié'
   })[String(action||'').toLowerCase()]||'Mise à jour de la commande';
 
+  function renderMobileOrderCards() {
+    const host=document.getElementById('ordersMobileCards');
+    host.innerHTML=ordersCache.length?ordersCache.map(o=>{
+      const source=o.source_system==='cali29'||caliOrdersCache.some(c=>c.linked_tourneo_order_id===o.id)?'CALI29':'TOURNEO';
+      return `<button type="button" class="mobile-record-card" data-open-order-tracking="${escape(o.id)}" aria-haspopup="dialog"><span class="mobile-record-head"><strong>Commande #${escape(o.order_number)}</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></span><span class="mobile-record-meta">${source} · ${date(o.created_at)}</span><span class="mobile-record-address">${escape(o.address||'Adresse non renseignée')}</span><strong class="mobile-record-amount">${euros(o.expected_total)}</strong></button>`;
+    }).join(''):'<p class="admin-note">Aucune commande enregistrée.</p>';
+  }
+
   function renderOrderRows() {
     const body = document.getElementById('ordersTable');
+    renderMobileOrderCards();
     body.innerHTML=ordersCache.length ? ordersCache.map(o=>{
       const recap=(o.order_items||[]).map(i=>{const unit=displayOrderUnit(i.unit);return `${escape(i.quantity)} × ${escape(displayOrderName(i.product_name))}${unit?` (${escape(unit)})`:''}`;}).join('<br>');
       const reason=o.cancellation_reason||o.non_delivery_reason;
@@ -487,6 +496,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       const address=caliAddress(order.delivery)||'Adresse non renseignée';
       return `<tr class="cali-inbox-row status-${escape(status)}" data-cali-order-row="${escape(order.id)}"><td><div class="cali-order-row-actions"><button class="cali-order-open" type="button" data-open-cali-order="${escape(order.id)}"><span class="cali-order-open-head"><strong>${escape(order.external_reference)}</strong><span class="order-status status-${escape(status)}">${escape(statusText)}</span></span><small>Reçue le ${date(order.received_at)}</small><span class="cali-order-open-mobile"><strong>${amount}</strong><small>${escape(address)}</small></span><small class="cali-order-open-hint">Ouvrir la fiche</small></button><button class="text-btn admin-delete-order" type="button" data-delete-cali-order="${escape(order.id)}" data-confirm-reference="${escape(order.external_reference)}" aria-label="Supprimer définitivement la commande CALI29 ${escape(order.external_reference)}" title="Supprimer définitivement">×</button></div></td><td><small>${escape(address)}</small>${order.delivery?.heureSouhaitee ? `<small style="display:block">Souhait : ${escape(order.delivery.heureSouhaitee)}</small>` : ''}${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td><small>${(order.items||[]).map(item=>`${escape(caliStockQuantity(item))} G × ${escape(displayOrderName(item.name))}`).join('<br>')||'—'}</small></td><td><strong>${amount}</strong></td><td><span class="order-status status-${escape(status)}">${escape(statusText)}</span></td><td>${assignment}${canArchive?'<small>Ouvre la fiche pour traiter ou archiver.</small>':''}</td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande CALI29 reçue.</td></tr>';
+    const mobileHost=document.getElementById('caliMobileCards');
+    mobileHost.innerHTML=body.querySelectorAll('[data-cali-order-row]').length?[...body.querySelectorAll('[data-cali-order-row]')].map(row=>{
+      const button=row.querySelector('[data-open-cali-order]');
+      return `<button type="button" class="mobile-record-card" data-open-cali-order="${escape(row.dataset.caliOrderRow)}" aria-haspopup="dialog">${button.querySelector('.cali-order-open-head').outerHTML}${button.querySelector('small').outerHTML}${button.querySelector('.cali-order-open-mobile').outerHTML}</button>`;
+    }).join(''):'<p class="admin-note">Aucune commande CALI29 reçue.</p>';
   }
 
   const caliOrderDialog=document.getElementById('caliOrderDialog');
@@ -979,7 +993,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const {data,error}=await db.from('tours').select('id,driver_id,status,created_at,updated_at,profiles!tours_driver_id_fkey(full_name)').order('created_at',{ascending:false}).limit(300);
     if(error){body.innerHTML='<tr><td colspan="6">Chargement des tournées impossible.</td></tr>';throw error;}
     toursCache=data||[];
-    if(!toursCache.length){body.innerHTML='<tr><td colspan="6">Aucune tournée enregistrée.</td></tr>';await loadTourNotifications();refreshTourOptions();return;}
+    if(!toursCache.length){body.innerHTML='<tr><td colspan="6">Aucune tournée enregistrée.</td></tr>';renderMobileTourCards(body);await loadTourNotifications();refreshTourOptions();return;}
     const ids=toursCache.map(t=>t.id);
     const [{data:tourOrders,error:ordersError},{data:cashRows,error:cashError}]=await Promise.all([
       db.from('orders').select('id,order_number,tour_id,status,expected_total,collected_amount,updated_at,address,external_reference,source_system,order_items(product_name,unit,quantity)').in('tour_id',ids).limit(1000),
@@ -1020,8 +1034,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       }).join(''):'<p class="admin-note">Aucune commande n’est actuellement affectée à cette tournée.</p>';
       return `<tr class="tour-summary-row" data-tour-row="${escape(t.id)}"><td><button class="tour-inspect-toggle" type="button" data-tour-expand="${escape(t.id)}" aria-haspopup="dialog" aria-label="${detailsExpanded?'Masquer':'Afficher'} les ${total} commande${total===1?'':'s'} de la tournée de ${escape(t.profiles?.full_name||'Livreur')}"><span class="tour-driver-name">${escape(t.profiles?.full_name||'Livreur')}</span><span class="tour-driver-date">Tournée du ${date(t.created_at)}</span><span class="tour-order-count">${total} commande${total===1?'':'s'}</span></button></td><td><span class="order-status ${ready?'status-delivered':t.status==='cancelled'?'status-cancelled':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small></td><td>${date(latest)}</td><td><div class="tour-row-actions">${actions}</div></td></tr><tr class="tour-orders-detail-row" data-tour-orders="${escape(t.id)}"${detailsExpanded?'':' hidden'}><td colspan="6"><div class="tour-orders-detail-panel"><h4>Commandes de la tournée · ${escape(t.profiles?.full_name||'Livreur')}</h4><div class="tour-orders-list">${orderCards}</div></div></td></tr>`;
     }).join('');
+    renderMobileTourCards(body);
     await loadTourNotifications();
     refreshTourOptions();
+  }
+
+  function renderMobileTourCards(body){
+    const host=document.getElementById('toursMobileCards');
+    const rows=[...body.querySelectorAll('[data-tour-row]')];
+    host.innerHTML=rows.length?rows.map(row=>{
+      const name=row.querySelector('.tour-driver-name')?.textContent||'Livreur';
+      const day=row.querySelector('.tour-driver-date')?.textContent||'';
+      const state=row.cells[1].querySelector('.order-status')?.outerHTML||'';
+      const count=row.querySelector('.tour-order-count')?.textContent||'';
+      return `<button type="button" class="mobile-record-card" data-tour-expand="${escape(row.dataset.tourRow)}" aria-haspopup="dialog"><span class="mobile-record-head"><strong>${escape(name)}</strong>${state}</span><span class="mobile-record-meta">${escape(day)}</span><span class="mobile-record-metrics"><span><small>Commandes</small><strong>${escape(count)}</strong></span><span><small>Prévu / encaissé</small>${row.cells[3].innerHTML}</span></span><span class="mobile-record-progress">${row.cells[1].querySelector('.tour-progress-track')?.outerHTML||''}${row.cells[1].querySelector('small')?.outerHTML||''}</span></button>`;
+    }).join(''):'<p class="admin-note">Aucune tournée enregistrée.</p>';
   }
 
   async function loadTourNotifications(){
@@ -1035,7 +1062,31 @@ document.addEventListener('DOMContentLoaded', async () => {
   const closeTourDialog=document.getElementById('adminCloseTourDialog'),closeTourForm=document.getElementById('adminCloseTourForm');
   let pendingCloseTourId=null;
   closeTourDialog.querySelectorAll('[data-dismiss-admin-close],.driver-dialog-close').forEach(button=>button.addEventListener('click',()=>closeTourDialog.close()));
+  const orderTrackingDialog=document.getElementById('orderTrackingDialog');
+  orderTrackingDialog.querySelector('[data-close-order-tracking]').onclick=()=>orderTrackingDialog.close();
+  orderTrackingDialog.addEventListener('click',event=>{if(event.target===orderTrackingDialog)orderTrackingDialog.close();});
+  function openOrderTracking(id){
+    const order=ordersCache.find(o=>o.id===id);if(!order)return;
+    const row=[...document.querySelectorAll('#ordersTable tr')].find(r=>r.querySelector('[data-delete-order]')?.dataset.deleteOrder===id);
+    document.getElementById('orderTrackingTitle').textContent=`Commande #${order.order_number}`;
+    const content=document.getElementById('orderTrackingContent');
+    const details=row?.cells[1]?.cloneNode(true);
+    content.innerHTML=`<div class="mobile-order-summary"><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span><strong>${euros(order.expected_total)}</strong><small>${escape(order.source_system==='cali29'?'CALI29':'TOURNEO')} · ${date(order.created_at)}</small></div>`;
+    if(details){const section=document.createElement('section');section.className='mobile-order-detail';section.append(...details.childNodes);content.append(section);}
+    if(row){const actions=document.createElement('div');actions.className='tour-tracking-dialog-actions';actions.innerHTML=row.cells[5].innerHTML;content.append(actions);}
+    if(!orderTrackingDialog.open)orderTrackingDialog.showModal();
+  }
+  document.getElementById('ordersMobileCards').addEventListener('click',event=>{const b=event.target.closest('[data-open-order-tracking]');if(b)openOrderTracking(b.dataset.openOrderTracking);});
+  document.getElementById('caliMobileCards').addEventListener('click',event=>{const b=event.target.closest('[data-open-cali-order]');if(b)openCaliOrderDetail(b.dataset.openCaliOrder);});
+  orderTrackingDialog.addEventListener('click',event=>{
+    if(!event.target.closest('[data-chat-order],.admin-cancel,[data-delete-order]'))return;
+    const id=event.target.closest('[data-chat-order]')?.dataset.chatOrder||event.target.closest('.admin-cancel')?.dataset.id||event.target.closest('[data-delete-order]')?.dataset.deleteOrder;
+    const selector=event.target.closest('[data-chat-order]')?'[data-chat-order]':event.target.closest('.admin-cancel')?'.admin-cancel':'[data-delete-order]';
+    const original=[...document.querySelectorAll('#ordersTable '+selector)].find(b=>(b.dataset.chatOrder||b.dataset.id||b.dataset.deleteOrder)===id);
+    orderTrackingDialog.close();original?.click();
+  });
   const tourTrackingDialog=document.getElementById('tourTrackingDialog');
+  document.getElementById('toursMobileCards').addEventListener('click',handleTourTrackingAction);
   tourTrackingDialog.querySelector('[data-close-tour-tracking]').onclick=()=>tourTrackingDialog.close();
   tourTrackingDialog.addEventListener('click',event=>{if(event.target===tourTrackingDialog)tourTrackingDialog.close();});
   async function handleTourTrackingAction(event){

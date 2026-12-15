@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261215-tour-tracking-1">
+  <link rel="stylesheet" href="css/admin.css?v=20261215-mobile-cards-2">
   <link rel="stylesheet" href="css/collaborators.css?v=1">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -18,9 +18,9 @@
   <script src="js/supabase.js" defer></script>
   <script src="js/realtime-lifecycle.js?v=1" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
-  <script src="js/admin.js?v=20261215-tour-tracking-1" defer></script>
+  <script src="js/admin.js?v=20261215-mobile-cards-2" defer></script>
   <script src="js/collaborator-admin.js?v=1" defer></script>
-  <script src="js/admin-tabs.js?v=20261215-tour-tracking-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261215-mobile-cards-2" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -201,6 +201,7 @@
                   </tbody>
                 </table>
               </div>
+              <div id="ordersMobileCards" class="mobile-record-list" aria-label="Liste des éléments"></div>
               </section>
 
               <section id="ordersViewAssign" class="orders-view" data-order-view="assign" role="tabpanel" aria-labelledby="ordersTabAssign" hidden>
@@ -269,6 +270,7 @@
                     <tbody id="caliOrdersTable"><tr><td colspan="6">Chargement…</td></tr></tbody>
                   </table>
                 </div>
+              <div id="caliMobileCards" class="mobile-record-list" aria-label="Liste des éléments"></div>
               </section>
             </section>
 
@@ -384,6 +386,7 @@
                   </tbody>
                 </table>
               </div>
+              <div id="toursMobileCards" class="mobile-record-list" aria-label="Liste des éléments"></div>
               <div class="tour-notifications" id="tourNotifications" aria-live="polite"></div>
               </section>
             </section>
@@ -759,6 +762,10 @@
     </div>
 
     <footer class="admin-footer">TOURNEO V3 · Accès réservé aux comptes admin actifs</footer>
+    <dialog id="orderTrackingDialog" class="tour-tracking-dialog" aria-labelledby="orderTrackingTitle">
+      <div class="tour-tracking-dialog-head"><div><span class="eyebrow">FICHE COMMANDE</span><h2 id="orderTrackingTitle">Commande</h2></div><button class="driver-dialog-close" type="button" data-close-order-tracking aria-label="Fermer">×</button></div>
+      <div id="orderTrackingContent"></div>
+    </dialog>
     <dialog id="tourTrackingDialog" class="tour-tracking-dialog" aria-labelledby="tourTrackingTitle">
   <header class="tour-tracking-dialog-head"><div><span class="tour-workflow-kicker">SUIVI DES TOURNÉES</span><h2 id="tourTrackingTitle">Détail de la tournée</h2></div><button type="button" class="driver-dialog-close" data-close-tour-tracking aria-label="Fermer">×</button></header>
   <div id="tourTrackingContent"></div>

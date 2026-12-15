@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v75-tour-tracking';
+const CACHE_NAME = 'tourneo-pwa-v76-mobile-cards';
 
 const APP_FILES = [
   './',
@@ -13,17 +13,17 @@ const APP_FILES = [
   './css/collaborators.css?v=1',
   './js/collaborator.js',
   './js/collaborator-admin.js?v=1',
-  './css/admin.css?v=20261215-tour-tracking-1',
+  './css/admin.css?v=20261215-mobile-cards-2',
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261215-tour-tracking-1',
-  './js/admin-tabs.js?v=20261215-tour-tracking-1',
-  './js/driver.js?v=20261215-tour-tracking-1',
+  './js/admin.js?v=20261215-mobile-cards-2',
+  './js/admin-tabs.js?v=20261215-mobile-cards-2',
+  './js/driver.js?v=20261215-mobile-cards-2',
   './js/driver-ui.js?v=20261214-driver-overview-orders-2',
-  './js/auth.js?v=20261215-tour-tracking-1',
+  './js/auth.js?v=20261215-mobile-cards-2',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
   './js/calculator.js?v=20261207-mobile',

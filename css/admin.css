@@ -1699,3 +1699,28 @@
  .tour-tracking-dialog{width:calc(100vw - 16px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding:13px}
  .tour-tracking-dialog-actions>*{min-height:42px}
 }
+
+/* Fiches tactiles : aucun tableau à faire défiler sur mobile. */
+.mobile-record-list{display:none}
+.tour-inspect-toggle::before,.tour-inspect-toggle::after{content:none!important;display:none!important}
+.tour-tracking-dialog{box-sizing:border-box;min-width:0;max-width:calc(100vw - 20px);overflow-wrap:anywhere}
+.mobile-order-summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;border:1px solid #30445e;border-radius:12px;background:#111e30}
+.mobile-order-summary small{color:#a8b9cf}
+.mobile-order-detail{margin:12px 0;padding:12px;border:1px solid #30445e;border-radius:12px}
+@media(max-width:850px){
+ #ordersViewAll>.admin-table-wrap,#ordersViewCali>.admin-table-wrap,#toursViewTracking>.admin-table-wrap{display:none!important}
+ .mobile-record-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;width:100%;box-sizing:border-box}
+ .mobile-record-card{display:flex;flex-direction:column;align-items:stretch;gap:7px;box-sizing:border-box;width:100%;min-width:0;padding:13px;text-align:left;white-space:normal;overflow-wrap:anywhere;border:1px solid #30445e;border-radius:13px;background:linear-gradient(125deg,#182b42,#101b2c);color:#e5edf8;cursor:pointer;font:inherit}
+ .mobile-record-card:focus-visible{outline:2px solid #a68aff;outline-offset:2px}
+ .mobile-record-head,.mobile-record-card .cali-order-open-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ .mobile-record-head>strong,.mobile-record-card .cali-order-open-head>strong{font-size:15px}
+ .mobile-record-meta,.mobile-record-card small,.mobile-record-address{font-size:12px;color:#a8b9cf;line-height:1.4}
+ .mobile-record-amount{font-size:16px;color:#d4c4ff}
+ .mobile-record-metrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding-top:8px;border-top:1px solid #30445e}
+ .mobile-record-metrics>span,.mobile-record-progress,.mobile-record-card .cali-order-open-mobile{display:flex;flex-direction:column;gap:3px;min-width:0}
+ .mobile-record-progress .tour-progress-track{width:100%;min-width:0}
+ .tour-tracking-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding:13px}
+ .tour-tracking-dialog .tour-orders-list{grid-template-columns:minmax(0,1fr)}
+ .tour-tracking-dialog .tour-order-card,.tour-tracking-dialog-metrics>div{min-width:0;overflow-wrap:anywhere}
+ .tour-tracking-dialog-actions>*{min-height:42px}
+}
