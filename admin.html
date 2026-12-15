@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261215-close-refresh-1">
+  <link rel="stylesheet" href="css/admin.css?v=20261215-dashboard-tabs-1">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -16,8 +16,8 @@
   <script src="js/chat-media.js?v=20261212-chat-media-1" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
-  <script src="js/admin.js?v=20261215-close-refresh-1" defer></script>
-  <script src="js/admin-tabs.js?v=20261215-focus-fix-1" defer></script>
+  <script src="js/admin.js?v=20261215-dashboard-tabs-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261215-dashboard-tabs-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -108,6 +108,13 @@
           <section class="admin-grid">
             <section class="panel admin-panel tab-panel overview-panel" data-tab-panel="overview">
               <div class="panel-heading"><div><h2>Vue générale</h2><p>Les indicateurs et les ventes de la période choisie sont regroupés ici.</p></div></div>
+    <nav class="orders-workflow-tabs" data-subview-tabs="dashboard" role="tablist" aria-label="Vues générales">
+                <button class="orders-workflow-tab is-active" type="button" data-subview-target="dashboard:summary" role="tab" aria-selected="true">Synthèse</button>
+                <button class="orders-workflow-tab" type="button" data-subview-target="dashboard:chart" role="tab" aria-selected="false">Graphique</button>
+                <button class="orders-workflow-tab" type="button" data-subview-target="dashboard:delivered" role="tab" aria-selected="false">Ventes livrées</button>
+                <button class="orders-workflow-tab" type="button" data-subview-target="dashboard:pending" role="tab" aria-selected="false">À attribuer</button>
+              </nav>
+              <div data-subview="dashboard:summary" role="tabpanel">
     <section class="admin-stats" aria-label="Indicateurs de l’activité">
       <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="today"><span class="stat-label">Commandes créées aujourd’hui</span><strong id="statToday">—</strong><small class="stat-card-hint">Voir la liste</small></button>
       <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="pending"><span class="stat-label">À attribuer</span><strong id="statPending">—</strong><small class="stat-card-hint">Voir la liste</small></button>
@@ -115,6 +122,8 @@
       <button class="stat-card dashboard-stat-card highlight-card" type="button" data-dashboard-detail="revenue"><span class="stat-label">Montant encaissé · <span id="dashboardRevenuePeriod">30 derniers jours</span></span><strong id="statRevenue">—</strong><small class="stat-card-hint">Voir les commandes livrées</small></button>
       <button class="stat-card dashboard-stat-card" type="button" data-dashboard-detail="drivers"><span class="stat-label">Livreurs actifs</span><strong id="statDrivers">—</strong><small class="stat-card-hint">Voir les profils</small></button>
     </section>
+              </div>
+              <div data-subview="dashboard:chart" role="tabpanel" hidden>
               <section class="panel sales-panel" aria-label="Graphique des ventes">
                 <div class="sales-panel-heading">
                   <div>
@@ -143,6 +152,15 @@
                   <canvas id="salesChart" aria-label="Évolution quotidienne des montants réellement encaissés à la livraison"></canvas>
                   <div class="sales-chart-empty" id="salesChartEmpty">Aucune vente livrée sur cette période</div>
                 </div>
+              </section>
+              </div>
+              <section data-subview="dashboard:delivered" role="tabpanel" hidden>
+                <div class="panel-heading"><div><h3>Ventes livrées</h3><p>Commandes livrées sur les 30 derniers jours.</p></div></div>
+                <div id="dashboardDeliveredList"></div>
+              </section>
+              <section data-subview="dashboard:pending" role="tabpanel" hidden>
+                <div class="panel-heading"><div><h3>Commandes à attribuer</h3><p>Commandes en attente d’affectation.</p></div></div>
+                <div id="dashboardPendingList"></div>
               </section>
             </section>
 

@@ -1662,3 +1662,6 @@
 .driver-mobile-nav a{position:relative}
 .driver-mobile-nav .driver-message-badge{position:absolute;top:3px;right:calc(50% - 23px);display:grid;min-width:17px;width:auto;height:17px;place-items:center;padding:0 4px;border:1px solid #ffb6c0;border-radius:999px;background:#e52c4b;color:#fff;font-size:9px;font-weight:800;line-height:1;box-shadow:0 0 10px rgba(235,50,78,.4)}
 .driver-mobile-nav .driver-message-badge[hidden]{display:none!important}
+
+[data-subview^="dashboard:"][hidden] { display: none !important; }
+[data-subview="dashboard:chart"] .sales-panel { margin-bottom: 0; }

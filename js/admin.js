@@ -398,6 +398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       orders.forEach(o=>o.order_events=eventMap.get(o.id)||[]);
     }
     ordersCache=orders;
+    renderDashboardLists();
     const today = dashboardDetailDateKey(new Date());
     document.getElementById('statToday').textContent=orders.filter(o=>dashboardDetailDateKey(o.created_at)===today).length;
     document.getElementById('statPending').textContent=orders.filter(o=>o.status==='pending').length;
@@ -450,6 +451,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       throw error;
     }
     caliOrdersCache = data || [];
+    renderDashboardLists();
     refreshAssignmentOrderOptions();
     const pendingCount=caliOrdersCache.filter(order=>(order.workflow_status||'pending')==='pending').length;
     const queueBadge=document.getElementById('caliPendingCount');
@@ -1337,6 +1339,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('statRevenue').textContent=euros(Number(data.total_cents)||0);
     document.getElementById('dashboardRevenuePeriod').textContent='30 derniers jours';
   }
+
+  function renderDashboardLists(){
+    const today=dashboardDetailDateKey(new Date());
+    const [year,month,day]=today.split('-').map(Number);
+    const start=new Date(Date.UTC(year,month-1,day-29)).toISOString().slice(0,10);
+    const lists=[
+      ['dashboardDeliveredList',ordersCache.filter(o=>o.status==='delivered'&&o.delivered_at&&dashboardDetailDateKey(o.delivered_at)>=start&&dashboardDetailDateKey(o.delivered_at)<=today)],
+      ['dashboardPendingList',ordersCache.filter(o=>o.status==='pending')]
+    ];
+    const linkedIds=new Set(ordersCache.map(o=>o.id));
+    const listedReferences=new Set(lists[1][1].map(o=>o.external_reference).filter(Boolean));
+    for(const order of caliOrdersCache.filter(o=>o.workflow_status==='validated'&&!linkedIds.has(o.operational_order_id)&&!listedReferences.has(o.external_reference))){
+      lists[1][1].push({source_system:'cali29',external_reference:order.external_reference,
+        address:caliAddress(order.delivery),created_at:order.received_at,status:'pending',expected_total:Number(order.total)*100});
+    }
+    for(const [id,rows] of lists){
+      const host=document.getElementById(id);
+      if(!host)continue;
+      host.innerHTML=rows.length?`<ul class="dashboard-detail-list">${rows.map(o=>{
+        const source=o.source_system==='cali29'?'CALI29 · '+(o.external_reference||'#'+o.order_number):'TOURNEO · #'+o.order_number;
+        const stamp=o.status==='delivered'?o.delivered_at:o.created_at;
+        const amount=o.status==='delivered'?o.collected_amount:o.expected_total;
+        return `<li><div><strong>${escape(source)}</strong><small>${escape(o.address||'Adresse non renseignée')}</small><small>${date(stamp)} · ${escape(statusLabel(o.status))}</small></div><b>${euros(amount||0)}</b></li>`;
+      }).join('')}</ul>`:'<p class="dashboard-detail-empty">Aucune commande dans cette catégorie.</p>';
+    }
+  }
+
 
   const dashboardDetailDialog=document.getElementById('dashboardDetailDialog');
   const dashboardDetailDateKey=value=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));

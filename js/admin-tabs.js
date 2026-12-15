@@ -32,6 +32,9 @@ document.addEventListener('DOMContentLoaded', () => {
       button.setAttribute('aria-selected', String(active));
       button.tabIndex = active ? 0 : -1;
     });
+    if (group === 'dashboard' && view === 'chart') {
+      requestAnimationFrame(() => window.Chart?.getChart('salesChart')?.resize());
+    }
     if (group === 'stock' && window.stockDistributionChart && typeof window.stockDistributionChart.resize === 'function') {
       requestAnimationFrame(() => window.stockDistributionChart.resize());
     }
@@ -49,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const { group, view } = event.detail || {};
     if (group && view) activateSubview(group, view);
   });
+  activateSubview('dashboard', 'summary');
   activateSubview('catalogue', 'restock');
   activateSubview('tours', 'tracking');
   activateSubview('stock', 'overview');
@@ -63,8 +67,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  const primaryTabIds = ['orders', 'tours', 'stock', 'catalogue'];
+  const primaryTabIds = ['overview', 'orders', 'tours', 'stock'];
   const icons = {
+    overview: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     orders: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M8 12h8M8 16h6M8 8h.01"/>',
     tours: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
     stock: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
