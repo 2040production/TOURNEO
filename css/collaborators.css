@@ -104,3 +104,11 @@
 .collab-finance-balance [data-tone="due"]{color:#f1bc79}
 .collab-finance-balance [data-tone="settled"]{color:#75d6b5}
 .collab-finance-balance [data-tone="credit"]{color:#76c4ee}
+
+.collab-supply-card{margin:12px 0;padding:14px;border:1px solid #344962;border-radius:14px;background:linear-gradient(135deg,#1b2c43,#111c2e);color:#e5edf8}
+.collab-supply-card header,.collab-supply-card li{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.collab-supply-card header{flex-wrap:wrap}
+.collab-supply-card ul{list-style:none;padding:0;margin:10px 0;display:grid;gap:7px}
+.collab-supply-card li{font-size:13px;border-bottom:1px solid #30445e;padding:6px 0}
+.collab-supply-card li b,.collab-supply-card p b{color:#c4acff;white-space:nowrap}
+.collab-supply-card p{margin:8px 0 0;text-align:right;font-size:13px}

@@ -97,8 +97,26 @@ document.addEventListener('DOMContentLoaded',async()=>{
     $('collabBalance').dataset.tone=balance>0?'due':balance<0?'credit':'settled';
     const rows=entries.map(e=>`<li><div><strong>${esc(labels[e.kind])}</strong><small>${esc(new Date(e.created_at).toLocaleString('fr-FR'))} · ${esc(e.note)}</small></div><b>${money(e.amount_cents)}</b></li>`).join('');
     $('collabFinance').innerHTML=rows?`<ul class="dashboard-detail-list">${rows}</ul>`:'Aucune opération.';
-    const stock=entries.filter(e=>e.kind==='supply').map(e=>`<article><strong>${esc(new Date(e.created_at).toLocaleDateString('fr-FR'))}</strong><ul>${(e.collaborator_items||[]).map(i=>`<li>${esc(i.products?.name)} · ${esc(i.quantity)} ${esc(i.products?.unit)} · ${money(Math.round(i.quantity*i.unit_price_cents))}</li>`).join('')}</ul></article>`).join('');
+    const supplies=entries.filter(e=>e.kind==='supply');
+    const quantity=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:3});
+    const stock=supplies.map((e,index)=>'<article class="collab-supply-card"><header><strong>'+esc(dateLabel.format(new Date(e.created_at)))+'</strong><button type="button" class="secondary-btn" data-copy-supply="'+index+'">Copier la fiche</button></header><ul>'+
+      (e.collaborator_items||[]).map(i=>'<li><span>'+esc(i.products?.name||'Produit')+' · '+esc(quantity.format(Number(i.quantity)))+' '+esc(i.products?.unit||'')+'</span><b>'+money(Math.round(Number(i.quantity)*Number(i.unit_price_cents)))+'</b></li>').join('')+
+      '</ul><p>Total : <b>'+money(e.amount_cents)+'</b></p></article>').join('');
     $('collabStock').innerHTML=stock||'Aucune marchandise fournie.';
+    $('collabStock').querySelectorAll('[data-copy-supply]').forEach(button=>button.onclick=async()=>{
+      const e=supplies[Number(button.dataset.copySupply)];if(!e)return;
+      const text=['Fourniture · '+dateLabel.format(new Date(e.created_at)),
+        ...(e.collaborator_items||[]).map(i=>(i.products?.name||'Produit')+' · '+quantity.format(Number(i.quantity))+' '+(i.products?.unit||'')+' · '+money(i.unit_price_cents)+'/unité · '+money(Math.round(Number(i.quantity)*Number(i.unit_price_cents)))),
+        'Total : '+money(e.amount_cents)].join('\n');
+      try{
+        if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);
+        else{
+          const field=document.createElement('textarea');field.value=text;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();
+          const copied=document.execCommand('copy');field.remove();button.focus();if(!copied)throw new Error('copy_failed');
+        }
+        say('Fiche copiée.');
+      }catch{say('Copie impossible dans ce navigateur.',true);}
+    });
     $('collabNote').value=note?.body||'';
     $('collabOrders').innerHTML=orderError?'Lecture impossible.':(orders||[]).map(a=>'<article class="collab-record"><div><strong>Commande #'+esc(a.orders?.order_number)+'</strong><small>'+esc(a.orders?.address)+' · '+esc(({assigned:'Attribuée',fulfilled:'Fournie',cancelled:'Retirée'})[a.status])+'</small><p>'+(a.orders?.order_items||[]).map(i=>esc(i.quantity)+' '+esc(i.unit)+' · '+esc(i.product_name)).join('<br>')+'</p></div><b>'+money(a.orders?.expected_total)+'</b></article>').join('')||'Aucune commande attribuée.';
   }
