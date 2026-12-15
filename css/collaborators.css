@@ -112,3 +112,7 @@
 .collab-supply-card li{font-size:13px;border-bottom:1px solid #30445e;padding:6px 0}
 .collab-supply-card li b,.collab-supply-card p b{color:#c4acff;white-space:nowrap}
 .collab-supply-card p{margin:8px 0 0;text-align:right;font-size:13px}
+
+.collab-stock-total [data-tone="due"]{color:#f1bc79}
+.collab-stock-total [data-tone="settled"]{color:#75d6b5}
+.collab-stock-total [data-tone="credit"]{color:#76c4ee}

@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   function showDistribution(entries,allEntries){
     const supplies=entries.filter(e=>e.kind==='supply');
     const total=supplies.reduce((sum,e)=>sum+Number(e.amount_cents),0);
-    $('collabSuppliedTotal').textContent=money(allEntries.filter(e=>e.kind==='supply').reduce((n,e)=>n+Number(e.amount_cents),0));
+
     const last=allEntries.filter(e=>e.kind==='supply').reduce((latest,e)=>!latest||new Date(e.created_at)>new Date(latest.created_at)?e:latest,null);
     $('collabLastSupply').textContent=last?money(last.amount_cents):'—';
     const latestTarget=$('collabLatestItems');
@@ -93,6 +93,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const balance=entries.reduce((s,e)=>s+Number(e.amount_cents),0);
     $('collabBalance').textContent=money(balance);
     $('collabFinanceBalance').textContent=money(balance);
+    $('collabStockBalance').textContent=money(balance);
+    $('collabStockBalance').dataset.tone=balance>0?'due':balance<0?'credit':'settled';
     $('collabFinanceBalance').dataset.tone=balance>0?'due':balance<0?'credit':'settled';
     $('collabBalance').dataset.tone=balance>0?'due':balance<0?'credit':'settled';
     const rows=entries.map(e=>`<li><div><strong>${esc(labels[e.kind])}</strong><small>${esc(new Date(e.created_at).toLocaleString('fr-FR'))} · ${esc(e.note)}</small></div><b>${money(e.amount_cents)}</b></li>`).join('');
