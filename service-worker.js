@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v77-driver-cash';
+const CACHE_NAME = 'tourneo-pwa-v78-username-pattern';
 
 const APP_FILES = [
   './',

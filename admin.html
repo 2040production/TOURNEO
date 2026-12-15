@@ -522,7 +522,7 @@
   <section class="admin-subview-view" data-subview="collaborators:list"><div id="collabAdminList">Chargement…</div></section>
   <section class="admin-subview-view" data-subview="collaborators:create" hidden>
     <form class="admin-form" id="collabCreateForm">
-      <label>Pseudo<input name="username" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" required></label>
+      <label>Pseudo<input name="username" minlength="3" maxlength="30" pattern="(?:[a-zA-Z0-9._]|-){3,30}" required></label>
       <label>Nom affiché<input name="full_name" maxlength="80" required></label>
       <label>Mot de passe provisoire<input name="password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
       <button class="primary-btn">Créer le collaborateur</button>
@@ -575,7 +575,7 @@
               <section id="driversViewCreate" class="admin-subview-view" data-subview="drivers:create" role="tabpanel" aria-labelledby="driversTabCreate" hidden>
               <form id="createDriverForm" class="admin-form driver-create-form">
                 <label>Pseudo de connexion
-                  <input name="username" type="text" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" autocomplete="off" placeholder="ex. livreur-brest01" required>
+                  <input name="username" type="text" minlength="3" maxlength="30" pattern="(?:[a-zA-Z0-9._]|-){3,30}" autocomplete="off" placeholder="ex. livreur-brest01" required>
                 </label>
                 <label>Nom affiché
                   <input name="full_name" type="text" maxlength="80" placeholder="Nom du livreur" required>

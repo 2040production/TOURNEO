@@ -13,7 +13,7 @@
   <div class="admin-alert" id="driverAdminAlert" role="status" hidden></div>
   <section class="panel admin-panel"><div class="panel-heading"><div><h2>Créer un compte livreur</h2><p>Le livreur se connectera avec son pseudo et son mot de passe.</p></div></div>
     <form class="admin-form driver-create-form" id="driverCreateForm">
-      <label>Pseudo<input name="username" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" required autocomplete="off" placeholder="ex. livreur-brest01"></label>
+      <label>Pseudo<input name="username" minlength="3" maxlength="30" pattern="(?:[a-zA-Z0-9._]|-){3,30}" required autocomplete="off" placeholder="ex. livreur-brest01"></label>
       <label>Nom affiché<input name="full_name" maxlength="80" required placeholder="Prénom Nom"></label>
       <label>Mot de passe provisoire<input name="password" type="password" minlength="10" maxlength="72" required autocomplete="new-password"></label>
       <button class="primary-btn" type="submit">Créer le compte</button>
