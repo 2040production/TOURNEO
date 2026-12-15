@@ -61,3 +61,12 @@
 .collab-supplied-total{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;margin:12px 0;border:1px solid #375579;border-radius:12px;background:linear-gradient(110deg,#223d5b,#18263c);color:#e5edf8}
 .collab-supplied-total strong{color:#d4c4ff}
 @media(max-width:600px){.collab-chart-layout{grid-template-columns:minmax(0,1fr);gap:14px}.collab-donut{width:160px;justify-self:center}.collaborator-shell .admin-user{gap:5px}}
+
+.collab-chart-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #30445e}
+.collab-chart-controls label,.collab-last-supply span{color:#a8b9cf;font-size:12px}
+.collab-chart-controls select{min-height:42px;padding:8px 32px 8px 12px;border:1px solid #435879;border-radius:10px;background:#142236;color:#e5edf8;font:inherit;cursor:pointer}
+.collab-chart-controls select:focus-visible{outline:2px solid #a88bff;outline-offset:2px}
+.collab-last-supply{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid #30445e;border-radius:10px;background:#142236}
+.collab-last-supply strong{font-size:13px;color:#d4c4ff}
+.collab-donut::after{content:"";width:64%;aspect-ratio:1;border-radius:50%;background:#142236}
+@media(max-width:600px){.collab-chart-controls select{width:100%}}

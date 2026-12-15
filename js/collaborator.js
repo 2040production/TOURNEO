@@ -42,10 +42,22 @@ document.addEventListener('DOMContentLoaded',async()=>{
       if(!data||data.length<1000)return {data:entries,error:null};
     }
   }
-  function showDistribution(entries){
+  let chartEntries=[],chartPeriod='all';
+  const dateLabel=new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'});
+  function renderChart(){
+    const now=new Date(),start=new Date(now);
+    if(chartPeriod==='month'){start.setDate(1);start.setHours(0,0,0,0);}
+    else if(chartPeriod!=='all')start.setTime(now.getTime()-Number(chartPeriod)*86400000);
+    const filtered=chartPeriod==='all'?chartEntries:chartEntries.filter(e=>new Date(e.created_at)>=start&&new Date(e.created_at)<=now);
+    showDistribution(filtered,chartEntries);
+  }
+  $('collabChartPeriod').onchange=e=>{chartPeriod=e.target.value;renderChart();};
+  function showDistribution(entries,allEntries){
     const supplies=entries.filter(e=>e.kind==='supply');
     const total=supplies.reduce((sum,e)=>sum+Number(e.amount_cents),0);
-    $('collabSuppliedTotal').textContent=money(total);
+    $('collabSuppliedTotal').textContent=money(allEntries.filter(e=>e.kind==='supply').reduce((n,e)=>n+Number(e.amount_cents),0));
+    const last=allEntries.filter(e=>e.kind==='supply').reduce((latest,e)=>!latest||new Date(e.created_at)>new Date(latest.created_at)?e:latest,null);
+    $('collabLastSupply').textContent=last?dateLabel.format(new Date(last.created_at))+' · '+money(last.amount_cents):'Aucune fourniture';
     const products=new Map();
     for(const entry of supplies)for(const item of entry.collaborator_items||[]){
       const name=item.products?.name||'Produit';
@@ -61,7 +73,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     let position=0;
     const parts=rows.map(([,v],i)=>{const start=position;position+=v.value/sum*100;return colors[i%colors.length]+' '+start+'% '+position+'%';});
     const quantity=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:3});
-    target.innerHTML='<div class="collab-chart-layout"><div class="collab-donut" role="img" aria-label="Répartition par valeur des marchandises reçues" style="background:conic-gradient('+parts.join(',')+')"><div><small>Total reçu</small><strong>'+money(total)+'</strong></div></div><ul class="collab-chart-legend">'+rows.map(([name,v],i)=>'<li><i style="background:'+colors[i%colors.length]+'"></i><span>'+esc(name)+'<small>'+esc(quantity.format(v.quantity))+' '+esc(v.unit)+' reçus · '+money(v.value)+'</small></span><b>'+Math.round(v.value/sum*100)+' %</b></li>').join('')+'</ul></div>';
+    target.innerHTML='<div class="collab-chart-layout"><div class="collab-donut" role="img" aria-label="Répartition par valeur des marchandises reçues" style="background:conic-gradient('+parts.join(',')+')"></div><ul class="collab-chart-legend">'+rows.map(([name,v],i)=>'<li><i style="background:'+colors[i%colors.length]+'"></i><span>'+esc(name)+'<small>'+esc(quantity.format(v.quantity))+' '+esc(v.unit)+' reçus · '+money(v.value)+'</small></span><b>'+Math.round(v.value/sum*100)+' %</b></li>').join('')+'</ul></div>';
   }
   async function load(){
     const [{data:entries,error},{data:note},{data:orders,error:orderError}]=await Promise.all([
@@ -70,7 +82,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       db.from('collaborator_order_assignments').select('status,assigned_at,orders(order_number,address,expected_total,order_items(product_name,unit,quantity))').order('assigned_at',{ascending:false})
     ]);
     if(error){say('Impossible de lire les opérations.',true);return;}
-    showDistribution(entries);
+    chartEntries=entries;renderChart();
     $('collabBalance').textContent=money(entries.reduce((s,e)=>s+Number(e.amount_cents),0));
     const rows=entries.map(e=>`<li><div><strong>${esc(labels[e.kind])}</strong><small>${esc(new Date(e.created_at).toLocaleString('fr-FR'))} · ${esc(e.note)}</small></div><b>${money(e.amount_cents)}</b></li>`).join('');
     $('collabFinance').innerHTML=rows?`<ul class="dashboard-detail-list">${rows}</ul>`:'Aucune opération.';
@@ -152,10 +164,19 @@ document.addEventListener('DOMContentLoaded',async()=>{
       };
     }
   }
+  let chartRefreshing=false;
+  async function refreshChart(){
+    if(chartRefreshing)return;
+    chartRefreshing=true;
+    try{const r=await readEntries();if(!r.error){chartEntries=r.data;renderChart();}}
+    finally{chartRefreshing=false;}
+  }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshChart();});
   await Promise.all([load(),chats(),unread()]);
   setInterval(async()=>{
     if(document.visibilityState!=='visible')return;
     void unread();
+    void refreshChart();
     await chats();
     const form=$('collabMessageForm');
     if(selected&&selectedChat&&!form?.elements.image.files.length&&!form?.elements.body.value)await thread(selected,selectedChat);
