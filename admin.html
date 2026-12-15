@@ -9,15 +9,18 @@
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin.css?v=20261215-dashboard-tabs-1">
+  <link rel="stylesheet" href="css/collaborators.css?v=1">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js?v=20261210-cali-chat-2" defer></script>
   <script src="js/chat-media.js?v=20261212-chat-media-1" defer></script>
   <script src="js/supabase.js" defer></script>
+  <script src="js/realtime-lifecycle.js?v=1" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
-  <script src="js/admin.js?v=20261215-dashboard-tabs-1" defer></script>
-  <script src="js/admin-tabs.js?v=20261215-dashboard-tabs-1" defer></script>
+  <script src="js/admin.js?v=20261215-collaborators-2" defer></script>
+  <script src="js/collaborator-admin.js?v=1" defer></script>
+  <script src="js/admin-tabs.js?v=20261215-collaborators-2" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -91,6 +94,7 @@
             <span class="tab-icon">06</span>
             <span class="tab-copy"><strong>Livreurs</strong><small>Profils actifs</small></span>
           </button>
+          <button class="workspace-tab" type="button" data-tab-target="collaborators" aria-pressed="false"><span class="tab-icon">09</span><span class="tab-copy"><strong>Collaborateurs</strong><small>Fournitures et dette</small></span></button>
           <button class="workspace-tab" type="button" data-tab-target="history" aria-pressed="false">
             <span class="tab-icon">07</span>
             <span class="tab-copy"><strong>Historique</strong><small>Ancien calculateur</small></span>
@@ -504,6 +508,46 @@
                 </table>
               </div>
             </section>
+
+<section class="panel admin-panel tab-panel" data-tab-panel="collaborators" hidden>
+  <div class="panel-heading"><div><h2>Collaborateurs</h2><p>Marchandises fournies, dette et paiements.</p></div></div>
+  <nav class="orders-workflow-tabs" data-subview-tabs="collaborators" role="tablist">
+    <button class="orders-workflow-tab is-active" data-subview-target="collaborators:list" type="button" role="tab">Liste</button>
+    <button class="orders-workflow-tab" data-subview-target="collaborators:create" type="button" role="tab">Créer un compte</button>
+    <button class="orders-workflow-tab" data-subview-target="collaborators:detail" type="button" role="tab">Fiche</button>
+  </nav>
+  <section class="admin-subview-view" data-subview="collaborators:list"><div id="collabAdminList">Chargement…</div></section>
+  <section class="admin-subview-view" data-subview="collaborators:create" hidden>
+    <form class="admin-form" id="collabCreateForm">
+      <label>Pseudo<input name="username" minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" required></label>
+      <label>Nom affiché<input name="full_name" maxlength="80" required></label>
+      <label>Mot de passe provisoire<input name="password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+      <button class="primary-btn">Créer le collaborateur</button>
+    </form>
+  </section>
+  <section class="admin-subview-view" data-subview="collaborators:detail" hidden>
+    <p id="collabAdminEmpty">Sélectionne un collaborateur.</p>
+    <div id="collabAdminDetail" hidden>
+      <div class="panel-heading"><div><h3 id="collabAdminTitle"></h3><p>Solde dû · <strong id="collabAdminBalance"></strong></p></div>
+      <button class="secondary-btn" id="collabOpenChat" type="button">Envoyer un chat</button></div>
+      <h3>Commandes attribuées</h3><div id="collabAssignedOrders"></div>
+      <form class="admin-form" id="collabAssignForm">
+        <label>Commande disponible<select id="collabOrderSelect" required><option value="">Choisir une commande</option></select></label>
+        <button class="primary-btn">Attribuer la commande</button>
+        <small>Le stock et la dette seront mis à jour à la confirmation de la fourniture.</small>
+      </form>
+      <h3>Nouvelle opération</h3>
+      <form class="admin-form" id="collabEntryForm">
+        <label>Opération<select name="kind"><option value="supply">Fournir des marchandises</option><option value="opening">Dette initiale</option><option value="payment">Paiement reçu</option><option value="adjustment">Correction du solde</option></select></label>
+        <div id="collabSupplyFields"><div id="collabSupplyLines"></div><button id="collabAddLine" class="secondary-btn" type="button">Ajouter un produit</button></div>
+        <label id="collabAmountField" hidden>Montant (€)<input name="amount" type="number" step="0.01"></label>
+        <label>Motif<input name="note" maxlength="500" required></label>
+        <button class="primary-btn">Enregistrer l’opération</button>
+      </form>
+      <h3>Historique</h3><div id="collabAdminHistory"></div>
+    </div>
+  </section>
+</section>
 
             <section class="panel admin-panel drivers-panel tab-panel" data-tab-panel="drivers">
               <div class="panel-heading">

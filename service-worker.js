@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v71-driver-payroll-list';
+const CACHE_NAME = 'tourneo-pwa-v73-realtime';
 
 const APP_FILES = [
   './',
@@ -8,17 +8,22 @@ const APP_FILES = [
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
   './driver.html',
+  './js/realtime-lifecycle.js?v=1',
+  './collaborator.html',
+  './css/collaborators.css?v=1',
+  './js/collaborator.js',
+  './js/collaborator-admin.js?v=1',
   './css/admin.css?v=20261214-driver-payroll-summary-2',
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261214-command-filter-assign-1',
-  './js/admin-tabs.js?v=20261214-command-filter-assign-1',
-  './js/driver.js?v=20261214-driver-payroll-summary-1',
+  './js/admin.js?v=20261215-collaborators-2',
+  './js/admin-tabs.js?v=20261215-collaborators-2',
+  './js/driver.js?v=20261215-realtime-1',
   './js/driver-ui.js?v=20261214-driver-overview-orders-2',
-  './js/auth.js?v=20261210-pseudo-login',
+  './js/auth.js?v=20261215-collaborators-2',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
   './js/calculator.js?v=20261207-mobile',
@@ -83,7 +88,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  const versionedAdminAsset = /\/(?:css\/admin\.css|js\/admin\.js)$/.test(url.pathname);
+  const versionedAdminAsset = url.search.length > 0;
   event.respondWith(
     caches.match(request, { ignoreSearch: !versionedAdminAsset }).then(cached => {
       const network = fetch(request)

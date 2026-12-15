@@ -1,0 +1,20 @@
+[data-collab-view][hidden],#collabSupplyFields[hidden],#collabAmountField[hidden],#collabAdminDetail[hidden],#collabAdminEmpty[hidden]{display:none!important}
+.collaborator-shell .orders-workflow-tabs{flex-wrap:wrap}
+.collab-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.collab-tools>section,.collab-person,.collab-record,.collab-confirm{border:1px solid #30445e;border-radius:14px;background:linear-gradient(135deg,#18283d,#101b2c);color:#e5edf8}
+.collab-tools>section{padding:1rem;min-width:0}
+.calc-display{padding:.8rem;margin:.5rem 0;background:#0b1525;border:1px solid #344962;border-radius:10px;text-align:right;font-size:1.5rem;overflow-wrap:anywhere}
+.calc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}
+.calc-keys button{min-height:44px;padding:.3rem}
+.collab-tools textarea{width:100%;margin:.5rem 0;background:#0b1525;color:#e5edf8;border:1px solid #344962;border-radius:10px;padding:.7rem;box-sizing:border-box}
+.collab-person,.collab-record{display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.85rem 1rem;margin:.45rem 0;overflow-wrap:anywhere}
+.collab-person{width:100%;text-align:left;cursor:pointer}
+.collab-person small,.collab-record small{display:block;color:#a8b9cf;margin-top:.25rem}
+.collab-record b{white-space:nowrap;color:#c5b5ff}
+.collab-actions{display:flex;gap:.4rem;flex-wrap:wrap}
+.collab-line{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:.5rem;margin:.5rem 0}
+.collab-confirm{max-width:min(420px,90vw);padding:1.3rem;box-shadow:0 12px 50px #0008}
+.collab-confirm::backdrop{background:#050a14b3}
+#collabChatList{display:grid;gap:.4rem;margin-bottom:1rem}
+#collabChatThread textarea{width:100%;box-sizing:border-box}
+@media(max-width:650px){.collab-tools,.collab-line{grid-template-columns:1fr}.collab-record{align-items:flex-start;flex-direction:column}.collab-person{min-height:48px}.collaborator-shell .orders-workflow-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}

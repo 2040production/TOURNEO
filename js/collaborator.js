@@ -1,0 +1,104 @@
+document.addEventListener('DOMContentLoaded',async()=>{
+  const db=window.tourneoSupabase, $=id=>document.getElementById(id);
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const money=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(c||0)/100);
+  const say=(m,b=false)=>window.tourneoFeedback.show($('collabAlert'),m,b);
+  if(!db)return;
+  const {data:{user}={}}=await db.auth.getUser();
+  if(!user)return location.replace('index.html');
+  const {data:profile}=await db.from('profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
+  if(!profile?.active||profile.role!=='collaborator')return location.replace('index.html');
+  $('collabName').textContent=profile.full_name;
+  $('collabLogout').onclick=async()=>{await db.auth.signOut();location.replace('index.html');};
+  document.querySelectorAll('[data-collab-tab]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('[data-collab-view]').forEach(v=>v.hidden=v.dataset.collabView!==b.dataset.collabTab);
+    document.querySelectorAll('[data-collab-tab]').forEach(t=>t.classList.toggle('is-active',t===b));
+  });
+  const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement',adjustment:'Correction'};
+  async function load(){
+    const [{data:entries,error},{data:note},{data:orders,error:orderError}]=await Promise.all([
+      db.from('collaborator_entries').select('id,kind,amount_cents,note,created_at,collaborator_items(quantity,unit_price_cents,products(name,unit))').order('created_at',{ascending:false}),
+      db.from('collaborator_notes').select('body').eq('user_id',user.id).maybeSingle(),
+      db.from('collaborator_order_assignments').select('status,assigned_at,orders(order_number,address,expected_total,order_items(product_name,unit,quantity))').order('assigned_at',{ascending:false})
+    ]);
+    if(error){say('Impossible de lire les opérations.',true);return;}
+    $('collabBalance').textContent=money(entries.reduce((s,e)=>s+Number(e.amount_cents),0));
+    const rows=entries.map(e=>`<li><div><strong>${esc(labels[e.kind])}</strong><small>${esc(new Date(e.created_at).toLocaleString('fr-FR'))} · ${esc(e.note)}</small></div><b>${money(e.amount_cents)}</b></li>`).join('');
+    $('collabFinance').innerHTML=rows?`<ul class="dashboard-detail-list">${rows}</ul>`:'Aucune opération.';
+    const stock=entries.filter(e=>e.kind==='supply').map(e=>`<article><strong>${esc(new Date(e.created_at).toLocaleDateString('fr-FR'))}</strong><ul>${(e.collaborator_items||[]).map(i=>`<li>${esc(i.products?.name)} · ${esc(i.quantity)} ${esc(i.products?.unit)} · ${money(Math.round(i.quantity*i.unit_price_cents))}</li>`).join('')}</ul></article>`).join('');
+    $('collabStock').innerHTML=stock||'Aucune marchandise fournie.';
+    $('collabNote').value=note?.body||'';
+    $('collabOrders').innerHTML=orderError?'Lecture impossible.':(orders||[]).map(a=>'<article class="collab-record"><div><strong>Commande #'+esc(a.orders?.order_number)+'</strong><small>'+esc(a.orders?.address)+' · '+esc(({assigned:'Attribuée',fulfilled:'Fournie',cancelled:'Retirée'})[a.status])+'</small><p>'+(a.orders?.order_items||[]).map(i=>esc(i.quantity)+' '+esc(i.unit)+' · '+esc(i.product_name)).join('<br>')+'</p></div><b>'+money(a.orders?.expected_total)+'</b></article>').join('')||'Aucune commande attribuée.';
+  }
+  $('saveCollabNote').onclick=async()=>{
+    const {error}=await db.from('collaborator_notes').upsert({user_id:user.id,body:$('collabNote').value,updated_at:new Date().toISOString()});
+    say(error?'Note non enregistrée.':'Note enregistrée.',!!error);
+  };
+  let current='',stored=null,operation=null,reset=true;
+  const display=()=>{$('calcDisplay').textContent=current||'0';};
+  function calculate(){
+    const n=Number(current||0);
+    if(stored===null||!operation)return n;
+    return operation==='+'?stored+n:operation==='−'?stored-n:operation==='×'?stored*n:n===0?NaN:stored/n;
+  }
+  for(const key of ['C','÷','×','−','+','7','8','9','4','5','6','1','2','3','0',',','=']){
+    const b=document.createElement('button');b.type='button';b.className='secondary-btn';b.textContent=key;
+    b.onclick=()=>{
+      if(key==='C'){current='';stored=null;operation=null;reset=true;}
+      else if(['+','−','×','÷','='].includes(key)){
+        const n=calculate();current=Number.isFinite(n)?String(Number(n.toPrecision(12))):'';
+        stored=key==='='?null:Number(current||0);operation=key==='='?null:key;reset=true;
+      }else{if(reset){current='';reset=false;}if(key===','){if(!current.includes('.'))current=(current||'0')+'.';}else current+=key;}
+      display();
+    };$('calcKeys').append(b);
+  }
+  // Internal chat uses the existing participant-scoped conversations.
+  let selected=null,selectedChat=null;
+  async function chats(){
+    const {data,error}=await db.from('internal_chats').select('id,participant_a,participant_a_name,participant_b_name,status').order('updated_at',{ascending:false});
+    if(error){$('collabChatList').textContent='Discussion indisponible.';return;}
+    $('collabChatList').innerHTML=(data||[]).map(c=>`<button class="secondary-btn" data-chat="${esc(c.id)}">${esc(c.participant_a===user.id?c.participant_b_name:c.participant_a_name)} · ${c.status==='open'?'Ouverte':'Clôturée'}</button>`).join('')||'Aucune discussion.';
+    $('collabChatList').querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>thread(b.dataset.chat,data.find(c=>c.id===b.dataset.chat)));
+    if(selected){const chat=(data||[]).find(c=>c.id===selected);if(chat)selectedChat=chat;}
+  }
+  async function thread(id,chat){
+    selected=id;selectedChat=chat;
+    const {data,error}=await db.from('internal_chat_messages').select('sender_name,body,attachment_path,created_at').eq('chat_id',id).order('created_at');
+    if(selected!==id)return;
+    if(error){$('collabChatThread').textContent='Lecture impossible.';return;}
+    const paths=(data||[]).filter(m=>m.attachment_path).map(m=>m.attachment_path);
+    const signed=paths.length?(await db.storage.from('internal-chat-attachments').createSignedUrls(paths,3600)).data||[]:[];
+    if(selected!==id)return;
+    const urls=new Map(signed.map(x=>[x.path,x.signedUrl]));
+    const draft=$('collabMessageForm')?.elements.body.value||'';
+    $('collabChatThread').innerHTML=(data||[]).map(m=>`<article class="internal-chat-message"><strong>${esc(m.sender_name)}</strong>${m.attachment_path&&urls.get(m.attachment_path)?`<img class="chat-attachment" src="${esc(urls.get(m.attachment_path))}" alt="Photo partagée">`:''}<p>${esc(m.body)}</p></article>`).join('')+
+      (chat.status==='open'?'<form id="collabMessageForm"><textarea name="body" maxlength="500" placeholder="Écrire un message…"></textarea><label>Photo facultative<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label><button class="primary-btn">Envoyer</button></form>':'Discussion clôturée.');
+    if($('collabMessageForm')){
+      $('collabMessageForm').elements.body.value=draft;
+      $('collabMessageForm').onsubmit=async e=>{
+        e.preventDefault();const form=e.currentTarget,fields=new FormData(form),body=String(fields.get('body')||'').trim(),file=fields.get('image');
+        if(!body&&!file?.size)return;
+        const button=form.querySelector('button');button.disabled=true;
+        try{
+          let result;
+          if(file?.size){
+            const blob=await window.tourneoCompressChatImage(file),path=id+'/'+crypto.randomUUID()+'.webp';
+            const upload=await db.storage.from('internal-chat-attachments').upload(path,blob,{contentType:'image/webp',upsert:false});
+            if(upload.error)throw upload.error;
+            result=await db.rpc('send_internal_chat_attachment',{p_chat_id:id,p_path:path,p_body:body});
+          }else result=await db.rpc('send_internal_chat_message',{p_chat_id:id,p_body:body});
+          if(result.error)throw result.error;
+          form.reset();await thread(id,chat);
+        }catch{say('Message non envoyé. Vérifie la discussion et la photo.',true);}
+        finally{button.disabled=false;}
+      };
+    }
+  }
+  await Promise.all([load(),chats()]);
+  setInterval(async()=>{
+    if(document.visibilityState!=='visible')return;
+    await chats();
+    const form=$('collabMessageForm');
+    if(selected&&selectedChat&&!form?.elements.image.files.length&&!form?.elements.body.value)await thread(selected,selectedChat);
+  },30000);
+});

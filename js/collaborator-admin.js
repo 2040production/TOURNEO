@@ -1,0 +1,102 @@
+document.addEventListener('DOMContentLoaded',()=>{
+  const db=window.tourneoSupabase,$=id=>document.getElementById(id);
+  if(!db||!$('collabAdminList'))return;
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const money=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(n||0)/100);
+  const say=(m,b=false)=>window.tourneoFeedback.show($('adminAlert'),m,b);
+  const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement reçu',adjustment:'Correction'};
+  function confirmAction(message){
+    return new Promise(resolve=>{
+      const dialog=document.createElement('dialog');dialog.className='collab-confirm';
+      dialog.innerHTML='<h3>Confirmer l’action</h3><p></p><div class="collab-actions"><button type="button" class="secondary-btn">Retour</button><button type="button" class="primary-btn">Confirmer</button></div>';
+      dialog.querySelector('p').textContent=message;
+      const finish=value=>{dialog.close();dialog.remove();resolve(value);};
+      const buttons=dialog.querySelectorAll('button');buttons[0].onclick=()=>finish(false);buttons[1].onclick=()=>finish(true);
+      dialog.oncancel=e=>{e.preventDefault();finish(false);};document.body.append(dialog);dialog.showModal();
+    });
+  }
+  let selected=null,products=[],people=[],revision=0;
+  const tab=v=>document.querySelector('[data-subview-target="collaborators:'+v+'"]')?.click();
+  function line(){
+    const row=document.createElement('div');row.className='collab-line';
+    row.innerHTML='<label>Produit<select required class="collab-product"><option value="">Choisir un produit</option>'+products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit)+'</option>').join('')+'</select></label><label>Quantité<input class="collab-qty" type="number" min="0.001" step="0.001" required></label><label>Prix par unité (€)<input class="collab-price" type="number" min="0" step="0.01" required></label><button class="secondary-btn" type="button" aria-label="Retirer ce produit">×</button>';
+    row.querySelector('button').onclick=()=>row.remove();$('collabSupplyLines').append(row);
+  }
+  function toggleKind(){
+    const supply=$('collabEntryForm').elements.kind.value==='supply';
+    $('collabSupplyFields').hidden=!supply;$('collabAmountField').hidden=supply;
+    $('collabSupplyFields').querySelectorAll('input,select').forEach(e=>e.disabled=!supply);
+    $('collabEntryForm').elements.amount.disabled=supply;$('collabEntryForm').elements.amount.required=!supply;
+  }
+  async function list(){
+    const [{data,error},{data:p}]=await Promise.all([
+      db.from('profiles').select('id,full_name,username,active').eq('role','collaborator').order('full_name'),
+      db.from('products').select('id,name,unit').eq('active',true).order('name')]);
+    if(error){$('collabAdminList').textContent='Chargement impossible.';return;}
+    people=data||[];products=p||[];
+    $('collabAdminList').innerHTML=people.map(p=>'<button class="collab-person" type="button" data-person="'+esc(p.id)+'"><strong>'+esc(p.full_name)+'</strong><small>'+esc(p.username||'')+(p.active?'':' · Inactif')+'</small></button>').join('')||'<p class="empty-state">Aucun collaborateur enregistré.</p>';
+    $('collabAdminList').querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>open(b.dataset.person));
+  }
+  async function open(id){
+    selected=id;const rev=++revision;tab('detail');
+    $('collabAdminEmpty').hidden=true;$('collabAdminDetail').hidden=false;
+    $('collabAdminTitle').textContent=people.find(p=>p.id===id)?.full_name||'Collaborateur';
+    $('collabAdminBalance').textContent='Chargement…';
+    $('collabEntryForm').reset();delete $('collabEntryForm').dataset.actionId;$('collabSupplyLines').replaceChildren();line();toggleKind();
+    const [{data,error},{data:assign,error:ae}]=await Promise.all([
+      db.from('collaborator_entries').select('id,kind,amount_cents,note,created_at,collaborator_items(quantity,unit_price_cents,products(name,unit))').eq('collaborator_id',id).order('created_at',{ascending:false}),
+      db.from('collaborator_order_assignments').select('order_id,status,orders(order_number,address,expected_total)').eq('collaborator_id',id).order('assigned_at',{ascending:false})]);
+    if(rev!==revision)return;
+    if(error||ae){say('Lecture de la fiche impossible.',true);return;}
+    $('collabAdminBalance').textContent=money((data||[]).reduce((s,e)=>s+Number(e.amount_cents),0));
+    $('collabAdminHistory').innerHTML=(data||[]).map(e=>'<article class="collab-record"><div><strong>'+esc(labels[e.kind])+'</strong><small>'+esc(new Date(e.created_at).toLocaleString('fr-FR'))+' · '+esc(e.note)+'</small></div><b>'+money(e.amount_cents)+'</b></article>').join('')||'<p>Aucune opération.</p>';
+    $('collabAssignedOrders').innerHTML=(assign||[]).map(a=>'<article class="collab-record"><div><strong>Commande #'+esc(a.orders?.order_number)+'</strong><small>'+esc(a.orders?.address)+' · '+esc(({assigned:'Attribuée',fulfilled:'Fournie',cancelled:'Retirée'})[a.status])+'</small></div>'+(a.status==='assigned'?'<div class="collab-actions"><button class="primary-btn" data-fulfill="'+esc(a.order_id)+'">Confirmer la fourniture</button><button class="secondary-btn" data-unassign="'+esc(a.order_id)+'">Retirer</button></div>':'')+'</article>').join('')||'<p>Aucune commande attribuée.</p>';
+    $('collabAssignedOrders').querySelectorAll('[data-fulfill],[data-unassign]').forEach(b=>b.onclick=()=>orderAction(b.dataset.fulfill||b.dataset.unassign,!!b.dataset.fulfill));
+    await loadAvailable();
+  }
+  async function loadAvailable(){
+    const [{data:orders,error},{data:cali,error:ce}]=await Promise.all([
+      db.from('orders').select('id,order_number,address').eq('status','pending').is('tour_id',null).is('assigned_driver_id',null).order('created_at',{ascending:false}).limit(100),
+      db.from('cali29_confirmed_orders').select('id,external_reference,delivery').eq('workflow_status','validated').is('operational_order_id',null).is('linked_tourneo_order_id',null).order('received_at',{ascending:false}).limit(100)]);
+    const select=$('collabOrderSelect');select.innerHTML='<option value="">Choisir une commande</option>';
+    if(error||ce){say('Liste des commandes indisponible.',true);return;}
+    select.innerHTML+=(orders||[]).map(o=>'<option value="order:'+esc(o.id)+'">TOURNEO / '+esc(o.order_number)+' · '+esc(o.address)+'</option>').join('')+
+      (cali||[]).map(o=>'<option value="cali:'+esc(o.id)+'">CALI29 / '+esc(o.external_reference)+'</option>').join('');
+  }
+  async function orderAction(id,fulfill){
+    const ok=await confirmAction(fulfill?'Confirmer la fourniture ? Le stock central sera débité et la dette augmentée au prix de la commande.':'Retirer cette attribution ?');
+    if(!ok)return;
+    const {error}=await db.rpc(fulfill?'admin_fulfill_collaborator_order':'admin_cancel_collaborator_assignment',fulfill?{p_order:id,p_action:crypto.randomUUID()}:{p_order:id});
+    if(error)return say(error.message==='insufficient_central_stock'?'Stock central insuffisant.':'Action refusée : '+error.message,true);
+    say(fulfill?'Fourniture enregistrée.':'Attribution retirée.');await open(selected);
+  }
+  $('collabCreateForm').onsubmit=async e=>{
+    e.preventDefault();const f=e.currentTarget,button=f.querySelector('button');button.disabled=true;
+    const {error}=await db.functions.invoke('admin-create-collaborator',{body:Object.fromEntries(new FormData(f))});button.disabled=false;
+    if(error)return say('Création impossible. Vérifie le pseudo et le mot de passe.',true);
+    f.reset();say('Compte collaborateur créé.');await list();tab('list');
+  };
+  $('collabAddLine').onclick=line;$('collabEntryForm').elements.kind.onchange=toggleKind;
+  $('collabEntryForm').onsubmit=async e=>{
+    e.preventDefault();const f=e.currentTarget;if(!selected)return;
+    const kind=f.elements.kind.value,items=kind==='supply'?[...$('collabSupplyLines').children].map(r=>({
+      product_id:r.querySelector('.collab-product').value,quantity:Number(r.querySelector('.collab-qty').value),
+      unit_price_cents:Math.round(Number(r.querySelector('.collab-price').value)*100)})):[];
+    if(kind==='supply'&&(!items.length||new Set(items.map(i=>i.product_id)).size!==items.length))return say('Ajoute des produits distincts.',true);
+    const amount=kind==='supply'?null:Math.round(Number(f.elements.amount.value)*100);
+    f.dataset.actionId ||= crypto.randomUUID();const button=f.querySelector('button.primary-btn');button.disabled=true;
+    const {error}=await db.rpc('admin_record_collaborator_entry',{p_collaborator:selected,p_kind:kind,p_amount_cents:amount,p_items:items,p_note:f.elements.note.value,p_action:f.dataset.actionId});
+    button.disabled=false;if(error)return say(error.message==='insufficient_central_stock'?'Stock central disponible insuffisant.':'Opération refusée : '+error.message,true);
+    say('Opération enregistrée.');await open(selected);
+  };
+  $('collabAssignForm').onsubmit=async e=>{
+    e.preventDefault();const value=$('collabOrderSelect').value;if(!selected||!value)return;
+    const [kind,id]=value.split(':');const b=e.currentTarget.querySelector('button');b.disabled=true;
+    const {error}=await db.rpc('admin_assign_collaborator_order',{p_collaborator:selected,p_order:kind==='order'?id:null,p_cali:kind==='cali'?id:null});b.disabled=false;
+    if(error)return say('Attribution refusée : '+error.message,true);
+    say('Commande attribuée. Confirme la fourniture pour débiter le stock et inscrire la dette.');await open(selected);
+  };
+  $('collabOpenChat').onclick=()=>selected&&document.dispatchEvent(new CustomEvent('tourneo:collab-chat',{detail:selected}));
+  document.querySelector('[data-tab-target="collaborators"]')?.addEventListener('click',()=>void list());
+  void list();
+});

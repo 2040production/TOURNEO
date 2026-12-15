@@ -230,7 +230,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const box=document.getElementById('internalChatContacts');if(!box)return;
     const q=(document.getElementById('internalChatSearch')?.value||'').trim().toLocaleLowerCase('fr');
     const rows=internalContacts.filter(c=>`${c.full_name} ${c.username||''} ${c.role}`.toLocaleLowerCase('fr').includes(q));
-    box.innerHTML=rows.length?rows.map(c=>`<button class="internal-chat-item" type="button" data-internal-contact="${escape(c.id)}"><strong>${escape(c.full_name)}</strong><small>${c.role==='admin'?'Administration':'Livreur'}${c.username?` · @${escape(c.username)}`:''}</small></button>`).join(''):'<p class="empty-state">Aucun collaborateur correspondant.</p>';
+    box.innerHTML=rows.length?rows.map(c=>`<button class="internal-chat-item" type="button" data-internal-contact="${escape(c.id)}"><strong>${escape(c.full_name)}</strong><small>${c.role==='admin'?'Administration':c.role==='collaborator'?'Collaborateur':'Livreur'}${c.username?` · @${escape(c.username)}`:''}</small></button>`).join(''):'<p class="empty-state">Aucun collaborateur correspondant.</p>';
   }
   async function loadInternalChats(){
     const box=document.getElementById('internalChatList');if(!box)return;
@@ -274,6 +274,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     box.innerHTML=(rows||[]).length?(rows||[]).map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>';
     previous.replaceWith(box);if(nearBottom)box.scrollTop=box.scrollHeight;
   }
+  document.addEventListener('tourneo:collab-chat',event=>void startInternalChat(event.detail));
   document.getElementById('internalChatSearch')?.addEventListener('input',renderInternalContacts);
   document.getElementById('internalChatContacts')?.addEventListener('click',event=>{const b=event.target.closest('[data-internal-contact]');if(b)startInternalChat(b.dataset.internalContact);});
   document.getElementById('internalChatList')?.addEventListener('click',event=>{const b=event.target.closest('[data-internal-chat]');if(b)showInternalChat(b.dataset.internalChat);});
@@ -1436,7 +1437,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     </tr>`).join(''):'<tr><td colspan="6">Aucune clôture en attente.</td></tr>';
   }
 
-  async function refresh(){
+  let refreshInFlight=null;
+  function refresh(){
+    if(refreshInFlight)return refreshInFlight;
+    refreshInFlight=refreshCore().finally(()=>{refreshInFlight=null;});
+    return refreshInFlight;
+  }
+  async function refreshCore(){
     const refreshButton=document.getElementById('refreshAdmin');
     refreshButton.disabled=true;
     try{
@@ -1934,11 +1941,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   await refresh();
-  let adminRealtimeRetryTimer=null,adminRealtimeRetryAttempt=0,adminRealtimeChannel=null,adminRealtimeGeneration=0;
-  function connectAdminRealtime(){
-    if(adminRealtimeChannel)return;
-    const generation=++adminRealtimeGeneration;
-    const channel=db.channel('tourneo-admin-live-'+generation)
+  const liveLabel=document.querySelector('.workspace-sidebar-foot');
+  window.tourneoRealtime(db,topic=>{
+    return db.channel(topic)
       .on('postgres_changes',{event:'*',schema:'public',table:'orders'},refresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'cali29_confirmed_orders'},loadCaliOrders)
       .on('postgres_changes',{event:'*',schema:'public',table:'products'},refresh)
@@ -1958,23 +1963,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if(payload.new?.id)say(`${payload.new.title||'Nouvelle alerte'}${payload.new.body?` · ${payload.new.body}`:''}`);
         void refresh();
       });
-    adminRealtimeChannel=channel;
-    channel.subscribe(status=>{
-      if(adminRealtimeChannel!==channel)return;
-      if(status==='SUBSCRIBED'){adminRealtimeRetryAttempt=0;if(adminRealtimeRetryTimer){window.clearTimeout(adminRealtimeRetryTimer);adminRealtimeRetryTimer=null;}return;}
-      if(!['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))return;
-      console.warn('Realtime TOURNEO interrompu; reconnexion automatique et rafraîchissement périodique actifs.');
-      if(adminRealtimeRetryTimer)return;
-      const delay=Math.min(30000,2000*(2**adminRealtimeRetryAttempt++));
-      adminRealtimeRetryTimer=window.setTimeout(async()=>{
-        adminRealtimeRetryTimer=null;
-        if(adminRealtimeChannel!==channel)return;
-        adminRealtimeChannel=null;
-        try{await db.removeChannel(channel);}catch(error){console.warn('Fermeture de la connexion temps réel différée.',error);}
-        connectAdminRealtime();
-      },delay);
-    });
-  }
-  connectAdminRealtime();
+  },connected=>{
+    if(liveLabel)liveLabel.lastChild.textContent=connected?' Synchronisation Supabase':' Synchronisation périodique active';
+  });
   window.setInterval(()=>{ if(document.visibilityState==='visible')void refresh(); },30000);
 });

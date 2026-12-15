@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
   activateSubview('tours', 'tracking');
   activateSubview('stock', 'overview');
   activateSubview('drivers', 'list');
+  activateSubview('collaborators', 'list');
 
   if (!desktopNav || !mobileNav || !panels.length) {
     console.error('[TOURNEO] Navigation admin introuvable ou incomplète.', {
@@ -78,6 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'cali29-orders': '<path d="M6 7h12l1 14H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
     closures: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3.5h6M8 12l2.5 2.5L16 9"/>',
     drivers: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    collaborators: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
     history: '<path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
     more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
   };

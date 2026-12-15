@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const routeFor = profile =>
-    profile.role === 'admin' ? 'admin.html' : 'driver.html';
+    profile.role === 'admin' ? 'admin.html' : profile.role === 'collaborator' ? 'collaborator.html' : 'driver.html';
 
   const redirectForSession = async session => {
     if (!session?.user) return false;
@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
       profileError ||
       !profile ||
       !profile.active ||
-      !['admin', 'driver'].includes(profile.role)
+      !['admin', 'driver', 'collaborator'].includes(profile.role)
     ) {
       await client.auth.signOut();
 

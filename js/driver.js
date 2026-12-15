@@ -295,7 +295,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
     say((completedStatus==='delivered'?'Livraison enregistrée. L’encaissement et le stock ont été mis à jour.':completedStatus==='not_delivered'?'Non-livraison enregistrée et motif transmis à l’administration.':completedStatus==='cancelled'?'Annulation enregistrée et motif transmis à l’administration.':'Statut mis à jour.')+syncNote);await load();
   });
   await load();await loadInternalChats();
-  db.channel(`tourneo-driver-${user.id}`).on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:`assigned_driver_id=eq.${user.id}`},load)
+  window.setInterval(()=>{if(document.visibilityState==='visible'){void load();void loadInternalChats();if(selectedInternalChatId)void refreshInternalChatMessages(selectedInternalChatId);}},30000);
+  window.tourneoRealtime(db,topic=>{
+    return db.channel(topic).on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:`assigned_driver_id=eq.${user.id}`},load)
     .on('postgres_changes',{event:'*',schema:'public',table:'stock_balances',filter:`driver_id=eq.${user.id}`},load)
     .on('postgres_changes',{event:'*',schema:'public',table:'tours',filter:`driver_id=eq.${user.id}`},load)
     .on('postgres_changes',{event:'*',schema:'public',table:'driver_payroll_entries',filter:`driver_id=eq.${user.id}`},loadMyPayroll)
@@ -306,5 +308,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
     })
     .on('postgres_changes',{event:'*',schema:'public',table:'internal_chat_messages'},async payload=>{
       await loadInternalChats();if(selectedInternalChatId&&payload.new?.chat_id===selectedInternalChatId)await refreshInternalChatMessages(selectedInternalChatId);
-    }).subscribe();
+    });
+  });
 });
