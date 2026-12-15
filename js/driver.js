@@ -73,6 +73,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }
   let internalChats=[],selectedInternalChatId=null;
   let clientUnread=0,teamUnread=0;
+  let bellOrders=[];
+  window.mountAccountBell({host:document.querySelector('.admin-user'),key:'tourneo-driver:'+user.id,
+    load:async()=>{
+      const rows=bellOrders.filter(o=>['assigned','in_delivery','delivered','not_delivered','cancelled'].includes(o.status)).slice(0,40).map(o=>({id:'order:'+o.id+':'+o.status+':'+o.updated_at,title:'Commande #'+o.order_number,body:statusLabel(o.status),date:o.updated_at,target:'orders'}));
+      for(const [id,c] of chatsByOrder)if(c.unread_count>0)rows.unshift({id:'chat:'+id+':'+c.unread_count,title:'Discussion client',body:c.unread_count+' message(s) non lu(s)',target:'messages'});
+      if(teamUnread)rows.unshift({id:'team:'+teamUnread,title:'Discussion interne',body:teamUnread+' message(s) non lu(s)',target:'messages'});
+      return rows;
+    },navigate:r=>document.querySelector('[data-driver-nav="'+r.target+'"]')?.click()});
   const orderReadKey='tourneo-driver-orders-read-'+user.id;
   function updateOrderBadge(rows){
     const badge=document.querySelector('[data-driver-order-badge]');if(!badge)return;
@@ -85,6 +93,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const b=document.querySelector('[data-driver-order-badge]');if(b)b.hidden=true;
   });
   function updateDriverMessageBadge(){
+    window.accountBellRefresh?.();
     const badge=document.querySelector('[data-driver-message-badge]');if(!badge)return;
     const n=clientUnread+teamUnread;badge.textContent=n>99?'99+':String(n);badge.hidden=!n;badge.setAttribute('aria-label',n+' messages non lus');
   }
@@ -189,7 +198,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       db.from('tours').select('id,status,created_at,closed_at').eq('driver_id',user.id).in('status',['planned','in_progress','submitted','closed','cancelled']).order('created_at',{ascending:false}).limit(50)
     ]);
     if(ordersError||toursError){say('Les commandes ou tournées ne sont pas disponibles. Recharge ou contacte l’administrateur.',true);return;}
-    const rows=orders||[],openTours=tours||[];updateOrderBadge(rows);
+    const rows=orders||[],openTours=tours||[];bellOrders=rows;updateOrderBadge(rows);window.accountBellRefresh?.();
     const latestClosure=openTours.filter(t=>t.status==='closed'&&t.closed_at).sort((a,b)=>new Date(b.closed_at)-new Date(a.closed_at))[0];
     const cutoff=latestClosure?new Date(latestClosure.closed_at).getTime():null;
     const bucketFor=order=>{const final=['delivered','cancelled','not_delivered'].includes(order.status);return cutoff!==null&&new Date(order.created_at).getTime()<=cutoff&&final?'history':'current';};

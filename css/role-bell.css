@@ -1,0 +1,14 @@
+.account-bell{position:relative;display:block;flex-shrink:0;text-align:left;color:#e5edf8;z-index:45}
+.account-bell [hidden]{display:none!important}
+.account-bell-toggle{position:relative;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid #38516e;border-radius:12px;background:linear-gradient(135deg,#22364e,#152339);color:#e4edfb;cursor:pointer}
+.account-bell-toggle svg{width:21px;height:21px}.account-bell-toggle:hover,.account-bell-toggle[aria-expanded=true]{border-color:#a68aff}
+.account-bell-count{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border:1px solid #ffacb9;border-radius:20px;background:#d93352;color:white;font-size:10px;font-weight:800;line-height:1}
+.account-bell-panel{position:absolute;z-index:100;right:0;top:calc(100% + 10px);width:min(360px,calc(100vw - 28px));box-sizing:border-box;padding:12px;border:1px solid #3b5271;border-radius:16px;background:linear-gradient(145deg,#1a2a40,#101b2c);box-shadow:0 18px 55px #0008;color:#e5edf8}
+.account-bell-panel header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 10px;border-bottom:1px solid #30445e}
+.account-bell-panel header strong{font-size:15px}.account-bell-panel header button{font:inherit;font-size:11px;color:#c5b5ff;background:transparent;border:0;cursor:pointer}.account-bell-panel header button:disabled{opacity:.5}
+.account-bell-list{display:grid;gap:6px;max-height:min(420px,55dvh);overflow-y:auto;scrollbar-width:thin;margin-top:8px}
+.account-bell-list button{display:flex;gap:9px;align-items:flex-start;width:100%;padding:10px;text-align:left;border:1px solid #30445e;border-radius:10px;background:#142236;color:#e5edf8;cursor:pointer;overflow-wrap:anywhere;box-sizing:border-box;font:inherit}
+.account-bell-list button:hover,.account-bell-list button:focus-visible{border-color:#a68aff}
+.account-bell-list strong,.account-bell-list small,.account-bell-list time{display:block}.account-bell-list strong{font-size:13px}.account-bell-list small,.account-bell-list time,.account-bell-status{color:#a8b9cf;font-size:11px;line-height:1.45;margin-top:3px}
+.account-bell-list i{flex:0 0 7px;height:7px;margin-top:5px;border-radius:50%;background:#a68aff;box-shadow:0 0 9px #a68aff88}.account-bell-list .is-read i{background:#50617a;box-shadow:none}
+@media(max-width:600px){.account-bell-panel{position:fixed;top:76px;right:14px;left:auto;width:min(360px,calc(100vw - 28px))}.account-bell-toggle{width:36px;height:36px}.account-bell-list button{min-height:44px}}

@@ -9,6 +9,16 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:profile}=await db.from('profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
   if(!profile?.active||profile.role!=='collaborator')return location.replace('index.html');
   $('collabName').textContent=profile.full_name;
+  window.mountAccountBell({host:document.querySelector('.admin-user'),key:'tourneo-collaborator:'+user.id,
+    load:async()=>{
+      const [a,u]=await Promise.all([
+        db.from('collaborator_order_assignments').select('order_id,status,assigned_at,orders(order_number)').eq('collaborator_id',user.id).order('assigned_at',{ascending:false}).limit(40),
+        db.rpc('internal_chat_unread_count')]);
+      if(a.error)throw a.error;
+      const rows=(a.data||[]).map(o=>({id:'order:'+o.order_id+':'+o.status,title:'Commande #'+(o.orders?.order_number||''),body:({assigned:'Attribuée',fulfilled:'Fournie',cancelled:'Retirée'})[o.status],date:o.assigned_at,target:'orders'}));
+      if(!u.error&&u.data>0)rows.unshift({id:'messages:'+u.data,title:'Messages internes',body:u.data+' message(s) non lu(s)',target:'chat'});
+      return rows;
+    },navigate:r=>document.querySelector('[data-collab-tab="'+r.target+'"]')?.click()});
   $('collabLogout').onclick=async()=>{await db.auth.signOut();location.replace('index.html');};
   document.querySelectorAll('[data-collab-tab]').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('[data-collab-view]').forEach(v=>v.hidden=v.dataset.collabView!==b.dataset.collabTab);
