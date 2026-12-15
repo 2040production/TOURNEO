@@ -36,3 +36,10 @@
  .collab-mobile-nav span{font-size:clamp(7px,2.1vw,10px);white-space:nowrap}
  .collab-mobile-nav button.is-active{color:#c6b5ff;background:#262345;border-color:#66569b}
 }
+
+/* La barre mobile garde sa hauteur même en présence des styles généraux. */
+.collab-mobile-nav{display:none!important}
+@media(max-width:700px){
+ #collabMobileNav{display:flex!important;position:fixed!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important;left:8px!important;right:8px!important;width:auto!important;height:68px!important;min-height:0!important;max-height:68px!important;box-sizing:border-box;align-items:stretch;justify-content:space-between;gap:3px;padding:6px;overflow:hidden}
+ #collabMobileNav button{flex:1 1 0;min-width:0!important;height:54px!important;min-height:0!important;max-height:54px!important;margin:0!important;box-sizing:border-box}
+}
