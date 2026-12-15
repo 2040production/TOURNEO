@@ -1724,3 +1724,19 @@
  .tour-tracking-dialog .tour-order-card,.tour-tracking-dialog-metrics>div{min-width:0;overflow-wrap:anywhere}
  .tour-tracking-dialog-actions>*{min-height:42px}
 }
+
+/* Fiche livreur : caisse à droite sur ordinateur. */
+.driver-detail-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(245px,1fr);align-items:start;gap:16px;margin-top:16px}
+.driver-detail-main,.driver-cash-sidebar{min-width:0}
+.driver-cash-sidebar{padding:16px;border:1px solid #30445e;border-radius:15px;background:linear-gradient(145deg,#192c43,#101b2c);color:#e5edf8;overflow-wrap:anywhere}
+.driver-cash-sidebar-heading h4{margin:5px 0;font-size:17px;color:#eff7ff}
+.driver-cash-sidebar-heading p,.driver-cash-sidebar small,.driver-cash-entry p{margin:0;color:#a8b9cf;font-size:12px;line-height:1.45}
+.driver-cash-sidebar-balance{display:grid;gap:4px;padding:12px;margin:12px 0;border:1px solid #375579;border-radius:11px;background:linear-gradient(110deg,#223d5b,#18263c)}
+.driver-cash-sidebar-balance strong{font-size:23px;color:#d4c4ff}
+.driver-cash-sidebar h5{font-size:13px;margin:16px 0 9px;color:#dce7f7}
+.driver-cash-entries{display:grid;gap:7px;max-height:520px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#405b7b transparent}
+.driver-cash-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:10px;border:1px solid #30445e;border-radius:10px;background:#111e30}
+.driver-cash-entry strong,.driver-cash-entry b{font-size:12px;color:#e5edf8}
+.driver-cash-entry small{display:block;margin-top:3px;font-size:11px}
+.driver-cash-entry p{grid-column:1/-1}
+@media(max-width:850px){.driver-detail-layout{grid-template-columns:minmax(0,1fr);gap:10px}.driver-cash-sidebar{grid-row:1;padding:13px}.driver-cash-entries{max-height:260px}}

@@ -686,7 +686,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const closuresBody=document.getElementById('driverDetailClosures');
 
     stockBody.innerHTML='<tr><td colspan="4">Chargement…</td></tr>';
-    cashBody.innerHTML='<tr><td colspan="4">Chargement…</td></tr>';
+    cashBody.innerHTML='<p class="admin-note">Chargement…</p>';
+    document.getElementById('driverCashSidebarBalance').textContent='—';
     closuresBody.innerHTML='<tr><td colspan="5">Chargement…</td></tr>';
 
     const [stockRes,cashRes,ordersRes,closuresRes,payrollRes,cashSnapshotRes]=await Promise.all([
@@ -721,6 +722,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     stockBody.innerHTML=stock.length?stock.map(r=>`<tr><td>${escape(r.products?.name||'Produit')} ${escape(r.products?.unit||'')}</td><td>${escape(r.quantity_on_hand)}</td><td>${escape(r.quantity_reserved)}</td><td>${escape(Number(r.quantity_on_hand)-Number(r.quantity_reserved))}</td></tr>`).join(''):'<tr><td colspan="4">Aucun stock attribué.</td></tr>';
 
     document.getElementById('driverCashTotal').textContent=euros(cashSnapshotRes.data?.balance_cents);
+    document.getElementById('driverCashSidebarBalance').textContent=euros(cashSnapshotRes.data?.balance_cents);
     document.getElementById('driverDeliveredCount').textContent=ordersRes.count||0;
     document.getElementById('driverPendingClosures').textContent=closures.filter(c=>c.status==='submitted').length;
     const openingForm=document.getElementById('driverCashOpeningForm');
@@ -735,7 +737,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         ? 'Aucun mouvement enregistré : tu peux définir le solde de départ une seule fois.'
         : 'La caisse a déjà un historique. Utilise une correction pour la mettre au bon solde sans fausser les mouvements passés.';
 
-    cashBody.innerHTML=cash.length?cash.map(c=>`<tr><td>${date(c.created_at)}</td><td>${escape(cashTypeLabel[c.entry_type]||c.entry_type)}</td><td>${signedCashAmount(c)}</td><td>${escape(c.note||'—')}</td></tr>`).join(''):'<tr><td colspan="4">Aucun mouvement financier enregistré.</td></tr>';
+    cashBody.innerHTML=cash.length?cash.map(c=>`<article class="driver-cash-entry"><div><strong>${escape(cashTypeLabel[c.entry_type]||c.entry_type)}</strong><small>${date(c.created_at)}</small></div><b>${signedCashAmount(c)}</b>${c.note?`<p>${escape(c.note)}</p>`:''}</article>`).join(''):'<p class="admin-note">Aucun mouvement financier enregistré.</p>';
 
     closuresBody.innerHTML=closures.length?closures.map(c=>`<tr><td>${date(c.submitted_at)}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${c.received_cash===null?'—':euros(c.received_cash)}</td><td>${c.status==='submitted'?'À contrôler':c.status==='approved'?'Validée':'Renvoyée'}</td></tr>`).join(''):'<tr><td colspan="5">Aucune clôture enregistrée.</td></tr>';
 

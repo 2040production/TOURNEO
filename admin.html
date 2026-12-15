@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/tourneo.svg" type="image/svg+xml">
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261215-mobile-cards-2">
+  <link rel="stylesheet" href="css/admin.css?v=20261215-driver-cash-1">
   <link rel="stylesheet" href="css/collaborators.css?v=1">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -18,9 +18,9 @@
   <script src="js/supabase.js" defer></script>
   <script src="js/realtime-lifecycle.js?v=1" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
-  <script src="js/admin.js?v=20261215-mobile-cards-2" defer></script>
+  <script src="js/admin.js?v=20261215-driver-cash-1" defer></script>
   <script src="js/collaborator-admin.js?v=1" defer></script>
-  <script src="js/admin-tabs.js?v=20261215-mobile-cards-2" defer></script>
+  <script src="js/admin-tabs.js?v=20261215-driver-cash-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -612,6 +612,8 @@
                   <article><small>Clôtures en attente</small><strong id="driverPendingClosures">—</strong></article>
                 </div>
 
+                <div class="driver-detail-layout">
+                <div class="driver-detail-main">
                 <details class="driver-detail-disclosure admin-disclosure">
                   <summary class="admin-disclosure-summary"><span class="admin-disclosure-copy"><strong>Caisse et rémunération</strong><small>Soldes, remises, primes et paiements du livreur.</small></span><span class="admin-disclosure-indicator" aria-hidden="true"></span></summary>
                   <p class="admin-note" id="driverCashOpeningStatus">Chargement du solde initial…</p>
@@ -726,14 +728,6 @@
                   <summary class="admin-disclosure-summary"><span class="admin-disclosure-copy"><strong>Historique et clôtures</strong><small>Revoir les mouvements de caisse et les clôtures récentes.</small></span><span class="admin-disclosure-indicator" aria-hidden="true"></span></summary>
                   <p class="admin-note">Solde calculé à partir des mouvements financiers enregistrés (encaissements, remises, dépenses et ajustements). Il ne remplace pas un comptage physique de la caisse.</p>
 
-                <h4>Historique complet de caisse</h4>
-                <div class="admin-table-wrap">
-                  <table class="admin-table">
-                    <thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Note</th></tr></thead>
-                    <tbody id="driverDetailCash"><tr><td colspan="4">Chargement…</td></tr></tbody>
-                  </table>
-                  </div>
-
                 <h4>Dernières clôtures</h4>
                 <div class="admin-table-wrap">
                   <table class="admin-table">
@@ -742,6 +736,14 @@
                   </table>
                   </div>
                 </details>
+                </div>
+                <aside class="driver-cash-sidebar" aria-labelledby="driverCashSidebarTitle">
+                  <div class="driver-cash-sidebar-heading"><span class="tour-workflow-kicker">CAISSE</span><h4 id="driverCashSidebarTitle">Contenu de la caisse</h4><p>Solde et mouvements enregistrés pour ce livreur.</p></div>
+                  <div class="driver-cash-sidebar-balance"><small>Solde actuel</small><strong id="driverCashSidebarBalance">—</strong></div>
+                  <h5>Historique des mouvements</h5>
+                  <div class="driver-cash-entries" id="driverDetailCash" aria-live="polite"><p class="admin-note">Chargement…</p></div>
+                </aside>
+                </div>
               </section>
               </section>
             </section>
