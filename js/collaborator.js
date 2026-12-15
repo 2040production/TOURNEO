@@ -49,16 +49,19 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const products=new Map();
     for(const entry of supplies)for(const item of entry.collaborator_items||[]){
       const name=item.products?.name||'Produit';
-      products.set(name,(products.get(name)||0)+Number(item.quantity)*Number(item.unit_price_cents));
+      const p=products.get(name)||{value:0,quantity:0,unit:item.products?.unit||''};
+      p.value+=Math.round(Number(item.quantity)*Number(item.unit_price_cents));
+      p.quantity+=Number(item.quantity);products.set(name,p);
     }
-    const rows=[...products].filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
-    const sum=rows.reduce((n,[,v])=>n+v,0);
+    const rows=[...products].filter(([,v])=>v.value>0).sort((a,b)=>b[1].value-a[1].value);
+    const sum=rows.reduce((n,[,v])=>n+v.value,0);
     const target=$('collabDistribution');
     if(!sum){target.textContent='Aucune fourniture valorisée pour le moment.';return;}
     const colors=['#a88bff','#64b9ee','#5bcbb4','#e9a66e','#df82b8','#8199da'];
     let position=0;
-    const parts=rows.map(([,v],i)=>{const start=position;position+=v/sum*100;return colors[i%colors.length]+' '+start+'% '+position+'%';});
-    target.innerHTML='<div class="collab-chart-layout"><div class="collab-donut" role="img" aria-label="Répartition par valeur des marchandises" style="background:conic-gradient('+parts.join(',')+')"><div><small>Total fourni</small><strong>'+money(total)+'</strong></div></div><ul class="collab-chart-legend">'+rows.map(([name,v],i)=>'<li><i style="background:'+colors[i%colors.length]+'"></i><span>'+esc(name)+'</span><b>'+Math.round(v/sum*100)+' %</b></li>').join('')+'</ul></div>';
+    const parts=rows.map(([,v],i)=>{const start=position;position+=v.value/sum*100;return colors[i%colors.length]+' '+start+'% '+position+'%';});
+    const quantity=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:3});
+    target.innerHTML='<div class="collab-chart-layout"><div class="collab-donut" role="img" aria-label="Répartition par valeur des marchandises reçues" style="background:conic-gradient('+parts.join(',')+')"><div><small>Total reçu</small><strong>'+money(total)+'</strong></div></div><ul class="collab-chart-legend">'+rows.map(([name,v],i)=>'<li><i style="background:'+colors[i%colors.length]+'"></i><span>'+esc(name)+'<small>'+esc(quantity.format(v.quantity))+' '+esc(v.unit)+' reçus · '+money(v.value)+'</small></span><b>'+Math.round(v.value/sum*100)+' %</b></li>').join('')+'</ul></div>';
   }
   async function load(){
     const [{data:entries,error},{data:note},{data:orders,error:orderError}]=await Promise.all([

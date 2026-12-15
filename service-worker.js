@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v89-collab-overview';
+const CACHE_NAME = 'tourneo-pwa-v90-collab-received';
 
 const APP_FILES = [
   './',
@@ -14,8 +14,8 @@ const APP_FILES = [
   './driver.html',
   './js/realtime-lifecycle.js?v=1',
   './collaborator.html',
-  './css/collaborators.css?v=20261215-collab-overview-5',
-  './js/collaborator.js?v=20261215-collab-overview-5',
+  './css/collaborators.css?v=20261215-collab-received-6',
+  './js/collaborator.js?v=20261215-collab-received-6',
   './js/collaborator-admin.js?v=20261215-collab-list-1',
   './css/admin.css?v=20261215-driver-cash-visible-2',
   './css/workflows.css?v=20261212-driver-tours-1',
