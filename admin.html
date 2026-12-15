@@ -22,7 +22,7 @@
   <script src="js/admin-bell.js?v=2" defer></script>
   <script src="js/admin.js?v=20261215-driver-cash-visible-2" defer></script>
   <script src="js/collaborator-admin.js?v=20261215-collab-list-1" defer></script>
-  <script src="js/admin-tabs.js?v=20261215-driver-cash-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261215-driver-detail-2" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -572,7 +572,6 @@
               <nav class="orders-workflow-tabs admin-subview-tabs" data-subview-tabs="drivers" aria-label="Vues des livreurs" role="tablist">
                 <button id="driversTabList" class="orders-workflow-tab is-active" type="button" data-subview-target="drivers:list" role="tab" aria-controls="driversViewList" aria-selected="true">Liste des livreurs</button>
                 <button id="driversTabCreate" class="orders-workflow-tab" type="button" data-subview-target="drivers:create" role="tab" aria-controls="driversViewCreate" aria-selected="false">Créer un livreur</button>
-                <button id="driversTabDetail" class="orders-workflow-tab" type="button" data-subview-target="drivers:detail" role="tab" aria-controls="driversViewDetail" aria-selected="false">Fiche livreur</button>
               </nav>
 
               <section id="driversViewList" class="admin-subview-view" data-subview="drivers:list" role="tabpanel" aria-labelledby="driversTabList">
@@ -597,7 +596,7 @@
               </form>
               </section>
 
-              <section id="driversViewDetail" class="admin-subview-view" data-subview="drivers:detail" role="tabpanel" aria-labelledby="driversTabDetail" hidden>
+              <section id="driversViewDetail" class="admin-subview-view" data-subview="drivers:detail" role="tabpanel" aria-label="Fiche livreur" hidden>
               <p class="empty-state" id="driverDetailEmpty">Sélectionne un livreur dans l’onglet « Livreurs » pour afficher sa fiche.</p>
               <section class="driver-detail" id="driverDetail" hidden aria-live="polite">
                 <div class="driver-detail-heading">
