@@ -1740,3 +1740,12 @@
 .driver-cash-entry small{display:block;margin-top:3px;font-size:11px}
 .driver-cash-entry p{grid-column:1/-1}
 @media(max-width:850px){.driver-detail-layout{grid-template-columns:minmax(0,1fr);gap:10px}.driver-cash-sidebar{grid-row:1;padding:13px}.driver-cash-entries{max-height:260px}}
+
+/* Soldes des caisses dans la liste des livreurs. */
+.driver-cash-overview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;margin:0 0 12px;border:1px solid #375579;border-radius:12px;background:linear-gradient(115deg,#203954,#142238);color:#e5edf8}
+.driver-cash-overview small,.driver-cash-overview strong,.driver-list-cash small,.driver-list-cash strong,.driver-list-identity>small{display:block}
+.driver-cash-overview small,.driver-list-cash small,.driver-list-identity>small{color:#a8b9cf;font-size:11px}
+.driver-cash-overview strong{font-size:14px}.driver-cash-overview b{font-size:20px;color:#d4c4ff;text-align:right}
+.driver-list-card{display:flex!important;flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+.driver-list-identity{min-width:0}.driver-list-cash{text-align:right;flex-shrink:0}.driver-list-cash strong{font-size:15px;color:#d4c4ff}
+@media(max-width:600px){.driver-cash-overview{padding:10px}.driver-cash-overview b{font-size:17px}.driver-list-cash strong{font-size:14px}}
