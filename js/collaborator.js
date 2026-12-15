@@ -57,7 +57,15 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const total=supplies.reduce((sum,e)=>sum+Number(e.amount_cents),0);
     $('collabSuppliedTotal').textContent=money(allEntries.filter(e=>e.kind==='supply').reduce((n,e)=>n+Number(e.amount_cents),0));
     const last=allEntries.filter(e=>e.kind==='supply').reduce((latest,e)=>!latest||new Date(e.created_at)>new Date(latest.created_at)?e:latest,null);
-    $('collabLastSupply').textContent=last?dateLabel.format(new Date(last.created_at))+' · '+money(last.amount_cents):'Aucune fourniture';
+    $('collabLastSupply').textContent=last?money(last.amount_cents):'—';
+    const latestTarget=$('collabLatestItems');
+    if(!last){latestTarget.textContent='Aucune fourniture enregistrée.';}
+    else{
+      const quantity=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:3});
+      latestTarget.innerHTML='<p class="collab-latest-date">'+esc(dateLabel.format(new Date(last.created_at)))+'</p>'+
+        '<ul class="collab-latest-list">'+(last.collaborator_items||[]).map(i=>'<li><span><b>'+esc(i.products?.name||'Produit')+'</b><small>'+esc(quantity.format(Number(i.quantity)))+' '+esc(i.products?.unit||'')+' · '+money(i.unit_price_cents)+' / unité</small></span><strong>'+money(Math.round(Number(i.quantity)*Number(i.unit_price_cents)))+'</strong></li>').join('')+'</ul>'+
+        (last.note?'<p class="collab-latest-note">'+esc(last.note)+'</p>':'');
+    }
     const products=new Map();
     for(const entry of supplies)for(const item of entry.collaborator_items||[]){
       const name=item.products?.name||'Produit';

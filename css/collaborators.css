@@ -70,3 +70,18 @@
 .collab-last-supply strong{font-size:13px;color:#d4c4ff}
 .collab-donut::after{content:"";width:64%;aspect-ratio:1;border-radius:50%;background:#142236}
 @media(max-width:600px){.collab-chart-controls select{width:100%}}
+
+/* Filtre compact réservé au graphique et fiche de dernière fourniture. */
+.collab-chart-controls{justify-content:flex-end;gap:6px;margin-top:8px;padding:0;border:0}
+.collab-chart-controls label{font-size:11px}
+.collab-chart-controls select{width:auto;min-height:30px;padding:4px 8px;border-radius:8px;font-size:11px}
+.collab-latest-card{margin-top:14px;padding:16px;border:1px solid #375579;border-radius:14px;background:linear-gradient(135deg,#20364e,#111c2e);color:#e5edf8}
+.collab-latest-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.collab-latest-heading small{font-size:9px;letter-spacing:.1em;color:#a8b9cf;font-weight:700}
+.collab-latest-heading h3{margin:4px 0;color:#edf4fc;font-size:16px}
+.collab-latest-heading>strong{color:#d4c4ff;font-size:18px;white-space:nowrap}
+.collab-latest-date,.collab-latest-note{color:#a8b9cf;font-size:12px;margin:6px 0 10px}
+.collab-latest-list{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.collab-latest-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border:1px solid #30445e;border-radius:9px;background:#142236}
+.collab-latest-list small{display:block;color:#a8b9cf;font-size:11px;margin-top:3px}
+.collab-latest-list strong{color:#d4c4ff;white-space:nowrap;font-size:13px}
