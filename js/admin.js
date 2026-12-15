@@ -640,7 +640,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const drivers=data||[];
     driversCache=drivers.filter(d=>d.active);
     document.getElementById('statDrivers').textContent=drivers.filter(d=>d.active).length;
-    list.innerHTML=drivers.length?drivers.map(d=>`<li class="driver-list-item"><button type="button" class="driver-list-card" data-driver-detail="${escape(d.id)}" aria-label="Ouvrir la fiche de ${escape(d.full_name)}"><span class="driver-list-identity"><span class="driver-card-heading"><strong>${escape(d.full_name)}</strong><i class="${d.active?'is-active':'is-inactive'}">${d.active?'Actif':'Inactif'}</i></span><small>${escape(d.username || 'Ancien compte e-mail')}</small></span><span class="driver-list-cash"><small>En caisse</small><strong data-driver-cash>—</strong></span></button></li>`).join(''):'<li>Aucun profil livreur.</li>';
+    list.innerHTML=drivers.length?drivers.map(d=>`<li class="driver-list-item"><button type="button" class="driver-list-card" data-driver-detail="${escape(d.id)}" aria-label="Ouvrir la fiche de ${escape(d.full_name)}"><span class="driver-list-identity"><span class="driver-card-heading"><strong>${escape(d.full_name)}</strong><i class="${d.active?'is-active':'is-inactive'}">${d.active?'Actif':'Inactif'}</i></span><small>${escape(d.username || 'Ancien compte e-mail')}</small></span><span class="driver-list-cash"><small>En caisse</small><strong data-driver-cash>Chargement…</strong></span></button></li>`).join(''):'<li>Aucun profil livreur.</li>';
     const options=driversCache.map(d=>`<option value="${escape(d.id)}">${escape(d.full_name)}</option>`).join('');
     ['tourDriver','assignDriver'].forEach(id=>{
       const select=document.getElementById(id);
@@ -651,10 +651,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     document.getElementById('stockDriver').innerHTML=options||'<option value="">Aucun livreur actif</option>';
     refreshTourOptions();
-    const totalNode=document.getElementById('driversCashTotal');
-    totalNode.textContent=drivers.length?'Chargement…':euros(0);
     // Use the same authoritative balance calculation as the individual driver sheet.
-    let total=0,unavailable=false;
+
     for(let i=0;i<drivers.length;i+=8){
       const batch=drivers.slice(i,i+8);
       const results=await Promise.all(batch.map(async d=>{
@@ -665,12 +663,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       for(const r of results){
         const node=list.querySelector(`[data-driver-detail="${CSS.escape(r.id)}"] [data-driver-cash]`);
         const value=r.value==null?NaN:Number(r.value);
-        if(!Number.isFinite(value)){unavailable=true;if(node)node.textContent='Indisponible';}
-        else{total+=value;if(node)node.textContent=euros(value);}
+        if(!Number.isFinite(value)){if(node)node.textContent='Indisponible';}
+        else{if(node)node.textContent=euros(value);}
       }
     }
     if(generation!==driverCashListGeneration)return;
-    totalNode.textContent=unavailable?'Total indisponible':euros(total);
+
   }
 
   let selectedDriverId=null;
