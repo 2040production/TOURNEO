@@ -24,8 +24,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
   $('collabLogout').onclick=async()=>{await db.auth.signOut();location.replace('index.html');};
   document.querySelectorAll('[data-collab-tab]').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('[data-collab-view]').forEach(v=>v.hidden=v.dataset.collabView!==b.dataset.collabTab);
-    document.querySelectorAll('[data-collab-tab]').forEach(t=>t.classList.toggle('is-active',t===b));
+    document.querySelectorAll('[data-collab-tab]').forEach(t=>{const active=t.dataset.collabTab===b.dataset.collabTab;t.classList.toggle('is-active',active);if(active)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});
+    if(b.closest('.collab-mobile-nav'))window.scrollTo({top:0,behavior:'smooth'});
   });
+  document.querySelectorAll('[data-tool-tab]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('[data-tool-view]').forEach(v=>v.hidden=v.dataset.toolView!==b.dataset.toolTab);
+    document.querySelectorAll('[data-tool-tab]').forEach(t=>{const active=t===b;t.classList.toggle('is-active',active);t.setAttribute('aria-selected',String(active));});
+  });
+  document.querySelector('[data-collab-tab="summary"]')?.click();
   const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement',adjustment:'Correction'};
   async function load(){
     const [{data:entries,error},{data:note},{data:orders,error:orderError}]=await Promise.all([
@@ -67,10 +73,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
   // Internal chat uses the existing participant-scoped conversations.
   let selected=null,selectedChat=null;
   const chatTab=document.querySelector('[data-collab-tab="chat"]');
-  const chatBadge=document.createElement('span');chatBadge.className='tab-badge';chatBadge.hidden=true;chatTab?.append(chatBadge);
+  const chatBadges=[...document.querySelectorAll('[data-collab-tab="chat"]')].map(tab=>{
+    const badge=document.createElement('span');badge.className='tab-badge';badge.hidden=true;tab.append(badge);return badge;
+  });
   async function unread(){
     const r=await db.rpc('internal_chat_unread_count');if(r.error)return;
-    const n=Number(r.data)||0;chatBadge.hidden=!n;chatBadge.textContent=n>99?'99+':String(n);
+    const n=Number(r.data)||0;chatBadges.forEach(b=>{b.hidden=!n;b.textContent=n>99?'99+':String(n);});
   }
   async function chats(){
     const {data,error}=await db.from('internal_chats').select('id,participant_a,participant_a_name,participant_b_name,status').order('updated_at',{ascending:false});

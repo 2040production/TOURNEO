@@ -21,3 +21,18 @@
 
 .collab-person>span{min-width:0}.collab-person-balance{text-align:right;flex-shrink:0}.collab-person-balance strong{color:#c5b5ff}.collab-person:hover,.collab-person:focus-visible{border-color:#718ac1;background:linear-gradient(135deg,#20364e,#142239)}
 #collabBackToList{margin-bottom:14px}
+
+/* Navigation fixe du collaborateur sur mobile. */
+.collab-mobile-nav{display:none}
+.collab-tools [data-tool-view][hidden]{display:none!important}
+.collab-tools{grid-template-columns:minmax(0,1fr)}
+.collab-tool-tabs{display:flex;gap:8px;margin:12px 0}
+@media(max-width:700px){
+ .collaborator-shell #collabNav{display:none!important}
+ .collaborator-shell{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+ .collab-mobile-nav{position:fixed;z-index:50;left:8px;right:8px;bottom:max(7px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:6px;border:1px solid #293650;border-radius:16px;background:rgba(10,17,31,.97);box-shadow:0 12px 32px #0006;backdrop-filter:blur(16px)}
+ .collab-mobile-nav button{min-width:0;min-height:54px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:4px 1px;border:1px solid transparent;border-radius:10px;background:transparent;color:#aab7cd}
+ .collab-mobile-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .collab-mobile-nav span{font-size:clamp(7px,2.1vw,10px);white-space:nowrap}
+ .collab-mobile-nav button.is-active{color:#c6b5ff;background:#262345;border-color:#66569b}
+}

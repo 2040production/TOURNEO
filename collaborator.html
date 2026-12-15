@@ -2,10 +2,10 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020"><title>Espace collaborateur · TOURNEO</title>
 <link rel="icon" href="assets/tourneo.svg"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/admin.css?v=20261215-collaborators-1">
-<link rel="stylesheet" href="css/collaborators.css?v=1">
+<link rel="stylesheet" href="css/collaborators.css?v=20261215-collab-nav-2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js" defer></script><script src="js/supabase.js" defer></script>
-<script src="js/chat-media.js?v=20261212-chat-media-1" defer></script><script src="js/feedback.js" defer></script><script src="js/collaborator.js?v=20261215-useful-bells-1" defer></script>
+<script src="js/chat-media.js?v=20261212-chat-media-1" defer></script><script src="js/feedback.js" defer></script><script src="js/collaborator.js?v=20261215-collab-nav-2" defer></script>
 <link rel="stylesheet" href="css/role-bell.css?v=1"><script src="js/role-bell.js?v=1" defer></script></head><body class="admin-body"><main class="admin-shell collaborator-shell">
 <header class="admin-topbar"><a class="admin-brand" href="collaborator.html"><span class="brand-icon">T</span><span><strong>TOURNEO</strong><small>Espace collaborateur</small></span></a>
 <div class="admin-user"><span id="collabName">Connexion…</span><button class="secondary-btn" id="collabLogout" type="button">Déconnexion</button></div></header>
@@ -24,8 +24,9 @@
 <section class="panel admin-panel" data-collab-view="finance" hidden><h2>Historique financier</h2><div id="collabFinance"></div></section>
 <section class="panel admin-panel" data-collab-view="chat" hidden><h2>Discussion interne</h2><div id="collabChatList"></div><div id="collabChatThread"></div></section>
 <section class="panel admin-panel" data-collab-view="tools" hidden><h2>Mes outils</h2>
-<div class="collab-tools"><section><h3>Calculatrice</h3><div id="calcDisplay" class="calc-display" aria-live="polite">0</div>
+<div class="collab-tool-tabs" role="tablist" aria-label="Mes outils"><button type="button" class="orders-workflow-tab is-active" data-tool-tab="calculator" role="tab" aria-selected="true">Calculatrice</button><button type="button" class="orders-workflow-tab" data-tool-tab="notes" role="tab" aria-selected="false">Bloc-notes</button></div><div class="collab-tools"><section data-tool-view="calculator"><h3>Calculatrice</h3><div id="calcDisplay" class="calc-display" aria-live="polite">0</div>
 <div class="calc-keys" id="calcKeys"></div></section>
-<section><h3>Bloc-notes privé</h3><textarea id="collabNote" maxlength="20000" rows="10" placeholder="Tes notes personnelles"></textarea>
+<section data-tool-view="notes" hidden><h3>Bloc-notes privé</h3><textarea id="collabNote" maxlength="20000" rows="10" placeholder="Tes notes personnelles"></textarea>
 <button class="primary-btn" id="saveCollabNote" type="button">Enregistrer la note</button></section></div></section>
+<nav id="collabMobileNav" class="collab-mobile-nav" aria-label="Navigation collaborateur"><button type="button" data-collab-tab="summary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 14l4-4 3 3 6-7"/></svg><span>Vue générale</span></button><button type="button" data-collab-tab="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M9 3h6v4H9zM8 11h8M8 15h8"/></svg><span>Commandes</span></button><button type="button" data-collab-tab="stock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 5 9-5V8M12 13v9"/></svg><span>Marchandises</span></button><button type="button" data-collab-tab="finance"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span>Finances</span></button><button type="button" data-collab-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9 10 10 0 0 1-4-1l-5 2 2-5a9 9 0 1 1 16-5Z"/></svg><span>Discussion</span></button><button type="button" data-collab-tab="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6a5 5 0 0 0-6 6l-5 5 4 4 5-5a5 5 0 0 0 6-6l-4 3-3-3 3-4Z"/></svg><span>Outils</span></button></nav>
 </main></body></html>
