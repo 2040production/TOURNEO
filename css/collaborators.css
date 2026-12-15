@@ -18,3 +18,6 @@
 #collabChatList{display:grid;gap:.4rem;margin-bottom:1rem}
 #collabChatThread textarea{width:100%;box-sizing:border-box}
 @media(max-width:650px){.collab-tools,.collab-line{grid-template-columns:1fr}.collab-record{align-items:flex-start;flex-direction:column}.collab-person{min-height:48px}.collaborator-shell .orders-workflow-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.collab-person>span{min-width:0}.collab-person-balance{text-align:right;flex-shrink:0}.collab-person-balance strong{color:#c5b5ff}.collab-person:hover,.collab-person:focus-visible{border-color:#718ac1;background:linear-gradient(135deg,#20364e,#142239)}
+#collabBackToList{margin-bottom:14px}

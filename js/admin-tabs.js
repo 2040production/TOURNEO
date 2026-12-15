@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     const tablist = document.querySelector(`[data-subview-tabs="${group}"]`);
     tablist?.querySelectorAll('[data-subview-target]').forEach(button => {
-      const active = button.dataset.subviewTarget === key;
+      const active = button.dataset.subviewTarget === (group==='collaborators'&&view==='detail'?'collaborators:list':key);
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-selected', String(active));
       button.tabIndex = active ? 0 : -1;

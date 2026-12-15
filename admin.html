@@ -9,7 +9,7 @@
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin.css?v=20261215-driver-cash-1">
-  <link rel="stylesheet" href="css/collaborators.css?v=1">
+  <link rel="stylesheet" href="css/collaborators.css?v=20261215-collab-list-1">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -19,7 +19,7 @@
   <script src="js/realtime-lifecycle.js?v=1" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
   <script src="js/admin.js?v=20261215-driver-cash-1" defer></script>
-  <script src="js/collaborator-admin.js?v=1" defer></script>
+  <script src="js/collaborator-admin.js?v=20261215-collab-list-1" defer></script>
   <script src="js/admin-tabs.js?v=20261215-driver-cash-1" defer></script>
 </head>
 <body class="admin-body">
@@ -517,7 +517,6 @@
   <nav class="orders-workflow-tabs" data-subview-tabs="collaborators" role="tablist">
     <button class="orders-workflow-tab is-active" data-subview-target="collaborators:list" type="button" role="tab">Liste</button>
     <button class="orders-workflow-tab" data-subview-target="collaborators:create" type="button" role="tab">Créer un compte</button>
-    <button class="orders-workflow-tab" data-subview-target="collaborators:detail" type="button" role="tab">Fiche</button>
   </nav>
   <section class="admin-subview-view" data-subview="collaborators:list"><div id="collabAdminList">Chargement…</div></section>
   <section class="admin-subview-view" data-subview="collaborators:create" hidden>
@@ -531,6 +530,7 @@
   <section class="admin-subview-view" data-subview="collaborators:detail" hidden>
     <p id="collabAdminEmpty">Sélectionne un collaborateur.</p>
     <div id="collabAdminDetail" hidden>
+      <button class="secondary-btn" id="collabBackToList" type="button">Retour aux collaborateurs</button>
       <div class="panel-heading"><div><h3 id="collabAdminTitle"></h3><p>Solde dû · <strong id="collabAdminBalance"></strong></p></div>
       <button class="secondary-btn" id="collabOpenChat" type="button">Envoyer un chat</button></div>
       <h3>Commandes attribuées</h3><div id="collabAssignedOrders"></div>

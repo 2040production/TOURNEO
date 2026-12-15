@@ -16,7 +16,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     });
   }
   let selected=null,products=[],people=[],revision=0;
-  const tab=v=>document.querySelector('[data-subview-target="collaborators:'+v+'"]')?.click();
+  const tab=v=>document.dispatchEvent(new CustomEvent('admin:select-subview',{detail:{group:'collaborators',view:v}}));
+  $('collabBackToList').onclick=()=>{selected=null;++revision;tab('list');void list();};
   function line(){
     const row=document.createElement('div');row.className='collab-line';
     row.innerHTML='<label>Produit<select required class="collab-product"><option value="">Choisir un produit</option>'+products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit)+'</option>').join('')+'</select></label><label>Quantité<input class="collab-qty" type="number" min="0.001" step="0.001" required></label><label>Prix par unité (€)<input class="collab-price" type="number" min="0" step="0.01" required></label><button class="secondary-btn" type="button" aria-label="Retirer ce produit">×</button>';
@@ -28,13 +29,23 @@ document.addEventListener('DOMContentLoaded',()=>{
     $('collabSupplyFields').querySelectorAll('input,select').forEach(e=>e.disabled=!supply);
     $('collabEntryForm').elements.amount.disabled=supply;$('collabEntryForm').elements.amount.required=!supply;
   }
+  async function allBalances(){
+    const balances=new Map();let start=0;
+    while(true){
+      const {data,error}=await db.from('collaborator_entries').select('id,collaborator_id,amount_cents').order('id').range(start,start+999);
+      if(error)return {balances,error};
+      for(const row of data||[])balances.set(row.collaborator_id,(balances.get(row.collaborator_id)||0)+Number(row.amount_cents));
+      if(!data||data.length<1000)return {balances,error:null};
+      start+=1000;
+    }
+  }
   async function list(){
-    const [{data,error},{data:p}]=await Promise.all([
+    const [{data,error},{data:p},{balances,error:balanceError}]=await Promise.all([
       db.from('profiles').select('id,full_name,username,active').eq('role','collaborator').order('full_name'),
-      db.from('products').select('id,name,unit').eq('active',true).order('name')]);
+      db.from('products').select('id,name,unit').eq('active',true).order('name'),allBalances()]);
     if(error){$('collabAdminList').textContent='Chargement impossible.';return;}
     people=data||[];products=p||[];
-    $('collabAdminList').innerHTML=people.map(p=>'<button class="collab-person" type="button" data-person="'+esc(p.id)+'"><strong>'+esc(p.full_name)+'</strong><small>'+esc(p.username||'')+(p.active?'':' · Inactif')+'</small></button>').join('')||'<p class="empty-state">Aucun collaborateur enregistré.</p>';
+    $('collabAdminList').innerHTML=people.map(p=>'<button class="collab-person" type="button" data-person="'+esc(p.id)+'"><span><strong>'+esc(p.full_name)+'</strong><small>'+esc(p.username||'')+(p.active?'':' · Inactif')+'</small></span><span class="collab-person-balance"><small>Solde dû</small><strong>'+(balanceError?'Indisponible':money(balances.get(p.id)||0))+'</strong></span></button>').join('')||'<p class="empty-state">Aucun collaborateur enregistré.</p>';
     $('collabAdminList').querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>open(b.dataset.person));
   }
   async function open(id){
@@ -98,5 +109,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   };
   $('collabOpenChat').onclick=()=>selected&&document.dispatchEvent(new CustomEvent('tourneo:collab-chat',{detail:selected}));
   document.querySelector('[data-tab-target="collaborators"]')?.addEventListener('click',()=>void list());
+  document.querySelector('[data-subview-target="collaborators:list"]')?.addEventListener('click',()=>{selected=null;++revision;void list();});
   void list();
 });
