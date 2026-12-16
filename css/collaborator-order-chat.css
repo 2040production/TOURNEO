@@ -1,1 +1,3 @@
 .collab-order-chat{width:min(92vw,480px);max-height:85dvh}.collab-order-chat header{display:flex;align-items:center;justify-content:space-between}.collab-chat-list{max-height:45dvh;overflow:auto;display:grid;gap:8px;margin:12px 0}.collab-chat-list article{background:#24233b;border:1px solid #494264;border-radius:12px;padding:12px;overflow-wrap:anywhere}.collab-chat-list small{display:block;color:#b9b2d8}.collab-chat-list p{margin:5px 0}.collab-order-chat form{display:grid;gap:8px}.collab-order-chat form[hidden]{display:none}.collab-order-chat textarea{min-height:70px;width:100%}
+
+#driverActionFeedback:not([hidden]){background:#402334;color:#ffd9e2;border:1px solid #db718d;padding:12px;border-radius:10px;overflow-wrap:anywhere}

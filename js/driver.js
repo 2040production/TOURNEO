@@ -307,7 +307,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
         const synced=await syncCustomerOrderStatus();
         say(synced?'Livraison démarrée. Le client et le tableau admin sont à jour.':'Livraison démarrée dans TOURNEO ; la mise à jour du compte CALI29 est en attente de reprise.');await load();return;
       }
-      pendingOrderAction={id:actionButton.dataset.id,status};
+      pendingOrderAction={id:actionButton.dataset.id,status,source:bellOrders.find(o=>o.id===actionButton.dataset.id)?.source_system};
       document.getElementById('driverActionFeedback').hidden=true;
       const needsAmount=status==='delivered',needsReason=['not_delivered','cancelled'].includes(status);
       document.getElementById('driverActionTitle').textContent=status==='delivered'?'Confirmer la livraison':status==='cancelled'?'Annuler cette commande':'Signaler une non-livraison';
@@ -356,14 +356,18 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const feedback=document.getElementById('driverActionFeedback');
     const formError=message=>{feedback.textContent=message;feedback.hidden=false;};
     if(amount!==null&&(!Number.isFinite(amount)||amount<0))return formError('Saisis un montant encaissé valide.');
-    const isCollaborator=collaboratorOrders.has(pendingOrderAction.id)&&pendingOrderAction.status==='delivered';
-    const {error}=isCollaborator
-      ?await db.rpc('driver_declare_collaborator_delivery',{p_order:pendingOrderAction.id,p_amount_cents:Math.round(amount*100)})
-      :await db.rpc('record_order_outcome',{p_order_id:pendingOrderAction.id,p_status:pendingOrderAction.status,p_collected_amount:amount,p_reason:reason,p_action_id:crypto.randomUUID()});
+    const isCollaborator=pendingOrderAction.source==='collaborator'&&pendingOrderAction.status==='delivered';
+    const submit=actionForm.querySelector('[type=submit]');submit.disabled=true;
+    let error;
+    try{
+      ({error}=isCollaborator
+        ?await db.rpc('driver_declare_collaborator_delivery',{p_order:pendingOrderAction.id,p_amount_cents:Math.round(amount*100)})
+        :await db.rpc('record_order_outcome',{p_order_id:pendingOrderAction.id,p_status:pendingOrderAction.status,p_collected_amount:amount,p_reason:reason,p_action_id:crypto.randomUUID()}));
+    }catch(e){error=e;}finally{submit.disabled=false;}
     if(error){
       console.error(error);
       const labels={invalid_amount:'Saisis un montant positif inférieur ou égal au total de la commande.',order_not_available:'La commande doit être en livraison et affectée à ton compte.',declaration_already_pending:'Une déclaration est déjà en attente de validation admin.',active_user_required:'Reconnecte-toi pour déclarer le paiement.',delivery_reason_required:'Le motif est obligatoire.'};
-      return formError(labels[error.message]||'Envoi impossible : '+error.message);
+      return formError(labels[error.message]||('Envoi impossible'+(error.code?' ('+error.code+')':'')+' : '+(error.message||'connexion interrompue')));
     }
     const completedStatus=pendingOrderAction.status;closeActionDialog();
     if(isCollaborator){say('Montant transmis à l’administration pour validation.');await load();return;}
