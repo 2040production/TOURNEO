@@ -94,9 +94,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
       const saved=$('collabSaveAddress').checked;
       requestKey=null;cart.length=0;requestLines.replaceChildren();requestLine();renderRequestCart();
       $('collabSaveAddress').checked=false;
-      showResult(saved?'Demande envoyée. Adresse mémorisée pour la prochaine commande.':'Demande envoyée pour validation.');
+      showResult(saved?'✓ Commande envoyée et adresse enregistrée. Elle sera préremplie à ta prochaine commande.':'✓ Demande envoyée pour validation.');
       await loadRequests();
       document.querySelector('[data-request-tab="history"]')?.click();
+      feedback.scrollIntoView({block:'nearest',behavior:'smooth'});
     }catch(error){showResult('Envoi impossible. Vérifie ta connexion et réessaie.',true);}
     finally{b.disabled=false;b.textContent='Envoyer la demande';}
   };
