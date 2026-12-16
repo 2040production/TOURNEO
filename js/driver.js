@@ -308,9 +308,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
         say(synced?'Livraison démarrée. Le client et le tableau admin sont à jour.':'Livraison démarrée dans TOURNEO ; la mise à jour du compte CALI29 est en attente de reprise.');await load();return;
       }
       pendingOrderAction={id:actionButton.dataset.id,status};
+      document.getElementById('driverActionFeedback').hidden=true;
       const needsAmount=status==='delivered',needsReason=['not_delivered','cancelled'].includes(status);
       document.getElementById('driverActionTitle').textContent=status==='delivered'?'Confirmer la livraison':status==='cancelled'?'Annuler cette commande':'Signaler une non-livraison';
       document.getElementById('driverActionDescription').textContent=needsAmount?'Indique la somme réellement encaissée.':needsReason?'Un motif est obligatoire et sera visible par l’administration.':'Confirmer le changement de statut.';
+      if(needsAmount&&collaboratorOrders.has(actionButton.dataset.id)){
+        document.getElementById('driverActionTitle').textContent='Déclarer le paiement de '+(bellOrders.find(o=>o.id===actionButton.dataset.id)?.customer_name||'du collaborateur');
+        document.getElementById('driverActionDescription').textContent='Saisis la somme remise au livreur par le collaborateur. Après validation admin, elle réduira sa dette et alimentera la caisse du livreur.';
+      }
       document.getElementById('driverAmountField').hidden=!needsAmount;
       document.getElementById('driverAmountField').querySelector('input').required=needsAmount;
       document.getElementById('driverReasonField').hidden=!needsReason;
@@ -348,12 +353,18 @@ document.addEventListener('DOMContentLoaded',async()=>{
     if(selectedReason==='Autre'&&!comment)return say('Précise le motif choisi « Autre ».',true);
     const reason=selectedReason==='Autre'?comment:comment?`${selectedReason} — ${comment}`:selectedReason;
     const amount=pendingOrderAction.status==='delivered'?Number(String(data.get('amount')).replace(',','.')):null;
-    if(amount!==null&&(!Number.isFinite(amount)||amount<0))return say('Saisis un montant encaissé valide.',true);
+    const feedback=document.getElementById('driverActionFeedback');
+    const formError=message=>{feedback.textContent=message;feedback.hidden=false;};
+    if(amount!==null&&(!Number.isFinite(amount)||amount<0))return formError('Saisis un montant encaissé valide.');
     const isCollaborator=collaboratorOrders.has(pendingOrderAction.id)&&pendingOrderAction.status==='delivered';
     const {error}=isCollaborator
       ?await db.rpc('driver_declare_collaborator_delivery',{p_order:pendingOrderAction.id,p_amount_cents:Math.round(amount*100)})
       :await db.rpc('record_order_outcome',{p_order_id:pendingOrderAction.id,p_status:pendingOrderAction.status,p_collected_amount:amount,p_reason:reason,p_action_id:crypto.randomUUID()});
-    if(error){console.error(error);return say(error.message?.includes('delivery_reason_required')?'Le motif est obligatoire.':'Action refusée. Vérifie la connexion et la migration métier.',true);}
+    if(error){
+      console.error(error);
+      const labels={invalid_amount:'Saisis un montant positif inférieur ou égal au total de la commande.',order_not_available:'La commande doit être en livraison et affectée à ton compte.',declaration_already_pending:'Une déclaration est déjà en attente de validation admin.',active_user_required:'Reconnecte-toi pour déclarer le paiement.',delivery_reason_required:'Le motif est obligatoire.'};
+      return formError(labels[error.message]||'Envoi impossible : '+error.message);
+    }
     const completedStatus=pendingOrderAction.status;closeActionDialog();
     if(isCollaborator){say('Montant transmis à l’administration pour validation.');await load();return;}
     const synced=await syncCustomerOrderStatus();
