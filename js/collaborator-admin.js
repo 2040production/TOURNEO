@@ -63,7 +63,17 @@ document.addEventListener('DOMContentLoaded',()=>{
     $('collabAdminHistory').innerHTML=(data||[]).map(e=>'<article class="collab-record"><div><strong>'+esc(labels[e.kind])+'</strong><small>'+esc(new Date(e.created_at).toLocaleString('fr-FR'))+' · '+esc(e.note)+'</small></div><b>'+money(e.amount_cents)+'</b></article>').join('')||'<p>Aucune opération.</p>';
     $('collabAssignedOrders').innerHTML=(assign||[]).map(a=>'<article class="collab-record"><div><strong>Commande #'+esc(a.orders?.order_number)+'</strong><small>'+esc(a.orders?.address)+' · '+esc(({assigned:'Attribuée',fulfilled:'Fournie',cancelled:'Retirée'})[a.status])+'</small></div>'+(a.status==='assigned'?'<div class="collab-actions"><button class="primary-btn" data-fulfill="'+esc(a.order_id)+'">Confirmer la fourniture</button><button class="secondary-btn" data-unassign="'+esc(a.order_id)+'">Retirer</button></div>':'')+'</article>').join('')||'<p>Aucune commande attribuée.</p>';
     $('collabAssignedOrders').querySelectorAll('[data-fulfill],[data-unassign]').forEach(b=>b.onclick=()=>orderAction(b.dataset.fulfill||b.dataset.unassign,!!b.dataset.fulfill));
-    await loadAvailable();
+    const {data:requests,error:requestError}=await db.from('collaborator_requests').select('id,items,amount_cents,status,created_at').eq('collaborator_id',id).order('created_at',{ascending:false});
+    if(rev!==revision)return;
+    const host=$('collabRequestsAdmin');
+    host.innerHTML=requestError?'Demandes indisponibles.':(requests||[]).map(r=>'<article class="collab-record"><div><strong>'+esc(({pending:'À valider',approved:'Validée',rejected:'Refusée'})[r.status])+'</strong><small>'+esc(new Date(r.created_at).toLocaleString('fr-FR'))+'</small><p>'+r.items.map(i=>esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)).join('<br>')+'</p></div><b>'+money(r.amount_cents)+'</b>'+(r.status==='pending'?'<div class="collab-actions"><button class="primary-btn" data-approve="'+esc(r.id)+'">Valider</button><button class="secondary-btn" data-reject="'+esc(r.id)+'">Refuser</button></div>':'')+'</article>').join('')||'Aucune demande.';
+    host.querySelectorAll('[data-approve],[data-reject]').forEach(b=>b.onclick=async()=>{
+      const approve=!!b.dataset.approve;
+      if(!await confirmAction(approve?'Valider la fourniture ? Le stock central sera débité et la dette augmentée.':'Refuser cette demande ?'))return;
+      b.disabled=true;const {error}=await db.rpc('admin_review_collaborator_request',{p_id:b.dataset.approve||b.dataset.reject,p_approve:approve});b.disabled=false;
+      if(error)return say(error.message==='insufficient_central_stock'?'Stock central insuffisant.':'Action refusée : '+error.message,true);
+      say(approve?'Fourniture validée.':'Demande refusée.');await open(id);
+    });
   }
   async function loadAvailable(){
     const [{data:orders,error},{data:cali,error:ce}]=await Promise.all([

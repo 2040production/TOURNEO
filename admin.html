@@ -21,7 +21,7 @@
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
   <script src="js/admin-bell.js?v=2" defer></script>
   <script src="js/admin.js?v=20261216-driver-bonus-source-1" defer></script>
-  <script src="js/collaborator-admin.js?v=20261215-collab-list-1" defer></script>
+  <script src="js/collaborator-admin.js?v=20261216-requests-1" defer></script>
   <script src="js/admin-tabs.js?v=20261215-driver-detail-2" defer></script>
 </head>
 <body class="admin-body">
@@ -542,8 +542,8 @@
       <button class="secondary-btn" id="collabBackToList" type="button">Retour aux collaborateurs</button>
       <div class="panel-heading"><div><h3 id="collabAdminTitle"></h3><p>Solde dû · <strong id="collabAdminBalance"></strong></p></div>
       <button class="secondary-btn" id="collabOpenChat" type="button">Envoyer un chat</button></div>
-      <h3>Commandes attribuées</h3><div id="collabAssignedOrders"></div>
-      <form class="admin-form" id="collabAssignForm">
+      <h3>Demandes du collaborateur</h3><div id="collabRequestsAdmin"></div>
+      <form class="admin-form" id="collabAssignForm" hidden style="display:none">
         <label>Commande disponible<select id="collabOrderSelect" required><option value="">Choisir une commande</option></select></label>
         <button class="primary-btn">Attribuer la commande</button>
         <small>Le stock et la dette seront mis à jour à la confirmation de la fourniture.</small>

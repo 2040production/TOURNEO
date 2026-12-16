@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="css/collaborators.css?v=20261215-collab-stock-balance-14">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js" defer></script><script src="js/supabase.js" defer></script>
-<script src="js/chat-media.js?v=20261212-chat-media-1" defer></script><script src="js/feedback.js" defer></script><script src="js/collaborator.js?v=20261215-collab-stock-balance-14" defer></script>
+<script src="js/chat-media.js?v=20261212-chat-media-1" defer></script><script src="js/feedback.js" defer></script><script src="js/collaborator.js?v=20261216-requests-1" defer></script>
 <link rel="stylesheet" href="css/role-bell.css?v=1"><script src="js/role-bell.js?v=1" defer></script></head><body class="admin-body"><main class="admin-shell collaborator-shell">
 <header class="admin-topbar"><a class="admin-brand" href="collaborator.html"><span class="brand-icon">T</span><span><strong>TOURNEO</strong><small>Espace collaborateur</small></span></a>
 <div class="admin-user"><span id="collabName">Connexion…</span><button class="secondary-btn" id="collabLogout" type="button">Déconnexion</button></div></header>
@@ -23,7 +23,11 @@
 <select id="collabChartPeriod" aria-label="Période du graphique"><option value="all">Tout</option><option value="30">30 jours</option><option value="7">7 jours</option><option value="month">Ce mois</option></select></div>
 </section>
 <section class="collab-latest-card" aria-labelledby="collabLatestTitle"><div class="collab-latest-heading"><div><small>APPROVISIONNEMENT</small><h3 id="collabLatestTitle">Dernière fourniture</h3></div><strong id="collabLastSupply" class="collab-supply-value">Chargement…</strong></div><div id="collabLatestItems"></div></section></section>
-<section class="panel admin-panel" data-collab-view="orders" hidden><h2>Mes commandes</h2><div id="collabOrders"></div></section>
+<section class="panel admin-panel" data-collab-view="orders" hidden><h2>Mes commandes</h2>
+<form class="admin-form" id="collabRequestForm"><h3>Passer une commande</h3><p>La fourniture et le solde seront mis à jour après validation par l’administration.</p>
+<div id="collabRequestLines"></div><button class="secondary-btn" id="collabRequestAdd" type="button">Ajouter un produit</button>
+<strong id="collabRequestTotal">Total estimé · 0 €</strong><button class="primary-btn" type="submit">Envoyer la demande</button></form>
+<h3>Mes demandes</h3><div id="collabRequests"></div></section>
 <section class="panel admin-panel" data-collab-view="stock" hidden><h2>Marchandises fournies</h2><div id="collabStock"></div><p class="collab-stock-total">Solde dû : <strong id="collabStockBalance">—</strong></p></section>
 <section class="panel admin-panel" data-collab-view="finance" hidden><h2>Historique financier</h2><div id="collabFinance"></div><p class="collab-finance-balance">Solde dû : <strong id="collabFinanceBalance">—</strong></p></section>
 <section class="panel admin-panel" data-collab-view="chat" hidden><h2>Discussion interne</h2><div id="collabChatList"></div><div id="collabChatThread"></div></section>

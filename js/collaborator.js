@@ -33,6 +33,33 @@ document.addEventListener('DOMContentLoaded',async()=>{
   });
   document.querySelector('[data-collab-tab="summary"]')?.click();
   const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement',adjustment:'Correction'};
+  let requestProducts=[],requestKey=null;
+  const requestLines=$('collabRequestLines');
+  function requestTotal(){
+    const total=[...requestLines.children].reduce((n,row)=>n+Number(row.querySelector('input').value||0)*Number(requestProducts.find(p=>p.id===row.querySelector('select').value)?.default_price||0),0);
+    $('collabRequestTotal').textContent='Total estimé · '+money(Math.round(total*100));
+  }
+  function requestLine(){
+    const row=document.createElement('div');row.className='collab-line';
+    row.innerHTML='<label>Produit<select required><option value="">Choisir</option>'+requestProducts.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit)+' · '+money(Number(p.default_price)*100)+'</option>').join('')+'</select></label><label>Quantité<input type="number" min="0.001" max="100000" step="0.001" required></label><button type="button" class="secondary-btn">×</button>';
+    row.querySelector('button').onclick=()=>{row.remove();requestTotal();};row.oninput=requestTotal;requestLines.append(row);
+  }
+  async function loadRequests(){
+    const {data,error}=await db.from('collaborator_requests').select('id,items,amount_cents,status,created_at').eq('collaborator_id',user.id).order('created_at',{ascending:false});
+    $('collabRequests').innerHTML=error?'Demandes indisponibles.':(data||[]).map(r=>'<article class="collab-record"><div><strong>'+esc(({pending:'En attente',approved:'Validée',rejected:'Refusée'})[r.status])+'</strong><small>'+esc(dateLabel.format(new Date(r.created_at)))+'</small><p>'+r.items.map(i=>esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)).join('<br>')+'</p></div><b>'+money(r.amount_cents)+'</b></article>').join('')||'Aucune demande.';
+  }
+  const {data:rp,error:pe}=await db.from('products').select('id,name,unit,default_price').eq('active',true).order('name');
+  if(pe)say('Catalogue indisponible.',true);else{requestProducts=rp||[];requestLine();}
+  $('collabRequestAdd').onclick=requestLine;
+  $('collabRequestForm').onsubmit=async e=>{
+    e.preventDefault();const f=e.currentTarget,items=[...requestLines.children].map(r=>({product_id:r.querySelector('select').value,quantity:Number(r.querySelector('input').value)}));
+    if(!items.length||new Set(items.map(i=>i.product_id)).size!==items.length)return say('Choisis des produits distincts.',true);
+    const b=f.querySelector('[type=submit]');b.disabled=true;requestKey ||= crypto.randomUUID();
+    const {error}=await db.rpc('request_collaborator_supply',{p_items:items,p_key:requestKey});b.disabled=false;
+    if(error)return say('Demande non envoyée : '+error.message,true);
+    requestKey=null;requestLines.replaceChildren();requestLine();requestTotal();say('Demande envoyée pour validation.');await loadRequests();
+  };
+  await loadRequests();
   async function readEntries(){
     const entries=[];
     for(let start=0;;start+=1000){
