@@ -124,6 +124,7 @@
 .collab-request-item b,.collab-request-summary>strong{color:#c4acff;white-space:nowrap}
 .collab-request-summary>strong{justify-self:end;font-size:1.2rem}
 .collab-request-item button{min-width:36px;padding:5px}
+.collab-request-item b{color:#fff}
 .request-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;margin:12px 0 20px;border:1px solid #344962;border-radius:14px;background:#101b2c}
 .request-tabs button{min-height:44px;padding:8px;border:1px solid transparent;border-radius:10px;background:transparent;color:#a8b9cf;font:inherit;font-weight:700;cursor:pointer}
 .request-tabs button.is-active{color:#fff;border-color:#8274cc;background:linear-gradient(120deg,#50467d,#302952);box-shadow:0 3px 12px #080e1b55}
@@ -134,7 +135,10 @@
 .request-heading p,.request-note{margin:0;color:#afbed3;line-height:1.5;font-size:13px}
 #collabRequestLines .collab-line{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin:0}
 #collabRequestForm select{min-height:46px;font-size:15px;background:#101c30;border-color:#465b7b}
-#collabRequestLines .collab-line>button{display:none}
+#collabRequestLines .collab-line>button,.collab-request-item button{display:inline-grid;place-items:center;min-width:36px;width:36px;height:36px;padding:0;border:1px solid #ff8296;border-radius:10px;background:#a72240;color:#fff;font-size:23px;font-weight:800;line-height:1;cursor:pointer}
+#collabRequestLines .collab-line{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 36px;align-items:end}
+#collabRequestLines .collab-line>button:hover,.collab-request-item button:hover{background:#d32f52}
+@media(max-width:540px){#collabRequestLines .collab-line{grid-template-columns:minmax(0,1fr) 36px}#collabRequestLines .collab-line label{grid-column:1}#collabRequestLines .collab-line>button{grid-column:2;grid-row:2}}
 #collabRequestAdd{border-color:#8274cc;background:#35305a;color:#e4dcff}
 .collab-request-summary{background:linear-gradient(135deg,#302b52,#18243a);border-color:#665a9a;margin:0}
 .collab-request-summary>strong{display:block;width:100%;padding-top:12px;border-top:1px solid #665a9a;text-align:right;color:#e0d4ff}

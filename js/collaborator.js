@@ -59,7 +59,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const tier=document.createElement('select');select.required=false;quantity.replaceWith(tier);
     select.onchange=()=>{tier.innerHTML='<option value="">Choisir le palier</option>'+requestTiers.filter(t=>t.product_id===select.value).sort((a,b)=>a.quantity-b.quantity).map(t=>'<option value="'+esc(t.quantity)+'">'+esc(t.quantity)+' '+esc(requestProducts.find(p=>p.id===select.value)?.unit)+' · '+money(t.total_cents)+'</option>').join('');requestTotal();};
     tier.className='request-tier';
-    row.querySelector('button').onclick=()=>{row.remove();requestTotal();};row.oninput=()=>requestTotal();requestLines.append(row);
+    const clear=row.querySelector('button');clear.setAttribute('aria-label','Effacer la sélection');clear.title='Effacer la sélection';
+    clear.onclick=()=>{select.value='';tier.innerHTML='<option value="">Choisir le palier</option>';requestTotal();};row.oninput=()=>requestTotal();requestLines.append(row);
   }
   async function loadRequests(){
     const {data,error}=await db.from('collaborator_requests').select('id,items,amount_cents,status,created_at').eq('collaborator_id',user.id).order('created_at',{ascending:false});
