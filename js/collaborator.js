@@ -37,11 +37,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const requestLines=$('collabRequestLines');
   function requestTotal(){
     const total=[...requestLines.children].reduce((n,row)=>n+Number(row.querySelector('input').value||0)*Number(requestProducts.find(p=>p.id===row.querySelector('select').value)?.default_price||0),0);
-    $('collabRequestTotal').textContent='Total estimé · '+money(Math.round(total*100));
+    $('collabRequestTotal').textContent='Total estimé · '+money(Math.round(total));
   }
   function requestLine(){
     const row=document.createElement('div');row.className='collab-line';
-    row.innerHTML='<label>Produit<select required><option value="">Choisir</option>'+requestProducts.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit)+' · '+money(Number(p.default_price)*100)+'</option>').join('')+'</select></label><label>Quantité<input type="number" min="0.001" max="100000" step="0.001" required></label><button type="button" class="secondary-btn">×</button>';
+    row.innerHTML='<label>Produit<select required><option value="">Choisir</option>'+requestProducts.filter(p=>Number(p.default_price)>0).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit)+' · '+money(Number(p.default_price))+'</option>').join('')+'</select></label><label>Quantité<input type="number" min="0.001" max="100000" step="0.001" required></label><button type="button" class="secondary-btn">×</button>';
     row.querySelector('button').onclick=()=>{row.remove();requestTotal();};row.oninput=requestTotal;requestLines.append(row);
   }
   async function loadRequests(){

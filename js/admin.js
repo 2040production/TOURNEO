@@ -610,6 +610,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       return `<li class="admin-product-row">
         <div class="admin-product-summary"><strong>${escape(p.name)}</strong><small>${formatted} ${escape(p.unit)} en réserve générale</small></div>
         <div class="admin-product-actions">
+          <label class="product-cost-field">Prix de fourniture € / ${escape(p.unit)}<input type="number" min="0.01" step="0.01" inputmode="decimal" value="${Number(p.default_price||0)>0?(Number(p.default_price)/100).toFixed(2):''}" placeholder="À renseigner" data-supply-price-for="${escape(p.id)}"></label>
+          <button class="secondary-btn" type="button" data-save-supply-price="${escape(p.id)}">Enregistrer le tarif</button>
           <label class="product-cost-field">Achat € / ${escape(p.unit)}<input type="number" min="0" step="0.01" inputmode="decimal" value="${escape(purchaseCost)}" placeholder="À renseigner" data-purchase-cost-for="${escape(p.id)}"></label>
           <button class="secondary-btn" type="button" data-save-purchase-cost="${escape(p.id)}">Enregistrer</button>
           ${p.active?`<button class="text-btn" type="button" data-restock-product="${escape(p.id)}">Ajouter du stock</button>`:'<small>Produit inactif</small>'}
@@ -1798,6 +1800,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('productsList').addEventListener('click',async event=>{
+    const supplyButton=event.target.closest('[data-save-supply-price]');
+    if(supplyButton){
+      const id=supplyButton.dataset.saveSupplyPrice;
+      const raw=document.querySelector(`[data-supply-price-for="${CSS.escape(id)}"]`)?.value;
+      const cents=Math.round(Number(raw)*100);
+      if(!Number.isSafeInteger(cents)||cents<=0)return say('Saisis un tarif de fourniture positif.',true);
+      supplyButton.disabled=true;
+      const {error}=await db.rpc('admin_set_collaborator_product_price',{p_id:id,p_cents:cents});
+      supplyButton.disabled=false;
+      if(error)return say('Tarif non enregistré : '+error.message,true);
+      await loadProducts();return say('Tarif de fourniture enregistré.');
+    }
     const saveButton=event.target.closest('[data-save-purchase-cost]');
     if(saveButton){
       const productId=saveButton.dataset.savePurchaseCost;
