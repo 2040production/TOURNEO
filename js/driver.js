@@ -271,7 +271,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
     if(stockError){document.getElementById('driverStock').innerHTML='<tr><td colspan="4">Stock indisponible.</td></tr>';return;}
 
     document.getElementById('driverStock').innerHTML=stock.length?stock.map(s=>`<tr class="driver-stock-row"><td data-label="Produit">${escape(s.products?.name||'Produit')} · ${escape(s.products?.unit||'')}</td><td data-label="En main">${escape(s.quantity_on_hand)}</td><td data-label="Réservé">${escape(s.quantity_reserved)}</td><td data-label="Disponible">${escape(Number(s.quantity_on_hand)-Number(s.quantity_reserved))}</td></tr>`).join(''):'<tr><td colspan="4">Aucun stock attribué.</td></tr>';
-    if(orderChatList&&collaboratorChatCards)orderChatList.insertAdjacentHTML('beforeend',collaboratorChatCards);
+    const collabList=document.getElementById('driverCollabOrderChatList');
+    if(collabList){collabList.innerHTML=collaboratorChatCards;collabList.closest('.driver-collab-order-chats').hidden=!collaboratorChatCards;}
   }
   document.getElementById('refreshDriver').addEventListener('click',load);
   document.getElementById('driverTours').addEventListener('click',async event=>{
@@ -325,12 +326,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
     }
     const chatButton=event.target.closest('.driver-chat-toggle');if(chatButton)await openOrderChat(chatButton);
   });
-  document.getElementById('driverOrderChatList')?.addEventListener('click',async event=>{
+  const handleOrderChatListClick=async event=>{
     const cb=event.target.closest('[data-collab-chat]');
     if(cb){await window.openCollaboratorOrderChat(cb.dataset.collabChat,'Discussion de la commande');
       await db.rpc('mark_collaborator_order_chat_read',{p_order:cb.dataset.collabChat});
       const {data}=await db.rpc('driver_collaborator_chat_notifications');collabNotices=data||[];collabUnread=collabNotices.length;updateDriverMessageBadge();return;}
-    const chatButton=event.target.closest('.driver-chat-toggle,.driver-order-chat-trigger');if(chatButton)openOrderChat(chatButton);});
+    const chatButton=event.target.closest('.driver-chat-toggle,.driver-order-chat-trigger');if(chatButton)openOrderChat(chatButton);};
+  document.getElementById('driverOrderChatList')?.addEventListener('click',handleOrderChatListClick);
+  document.getElementById('driverCollabOrderChatList')?.addEventListener('click',handleOrderChatListClick);
   const submitOrderChat=async event=>{
     const chatForm=event.target.closest('.driver-chat-form');if(chatForm){
       event.preventDefault();const panel=chatForm.closest('[data-order-chat-id]'),orderId=panel?.dataset.orderChatId;

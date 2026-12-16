@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     read.add(item.id);save();render();setOpen(false);
     document.querySelector(`[data-tab-target="${item.target}"]`)?.click();
     if(item.view)document.querySelector(`[data-order-view-target="${item.view}"]`)?.click();
+    if(item.id.startsWith('collab-payment:'))document.getElementById('collabDeliveryReviews')?.scrollIntoView({block:'center',behavior:'smooth'});
   });
   (async()=>{
     try{

@@ -167,3 +167,8 @@
 .collab-order-detail ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .collab-order-detail li{display:flex;justify-content:space-between;gap:12px;color:#cbd8e9;overflow-wrap:anywhere}
 .collab-order-detail .collab-actions select{min-width:0;max-width:100%}
+
+.collab-review-banner{margin:0 0 16px;padding:14px;border:1px solid #53688c;border-radius:14px;background:linear-gradient(125deg,#20324b,#152237);color:#e5edf8}
+.collab-review-banner[hidden]{display:none!important}
+.collab-review-banner h3{margin:0 0 8px;color:#d9ceff}
+.collab-review-banner .collab-record{margin:8px 0 0;background:#19273b;border:1px solid #405371;border-radius:12px}

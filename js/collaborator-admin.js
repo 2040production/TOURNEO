@@ -9,12 +9,13 @@ document.addEventListener('DOMContentLoaded',()=>{
   async function loadDeliveryReviews(){
     const host=$('collabDeliveryReviews');if(!host)return;
     const {data:ds,error}=await db.from('collaborator_delivery_declarations').select('order_id,amount_cents,declared_at').eq('status','pending').order('declared_at');
-    if(error){host.textContent='Déclarations indisponibles.';return;}
+    if(error){host.hidden=false;host.textContent='Déclarations indisponibles : '+error.message;return;}
     const snapshot=JSON.stringify((ds||[]).map(d=>[d.order_id,d.declared_at,d.amount_cents]));
     if(snapshot!==declarationSnapshot){declarationSnapshot=snapshot;document.dispatchEvent(new Event('tourneo:admin-bell-refresh'));}
     const badge=$('collabPendingCount');
     const requestCount=Number(badge?.dataset.requestCount||0);
     if(badge){badge.dataset.declarationCount=String(ds?.length||0);badge.textContent=String(requestCount+(ds?.length||0));badge.hidden=!(requestCount+(ds?.length||0));}
+    host.hidden=!ds?.length;
     if(!ds?.length){host.innerHTML='';return;}
     const {data:orders}=await db.from('orders').select('id,order_number,customer_name').in('id',ds.map(d=>d.order_id));
     const names=new Map((orders||[]).map(o=>[o.id,o]));
