@@ -691,16 +691,16 @@
                       <option value="payment">Verser une somme sur son salaire</option>
                     </select>
                   </label>
-                  <label>Origine du paiement
-                    <select name="paid_from_cash" id="driverPayrollPaymentSource">
-                      <option value="true">Depuis la caisse du livreur</option>
-                      <option value="false">Paiement externe (virement, etc.)</option>
+                    <label><span>Mode de versement de la prime</span>
+                      <select name="paid_from_cash" id="driverPayrollPaymentSource">
+                        <option value="true">Depuis la caisse du livreur</option>
+                        <option value="false">Versement externe (virement, etc.)</option>
                     </select>
                   </label>
                   <label>Montant (€)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="Ex. 100,00"></label>
                   <label>Note<input name="note" maxlength="250" placeholder="Ex. prime exceptionnelle"></label>
                   <button class="primary-btn" type="submit">Enregistrer le mouvement</button>
-                  <p class="admin-note">Une prime augmente le dû sans toucher à la caisse. Un paiement diminue le dû; la caisse n’est débitée que si l’origine sélectionnée est la caisse du livreur.</p>
+                  <p class="admin-note" id="driverPayrollMovementHelp">La prime est suivie à part du salaire restant dû. Choisis si elle est versée depuis la caisse du livreur ou à l’extérieur.</p>
                 </form>
                   <div class="admin-table-wrap">
                   <table class="admin-table"><thead><tr><th>Date</th><th>Mouvement</th><th>Période</th><th>Montant</th><th>Note</th></tr></thead>

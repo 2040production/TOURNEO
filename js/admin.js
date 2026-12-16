@@ -791,8 +791,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         ? 'Le salaire modifié s’appliquera aux périodes à venir. La date de début est verrouillée car l’historique a commencé.'
         : 'Le salaire est acquis par cycle mensuel. La date de début reste modifiable jusqu’à la première période.';
       payrollBody.innerHTML=payroll.entries?.length?payroll.entries.map(entry=>{
-        const label=entry.entry_type==='payment'&&entry.payment_source==='cash'?'Paiement depuis la caisse':entry.entry_type==='payment'&&entry.payment_source==='external'?'Paiement externe':entry.entry_type==='payment'&&entry.payment_source==='historical'?'Paiement antérieur':payrollTypeLabel[entry.entry_type]||entry.entry_type;
-        return `<tr><td>${date(entry.created_at)}</td><td>${escape(label)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${entry.entry_type==='payment'?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`;
+        const label=entry.entry_type==='payment'&&entry.payment_source==='cash'?'Paiement depuis la caisse':entry.entry_type==='payment'&&entry.payment_source==='external'?'Paiement externe':entry.entry_type==='payment'&&entry.payment_source==='historical'?'Paiement antérieur':entry.entry_type==='bonus'&&entry.bonus_source==='cash'?'Prime depuis la caisse':entry.entry_type==='bonus'&&entry.bonus_source==='external'?'Prime versée à l’extérieur':payrollTypeLabel[entry.entry_type]||entry.entry_type;
+        const amountPrefix=entry.entry_type==='payment'?'−':entry.entry_type==='salary'?'+':'';
+        return `<tr><td>${date(entry.created_at)}</td><td>${escape(label)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${amountPrefix}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`;
       }).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération.</td></tr>';
     }
   }
@@ -817,7 +818,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const form=event.currentTarget,values=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type="submit"]');
     button.disabled=true;
     try{
-    if(values.entry_type==='payment'){
+    if(values.entry_type==='payment'||(values.entry_type==='bonus'&&values.paid_from_cash==='true')){
       const {data:openTours,error:openToursError}=await db.from('tours').select('id,status')
         .eq('driver_id',selectedDriverId).in('status',['planned','in_progress','submitted']).limit(1);
       if(openToursError){console.error('Vérification de tournée avant paiement impossible:',openToursError);return say('Paiement suspendu : impossible de vérifier si une tournée est encore ouverte.',true);}
@@ -829,8 +830,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     button.disabled=false;
     if(error){
-      if(error.message?.includes('driver_has_open_tour'))return say('Paiement impossible tant que ce livreur a une tournée ouverte. Clôture d’abord la tournée et enregistre la remise de caisse.',true);
-      if(error.message?.includes('insufficient_driver_cash'))return say('Paiement refusé : le solde de caisse du livreur est insuffisant.',true);
+      if(error.message?.includes('driver_has_open_tour'))return say('Versement depuis la caisse impossible tant que ce livreur a une tournée ouverte. Clôture d’abord la tournée et enregistre la remise de caisse.',true);
+      if(error.message?.includes('insufficient_driver_cash'))return say('Versement refusé : le solde de caisse du livreur est insuffisant.',true);
       if(error.message?.includes('payment_exceeds_payroll_due'))return say('Paiement refusé : le montant dépasse ce qui reste à lui verser.',true);
       if(error.message?.includes('payroll_not_configured'))return say('Enregistre d’abord la date de début et le salaire de ce livreur.',true);
       if(error.message?.includes('payroll_allocation_failed'))return say('Paiement refusé : le grand livre contient une période à réconcilier. Aucun mouvement n’a été enregistré.',true);
@@ -840,16 +841,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     form.reset();
     form.elements.entry_type.dispatchEvent(new Event('change'));
     await loadDriverDetail(selectedDriverId);
-    say(values.entry_type==='bonus'?'Prime ajoutée au montant dû, sans modifier la caisse.':values.paid_from_cash==='true'?'Paiement enregistré, réparti sur les périodes les plus anciennes et déduit de la caisse.':'Paiement externe enregistré et réparti sur les périodes les plus anciennes.');
+    say(values.entry_type==='bonus'?(values.paid_from_cash==='true'?'Prime enregistrée séparément du salaire et débitée de la caisse.':'Prime enregistrée séparément du salaire, en versement externe.'):(values.paid_from_cash==='true'?'Paiement enregistré, réparti sur les périodes les plus anciennes et déduit de la caisse.':'Paiement externe enregistré et réparti sur les périodes les plus anciennes.'));
     }catch(error){console.error(error);say('Mouvement de rémunération non enregistré : connexion indisponible.',true);}
     finally{button.disabled=false;}
   });
 
   document.getElementById('driverPayrollMovementForm').elements.entry_type.addEventListener('change',event=>{
     const select=document.getElementById('driverPayrollPaymentSource');
-    select.closest('label').hidden=event.currentTarget.value!=='payment';
+    const isBonus=event.currentTarget.value==='bonus';
+    select.closest('label').querySelector('span').textContent=isBonus?'Mode de versement de la prime':'Origine du paiement';
+    document.getElementById('driverPayrollMovementHelp').textContent=isBonus
+      ?'La prime est suivie à part du salaire restant dû. Choisis si elle est versée depuis la caisse du livreur ou à l’extérieur.'
+      :'Le paiement réduit le salaire restant dû. La caisse est débitée uniquement si tu choisis un versement depuis la caisse du livreur.';
   });
-  document.getElementById('driverPayrollPaymentSource').closest('label').hidden=true;
 
   async function manageDriver(payload){
     const {data,error}=await db.functions.invoke('admin-manage-driver',{body:payload});
