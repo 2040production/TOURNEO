@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   let requestProducts=[],requestTiers=[],requestKey=null;
   const requestLines=$('collabRequestLines');
   function requestTotal(){
-    const total=[...requestLines.children].reduce((n,row)=>n+Number(requestTiers.find(t=>t.product_id===row.querySelector('select').value&&Number(t.quantity)===Number(row.querySelector('.request-tier').value))?.total_cents||0),0);
+    const total=[...requestLines.children].reduce((n,row)=>n+Number(requestTiers.find(t=>t.product_id===row.querySelector('select')?.value&&Number(t.quantity)===Number(row.querySelector('.request-tier')?.value))?.total_cents||0),0);
     $('collabRequestTotal').textContent='Total estimé · '+money(Math.round(total));
   }
   function requestLine(){
@@ -154,7 +154,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       }catch{say('Copie impossible dans ce navigateur.',true);}
     });
     $('collabNote').value=note?.body||'';
-    $('collabOrders').innerHTML=orderError?'Lecture impossible.':(orders||[]).map(a=>'<article class="collab-record"><div><strong>Commande #'+esc(a.orders?.order_number)+'</strong><small>'+esc(a.orders?.address)+' · '+esc(({assigned:'Attribuée',fulfilled:'Fournie',cancelled:'Retirée'})[a.status])+'</small><p>'+(a.orders?.order_items||[]).map(i=>esc(i.quantity)+' '+esc(i.unit)+' · '+esc(i.product_name)).join('<br>')+'</p></div><b>'+money(a.orders?.expected_total)+'</b></article>').join('')||'Aucune commande attribuée.';
+    // The orders view now displays collaborator requests via loadRequests().
   }
   $('saveCollabNote').onclick=async()=>{
     const {error}=await db.from('collaborator_notes').upsert({user_id:user.id,body:$('collabNote').value,updated_at:new Date().toISOString()});
