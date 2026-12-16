@@ -366,7 +366,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     }catch(e){error=e;}finally{submit.disabled=false;}
     if(error){
       console.error(error);
-      const labels={invalid_amount:'Saisis un montant positif inférieur ou égal au total de la commande.',order_not_available:'La commande doit être en livraison et affectée à ton compte.',declaration_already_pending:'Une déclaration est déjà en attente de validation admin.',active_user_required:'Reconnecte-toi pour déclarer le paiement.',delivery_reason_required:'Le motif est obligatoire.'};
+      const labels={invalid_amount:'Saisis un montant positif inférieur ou égal à la dette du collaborateur.',order_not_available:'La commande doit être en livraison et affectée à ton compte.',declaration_already_pending:'Une déclaration est déjà en attente de validation admin.',active_user_required:'Reconnecte-toi pour déclarer le paiement.',delivery_reason_required:'Le motif est obligatoire.'};
       return formError(labels[error.message]||('Envoi impossible'+(error.code?' ('+error.code+')':'')+' : '+(error.message||'connexion interrompue')));
     }
     const completedStatus=pendingOrderAction.status;closeActionDialog();
