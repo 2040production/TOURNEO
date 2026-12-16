@@ -6,3 +6,5 @@
 
 
 .driver-collab-order-chats{margin:0 0 16px}.driver-collab-order-chats[hidden]{display:none!important}.driver-collab-order-chats h3{font-size:14px;color:#c9d7ec;margin:0 0 8px}
+
+.driver-shell .driver-cash-stat{border-color:rgba(118,188,232,.4);background:linear-gradient(120deg,#20364d,#111d30);box-shadow:inset 3px 0 0 #76bce8}.driver-shell .driver-cash-stat strong{color:#d8edff}

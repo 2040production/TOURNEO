@@ -207,7 +207,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
 
   let collaboratorOrders=new Set(), declarations=new Map();
   async function load(){
-    await Promise.all([loadMyPayroll(),loadMyCash()]);
+    void loadMyCash();
+    await loadMyPayroll();
     const [{data:orders,error:ordersError},{data:tours,error:toursError}]=await Promise.all([
       db.from('orders').select('id,order_number,customer_name,address,instructions,expected_total,status,created_at,updated_at,tour_id,source_system,external_reference,non_delivery_reason,cancellation_reason,order_items(product_name,unit,quantity)').in('source_system',['tourneo','cali29','collaborator']).eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
       db.from('tours').select('id,status,created_at,closed_at').eq('driver_id',user.id).in('status',['planned','in_progress','submitted','closed','cancelled']).order('created_at',{ascending:false}).limit(50)
