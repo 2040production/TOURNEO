@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   document.querySelector('[data-order-view-target="collaborators"]')?.addEventListener('click',()=>void loadRequestQueue());
   void loadRequestQueue();
-  window.setInterval(()=>{if(!document.hidden)void loadRequestQueue();},30000);
+  window.setInterval(()=>{if(!document.hidden){void loadRequestQueue();}},30000);
   function confirmAction(message){
     return new Promise(resolve=>{
       const dialog=document.createElement('dialog');dialog.className='collab-confirm';

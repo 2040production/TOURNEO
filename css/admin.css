@@ -1748,3 +1748,9 @@
 .driver-list-cash small,.driver-list-identity>small{color:#a8b9cf;font-size:11px}
 .driver-list-cash strong{font-size:16px;color:#d4c4ff;white-space:nowrap}
 @media(max-width:600px){.driver-list-cash strong{font-size:14px}}
+.orders-mobile-select{display:none}
+@media(max-width:600px){
+  .orders-mobile-select{display:grid;gap:6px;margin:0 0 14px;padding:12px;border:1px solid #394d69;border-radius:14px;background:linear-gradient(120deg,#20324b,#142137);color:#c3d0e4;font-weight:700;font-size:12px}
+  .orders-mobile-select select{width:100%;min-height:44px;background:#101c30;color:#f1f4ff;border:1px solid #52668a;border-radius:10px;padding:8px;font-size:16px}
+  .orders-main-tabs{display:none!important}
+}

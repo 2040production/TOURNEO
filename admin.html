@@ -9,7 +9,7 @@
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin-bell.css?v=1">
-  <link rel="stylesheet" href="css/admin.css?v=20261215-driver-cash-visible-2">
+  <link rel="stylesheet" href="css/admin.css?v=20261216-orders-mobile-1">
   <link rel="stylesheet" href="css/collaborators.css?v=20261215-collab-list-1">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -21,8 +21,8 @@
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
   <script src="js/admin-bell.js?v=2" defer></script>
   <script src="js/admin.js?v=20261216-supply-prices-1" defer></script>
-  <script src="js/collaborator-admin.js?v=20261216-balance-refresh-1" defer></script>
-  <script src="js/admin-tabs.js?v=20261215-driver-detail-2" defer></script>
+  <script src="js/collaborator-admin.js?v=20261216-orders-mobile-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261216-orders-mobile-1" defer></script>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -185,7 +185,8 @@
                 </div>
               </div>
 
-              <nav class="orders-workflow-tabs" aria-label="Vues des commandes" role="tablist">
+              <label class="orders-mobile-select">Vue des commandes<select id="ordersMobileView"><option value="all">Toutes</option><option value="assign">Affectation</option><option value="create">Créer</option><option value="cali29">File CALI29</option><option value="collaborators">Commandes collaborateurs</option></select></label>
+              <nav class="orders-workflow-tabs orders-main-tabs" aria-label="Vues des commandes" role="tablist">
                 <button id="ordersTabAll" class="orders-workflow-tab is-active" type="button" data-order-view-target="all" role="tab" aria-controls="ordersViewAll" aria-selected="true">Toutes</button>
                 <button id="ordersTabAssign" class="orders-workflow-tab" type="button" data-order-view-target="assign" role="tab" aria-controls="ordersViewAssign" aria-selected="false">Affectation</button>
                 <button id="ordersTabCreate" class="orders-workflow-tab" type="button" data-order-view-target="create" role="tab" aria-controls="ordersViewCreate" aria-selected="false">Créer</button>

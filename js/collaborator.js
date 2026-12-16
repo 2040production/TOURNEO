@@ -42,8 +42,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
     if(button.dataset.requestTab==='history')void loadRequests();
   });
   const cart=[];
-  const {data:savedAddress}=await db.from('collaborator_addresses').select('address').eq('user_id',user.id).maybeSingle();
-  $('collabDeliveryAddress').value=savedAddress?.address||'';
   function renderRequestCart(){
     const host=$('collabRequestSummary');
     host.innerHTML=cart.length?cart.map((item,index)=>'<div class="collab-request-item"><span><strong>'+esc(item.name)+'</strong><small>'+esc(item.quantity)+' '+esc(item.unit)+'</small></span><b>'+money(item.total_cents)+'</b><button type="button" class="secondary-btn" data-remove-item="'+index+'" aria-label="Retirer ce produit">×</button></div>').join(''):'Aucun produit ajouté.';
@@ -256,6 +254,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
     chartRefreshing=true;
     try{const r=await readEntries();if(!r.error){
       chartEntries=r.data;renderChart();
+      const last=r.data.find(e=>e.kind==='supply');
+      $('collabLastSupply').textContent=last?money(last.amount_cents):'—';
+      $('collabLatestItems').innerHTML=last?'<p>'+esc(dateLabel.format(new Date(last.created_at)))+'</p><ul class="collab-latest-list">'+(last.collaborator_items||[]).map(i=>'<li><span><b>'+esc(i.products?.name||'Produit')+'</b><small>'+esc(i.quantity)+' '+esc(i.products?.unit||'')+' · '+money(i.unit_price_cents)+' / unité</small></span><strong>'+money(Math.round(Number(i.quantity)*Number(i.unit_price_cents)))+'</strong></li>').join('')+'</ul>':'Aucune fourniture enregistrée.';
       const balance=r.data.reduce((sum,e)=>sum+Number(e.amount_cents),0);
       for(const id of ['collabBalance','collabFinanceBalance','collabStockBalance']){
         const el=$(id);if(!el)continue;el.textContent=money(balance);
