@@ -5,11 +5,12 @@
   const id=order,rev=++revision,db=window.tourneoSupabase;if(!id||!dialog?.open)return;
   const {data,error}=await db.rpc('read_collaborator_order_chat',{p_order:id});
   if(rev!==revision||!dialog?.open)return;
+  if(!error)void db.rpc('mark_collaborator_order_chat_read',{p_order:id});
   const list=dialog.querySelector('.collab-chat-list'),form=dialog.querySelector('form'),status=dialog.querySelector('[role=status]');
   if(error){status.textContent='Discussion indisponible.';form.hidden=true;return;}
   form.hidden=!data.open;
   const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<50;
-  const html=(data.messages||[]).map(m=>'<article><strong>'+esc(m.sender_name)+'</strong><small>'+esc(new Date(m.created_at).toLocaleString('fr-FR'))+'</small><p>'+esc(m.body)+'</p></article>').join('')||'<p>Aucun message pour le moment.</p>';
+  const html=(data.messages||[]).map(m=>'<article class="'+(m.sender_id===window.tourneoUserId?'is-own':'')+'"><strong>'+esc(m.sender_name)+'</strong><small>'+esc(new Date(m.created_at).toLocaleString('fr-FR'))+'</small><p>'+esc(m.body)+'</p>'+ (m.sender_id===window.tourneoUserId?(window.chatReceipt?.('collaborator',m.id)||''):'') +'</article>').join('')||'<p>Aucun message pour le moment.</p>';
   if(list.innerHTML!==html){list.innerHTML=html;if(nearBottom)list.scrollTop=list.scrollHeight;}
   if(!data.open)status.textContent='Discussion clôturée.';
  }
@@ -27,8 +28,9 @@
     if(!state.active)return;
     if(error){status.textContent='Discussion indisponible.';form.hidden=true;return;}
     form.hidden=!data.open;
+    void window.tourneoSupabase.rpc('mark_collaborator_order_chat_read',{p_order:id});
     const near=list.scrollHeight-list.scrollTop-list.clientHeight<50;
-    const html=(data.messages||[]).map(m=>'<article class="driver-chat-message '+(m.sender_id===window.tourneoUserId?'is-own':'')+'"><strong>'+esc(m.sender_name)+'</strong><small>'+esc(new Date(m.created_at).toLocaleString('fr-FR'))+'</small><p>'+esc(m.body)+'</p></article>').join('')||'<p class="admin-note">Aucun message pour le moment.</p>';
+    const html=(data.messages||[]).map(m=>'<article class="driver-chat-message '+(m.sender_id===window.tourneoUserId?'is-own':'')+'"><strong>'+esc(m.sender_name)+'</strong><small>'+esc(new Date(m.created_at).toLocaleString('fr-FR'))+'</small><p>'+esc(m.body)+'</p>'+(m.sender_id===window.tourneoUserId?(window.chatReceipt?.('collaborator',m.id)||''):'')+'</article>').join('')||'<p class="admin-note">Aucun message pour le moment.</p>';
     if(list.innerHTML!==html){list.innerHTML=html;if(near)list.scrollTop=list.scrollHeight;}
     status.textContent=data.open?'':'Discussion clôturée.';
    }catch{if(state.active)status.textContent='Discussion indisponible.';}finally{state.busy=false;}

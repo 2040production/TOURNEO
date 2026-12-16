@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     attachment_upload_failed:'La photo n’a pas pu être stockée. Réessaie.'
   })[error?.message]||error?.message||'Discussion indisponible.';
   const renderDriverChat=(panel,chat,messages)=>{
-    panel.innerHTML=`<div class="driver-chat-messages">${messages.map(m=>`<article class="driver-chat-message ${m.sender_role==='driver'?'is-own':''}"><strong>${escape(m.sender_name||m.sender_role)}</strong><small>${date(m.created_at)}</small>${m.attachment_url?`<a class="chat-image-link" href="${escape(m.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(m.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join('')||'<p class="admin-note">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="driver-chat-form"><textarea name="message" rows="2" maxlength="500" placeholder="Écrire au client et à l’administration…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="admin-note">Discussion terminée. L’historique reste consultable pendant 90 jours.</p>'}`;
+    panel.innerHTML=`<div class="driver-chat-messages">${messages.map(m=>`<article class="driver-chat-message ${m.sender_role==='driver'?'is-own':''}"><strong>${escape(m.sender_name||m.sender_role)}</strong><small>${date(m.created_at)}</small>${m.attachment_url?`<a class="chat-image-link" href="${escape(m.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(m.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>`:''}<p>${escape(m.body)}</p>${m.sender_role===('driver')?window.chatReceipt?.('cali-bridge',m.id,m.read_at)||'':''}</article>`).join('')||'<p class="admin-note">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="driver-chat-form"><textarea name="message" rows="2" maxlength="500" placeholder="Écrire au client et à l’administration…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="admin-note">Discussion terminée. L’historique reste consultable pendant 90 jours.</p>'}`;
   };
   async function openOrderChat(chatButton){
     const orderId=chatButton.dataset.chatOrder,scope=chatButton.closest('.driver-order-chat-card')||chatButton.closest('.driver-order-details');
@@ -79,6 +79,23 @@ document.addEventListener('DOMContentLoaded',async()=>{
     try{const {chat,messages=[]}=await chatRequest({action:'read',tourneo_order_id:orderId});renderDriverChat(conversation,chat,messages);if(!cardTrigger)chatButton.textContent='Fermer la discussion';}
     catch(error){conversation.innerHTML='<p class="admin-note is-error">' + escape(chatErrorLabel(error)) + '</p>';}
   }
+  // Actualiser les accusés sans remplacer le formulaire ni interrompre la saisie.
+  setInterval(async()=>{
+    if(document.hidden)return;
+    for(const panel of document.querySelectorAll('[data-chat-panel]:not([hidden])')){
+      if(!panel.getClientRects().length)continue;
+      const orderId=panel.dataset.chatPanel;
+      if(!orderId)continue;
+      try{
+        const {messages=[]}=await chatRequest({action:'read',tourneo_order_id:orderId});
+        const byId=new Map(messages.map(m=>[m.id,m.read_at]));
+        panel.querySelectorAll('[data-receipt-kind="cali-bridge"]').forEach(node=>{
+          const time=byId.get(node.dataset.receiptId);
+          node.textContent=window.chatReceiptTime(time);node.classList.toggle('is-read',!!time);
+        });
+      }catch{}
+    }
+  },30000);
   let internalChats=[],selectedInternalChatId=null;
   let clientUnread=0,teamUnread=0,collabUnread=0,collabNotices=[];
   let bellOrders=[];
@@ -142,7 +159,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const {data:messages,error}=await db.from('internal_chat_messages').select('id,sender_id,sender_name,body,attachment_path,created_at').eq('chat_id',chatId).order('created_at',{ascending:true}).limit(500);
     if(error){thread.innerHTML='<p class="chat-admin-error">Lecture des messages impossible.</p>';return;}
     const rows=messages||[],paths=rows.filter(m=>m.attachment_path).map(m=>m.attachment_path),signed=paths.length?(await db.storage.from('internal-chat-attachments').createSignedUrls(paths,3600)).data||[]:[],urls=new Map(signed.map(x=>[x.path,x.signedUrl]));
-    thread.innerHTML=`<header class="internal-chat-thread-head"><div><strong>${escape(chat.participant_a===user.id?chat.participant_b_name:chat.participant_a_name)}</strong><small>${chat.status==='open'?'Conversation interne ouverte':'Clôturée · historique disponible 90 jours'}</small></div></header><div class="internal-chat-messages">${rows.length?rows.map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="internal-chat-form"><textarea name="message" rows="2" maxlength="500" placeholder="Écrire un message à l’administration…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="empty-state">Discussion clôturée. Les messages et photos seront supprimés après 90 jours.</p>'}`;
+    thread.innerHTML=`<header class="internal-chat-thread-head"><div><strong>${escape(chat.participant_a===user.id?chat.participant_b_name:chat.participant_a_name)}</strong><small>${chat.status==='open'?'Conversation interne ouverte':'Clôturée · historique disponible 90 jours'}</small></div></header><div class="internal-chat-messages">${rows.length?rows.map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p>${m.sender_id===user.id?window.chatReceipt?.('internal',m.id)||'':''}</article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>'}</div>${chat.status==='open'?'<form class="internal-chat-form"><textarea name="message" rows="2" maxlength="500" placeholder="Écrire un message à l’administration…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>':'<p class="empty-state">Discussion clôturée. Les messages et photos seront supprimés après 90 jours.</p>'}`;
     const box=thread.querySelector('.internal-chat-messages');if(box)box.scrollTop=box.scrollHeight;
   }
   async function refreshInternalChatMessages(chatId){
@@ -150,9 +167,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const thread=document.getElementById('internalChatThread'),previous=thread?.querySelector('.internal-chat-messages');if(!previous)return;
     const {data:rows,error}=await db.from('internal_chat_messages').select('id,sender_id,sender_name,body,attachment_path,created_at').eq('chat_id',chatId).order('created_at',{ascending:true}).limit(500);
     if(error)return;
+    if(!document.hidden && previous.getClientRects().length)void db.rpc('mark_internal_chat_read',{p_chat:chatId});
     const paths=(rows||[]).filter(m=>m.attachment_path).map(m=>m.attachment_path),signed=paths.length?(await db.storage.from('internal-chat-attachments').createSignedUrls(paths,3600)).data||[]:[],urls=new Map(signed.map(x=>[x.path,x.signedUrl]));
     const nearBottom=previous.scrollHeight-previous.scrollTop-previous.clientHeight<48,box=document.createElement('div');box.className='internal-chat-messages';
-    box.innerHTML=(rows||[]).length?(rows||[]).map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>';
+    box.innerHTML=(rows||[]).length?(rows||[]).map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p>${m.sender_id===user.id?window.chatReceipt?.('internal',m.id)||'':''}</article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>';
     previous.replaceWith(box);if(nearBottom)box.scrollTop=box.scrollHeight;
   }
   document.getElementById('internalChatList')?.addEventListener('click',event=>{

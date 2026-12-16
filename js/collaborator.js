@@ -237,15 +237,16 @@ document.addEventListener('DOMContentLoaded',async()=>{
   async function thread(id,chat){
     selected=id;selectedChat=chat;
     void db.rpc('mark_internal_chat_read',{p_chat:id}).then(()=>unread());
-    const {data,error}=await db.from('internal_chat_messages').select('sender_name,body,attachment_path,created_at').eq('chat_id',id).order('created_at');
+    const {data,error}=await db.from('internal_chat_messages').select('id,sender_id,sender_name,body,attachment_path,created_at').eq('chat_id',id).order('created_at');
     if(selected!==id)return;
+    if(!error&&!document.hidden)void db.rpc('mark_internal_chat_read',{p_chat:id});
     if(error){$('collabChatThread').textContent='Lecture impossible.';return;}
     const paths=(data||[]).filter(m=>m.attachment_path).map(m=>m.attachment_path);
     const signed=paths.length?(await db.storage.from('internal-chat-attachments').createSignedUrls(paths,3600)).data||[]:[];
     if(selected!==id)return;
     const urls=new Map(signed.map(x=>[x.path,x.signedUrl]));
     const draft=$('collabMessageForm')?.elements.body.value||'';
-    $('collabChatThread').innerHTML=(data||[]).map(m=>`<article class="internal-chat-message"><strong>${esc(m.sender_name)}</strong>${m.attachment_path&&urls.get(m.attachment_path)?`<img class="chat-attachment" src="${esc(urls.get(m.attachment_path))}" alt="Photo partagée">`:''}<p>${esc(m.body)}</p></article>`).join('')+
+    $('collabChatThread').innerHTML=(data||[]).map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${esc(m.sender_name)}</strong>${m.attachment_path&&urls.get(m.attachment_path)?`<img class="chat-attachment" src="${esc(urls.get(m.attachment_path))}" alt="Photo partagée">`:''}<small>${esc(new Date(m.created_at).toLocaleString('fr-FR'))}</small><p>${esc(m.body)}</p>${window.chatReceipt?.('internal',m.id)||''}</article>`).join('')+
       (chat.status==='open'?'<form id="collabMessageForm"><textarea name="body" maxlength="500" placeholder="Écrire un message…"></textarea><label>Photo facultative<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label><button class="primary-btn">Envoyer</button></form>':'Discussion clôturée.');
     if($('collabMessageForm')){
       $('collabMessageForm').elements.body.value=draft;

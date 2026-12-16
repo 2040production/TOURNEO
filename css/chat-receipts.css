@@ -1,0 +1,24 @@
+/* Bulles de discussion */
+.internal-chat-messages,.driver-chat-messages,.chat-admin-messages,.collab-chat-list,.cali-chat-messages,#collabChatThread {
+  display:flex!important; flex-direction:column; gap:9px; align-items:flex-start;
+}
+.internal-chat-message,.driver-chat-message,.chat-admin-message,.cali-chat-message,.collab-chat-list>article {
+  position:relative; box-sizing:border-box; width:fit-content; max-width:min(86%,560px);
+  margin:0!important; padding:9px 13px!important; border:0!important; border-radius:17px 17px 17px 5px!important;
+  background:#354153!important; color:#f3f5fa!important; box-shadow:none!important;
+  overflow-wrap:anywhere; text-align:left;
+}
+.internal-chat-message.is-own,.driver-chat-message.is-own,.chat-admin-message.is-own,.cali-chat-message.is-own,.collab-chat-list>article.is-own {
+  align-self:flex-end; background:#176be5!important; color:white!important;
+  border-radius:17px 17px 5px 17px!important;
+}
+.internal-chat-message p,.driver-chat-message p,.chat-admin-message p,.cali-chat-message p,.collab-chat-list>article p {margin:3px 0!important;color:inherit!important;white-space:pre-wrap;}
+.internal-chat-message strong,.driver-chat-message strong,.chat-admin-message strong,.cali-chat-message strong,.collab-chat-list>article strong {font-size:11px;color:inherit!important;opacity:.88;}
+.internal-chat-message small,.driver-chat-message small,.chat-admin-message small,.cali-chat-message small,.collab-chat-list>article small {display:block;font-size:10px;color:inherit!important;opacity:.76;}
+.chat-receipt {display:block;text-align:right;font-size:10px;font-weight:600;opacity:.85;margin-top:3px;color:inherit;}
+.chat-receipt.is-read {opacity:1;}
+
+.cali-chat-admin-messages {display:flex!important;flex-direction:column;align-items:flex-start;gap:9px}
+.cali-chat-admin-bubble {width:fit-content!important;max-width:86%;padding:9px 13px!important;border:0!important;border-radius:17px 17px 17px 5px!important;background:#354153!important;color:#f3f5fa!important}
+.cali-chat-admin-bubble.is-own {align-self:flex-end;background:#176be5!important;border-radius:17px 17px 5px 17px!important;color:white!important}
+.cali-chat-admin-bubble p,.cali-chat-admin-bubble small,.cali-chat-admin-bubble strong {color:inherit!important}
