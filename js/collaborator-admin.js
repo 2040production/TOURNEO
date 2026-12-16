@@ -7,9 +7,16 @@ document.addEventListener('DOMContentLoaded',()=>{
   const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement reçu',adjustment:'Correction'};
   async function loadRequestQueue(){
     const host=$('collabRequestsQueue');if(!host)return;
-    const {data,error}=await db.from('collaborator_requests').select('id,collaborator_id,items,address,amount_cents,status,created_at,profiles(full_name)').order('created_at',{ascending:false}).limit(250);
+    host.textContent='Chargement des commandes…';
+    const {data,error}=await db.from('collaborator_requests').select('id,collaborator_id,items,address,amount_cents,status,created_at').order('created_at',{ascending:false}).limit(250);
     if(error){host.textContent='File indisponible : '+error.message;return;}
     const rows=data||[],pending=rows.filter(r=>r.status==='pending').length;
+    const ids=[...new Set(rows.map(r=>r.collaborator_id))];
+    if(ids.length){
+      const {data:profiles}=await db.from('profiles').select('id,full_name').in('id',ids);
+      const names=new Map((profiles||[]).map(p=>[p.id,p.full_name]));
+      rows.forEach(r=>r.profiles={full_name:names.get(r.collaborator_id)||'Collaborateur'});
+    }
     $('collabPendingCount').textContent=String(pending);$('collabPendingCount').hidden=!pending;
     host.innerHTML=rows.map(r=>'<article class="collab-record"><div><strong>'+esc(r.profiles?.full_name||'Collaborateur')+' · '+esc(({pending:'À valider',approved:'Validée',rejected:'Refusée'})[r.status])+'</strong><small>'+esc(new Date(r.created_at).toLocaleString('fr-FR'))+' · '+esc(r.address||'Adresse non renseignée')+'</small><p>'+r.items.map(i=>esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)).join('<br>')+'</p></div><b>'+money(r.amount_cents)+'</b>'+(r.status==='pending'?'<div class="collab-actions"><button class="primary-btn" data-approve-request="'+esc(r.id)+'">Valider</button><button class="secondary-btn" data-reject-request="'+esc(r.id)+'">Refuser</button></div>':'')+'</article>').join('')||'<p>Aucune commande collaborateur.</p>';
     host.querySelectorAll('[data-approve-request],[data-reject-request]').forEach(b=>b.onclick=async()=>{
@@ -22,6 +29,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   document.querySelector('[data-order-view-target="collaborators"]')?.addEventListener('click',()=>void loadRequestQueue());
   void loadRequestQueue();
+  window.setInterval(()=>{if(!document.hidden)void loadRequestQueue();},30000);
   function confirmAction(message){
     return new Promise(resolve=>{
       const dialog=document.createElement('dialog');dialog.className='collab-confirm';
