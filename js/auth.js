@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
       !profile.active ||
       !['admin', 'driver', 'collaborator'].includes(profile.role)
     ) {
-      await client.auth.signOut();
+      await client.auth.signOut({scope:'local'});
 
       showError(
         profileError
@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.body.classList.remove('login-active');
 
       document.getElementById('logoutBtn')?.addEventListener('click', async () => {
-        await client.auth.signOut();
+        await client.auth.signOut({scope:'local'});
         location.replace('index.html');
       });
 

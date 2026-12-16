@@ -146,3 +146,5 @@
 .collab-request-summary>strong{display:block;width:100%;padding-top:12px;border-top:1px solid #665a9a;text-align:right;color:#e0d4ff}
 #collabRequests .collab-record{margin:10px 0;padding:16px;border:1px solid #405371;border-radius:14px;background:linear-gradient(120deg,#20314a,#142137)}
 @media(max-width:540px){#collabRequestLines .collab-line{grid-template-columns:minmax(0,1fr)}.request-tabs button{font-size:13px}.collab-request-item{gap:8px}}
+
+.request-address small{font-size:12px;font-weight:400;color:#afbed3}

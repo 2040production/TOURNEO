@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v100-collaborator-requests';
+const CACHE_NAME = 'tourneo-pwa-v101-tab-auth';
 
 const APP_FILES = [
   './',

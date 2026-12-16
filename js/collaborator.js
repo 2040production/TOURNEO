@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       if(!u.error&&u.data>0)rows.unshift({id:'messages:'+u.data,title:'Messages internes',body:u.data+' message(s) non lu(s)',target:'chat'});
       return rows;
     },navigate:r=>document.querySelector('[data-collab-tab="'+r.target+'"]')?.click()});
-  $('collabLogout').onclick=async()=>{await db.auth.signOut();location.replace('index.html');};
+  $('collabLogout').onclick=async()=>{await db.auth.signOut({scope:'local'});location.replace('index.html');};
   document.querySelectorAll('[data-collab-tab]').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('[data-collab-view]').forEach(v=>v.hidden=v.dataset.collabView!==b.dataset.collabTab);
     document.querySelectorAll('[data-collab-tab]').forEach(t=>{const active=t.dataset.collabTab===b.dataset.collabTab;t.classList.toggle('is-active',active);if(active)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});
@@ -36,6 +36,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const dateLabel=new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'});
   let requestProducts=[],requestTiers=[],requestKey=null;
   const requestLines=$('collabRequestLines');
+  const addressField=$('collabDeliveryAddress');
+  const {data:savedAddress}=await db.from('collaborator_addresses').select('address').eq('user_id',user.id).maybeSingle();
+  if(savedAddress?.address&&!addressField.value)addressField.value=savedAddress.address;
   document.querySelectorAll('[data-request-tab]').forEach(button=>button.onclick=()=>{
     document.querySelectorAll('[data-request-tab]').forEach(b=>{const active=b===button;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active));});
     document.querySelectorAll('[data-request-view]').forEach(v=>v.hidden=v.dataset.requestView!==button.dataset.requestTab);
