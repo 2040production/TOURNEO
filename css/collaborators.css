@@ -116,3 +116,11 @@
 .collab-stock-total [data-tone="due"]{color:#f1bc79}
 .collab-stock-total [data-tone="settled"]{color:#75d6b5}
 .collab-stock-total [data-tone="credit"]{color:#76c4ee}
+.collab-request-summary{display:grid;gap:12px;padding:18px}
+.collab-request-summary h3{margin:0;color:#e5ddff}
+.collab-request-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #344962}
+.collab-request-item span{flex:1;min-width:0;overflow-wrap:anywhere}
+.collab-request-item small{display:block;color:#a8b9cf;margin-top:3px}
+.collab-request-item b,.collab-request-summary>strong{color:#c4acff;white-space:nowrap}
+.collab-request-summary>strong{justify-self:end;font-size:1.2rem}
+.collab-request-item button{min-width:36px;padding:5px}

@@ -33,8 +33,16 @@ document.addEventListener('DOMContentLoaded',async()=>{
   });
   document.querySelector('[data-collab-tab="summary"]')?.click();
   const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement',adjustment:'Correction'};
+  const dateLabel=new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'});
   let requestProducts=[],requestTiers=[],requestKey=null;
   const requestLines=$('collabRequestLines');
+  const cart=[];
+  function renderRequestCart(){
+    const host=$('collabRequestSummary');
+    host.innerHTML=cart.length?cart.map((item,index)=>'<div class="collab-request-item"><span><strong>'+esc(item.name)+'</strong><small>'+esc(item.quantity)+' '+esc(item.unit)+'</small></span><b>'+money(item.total_cents)+'</b><button type="button" class="secondary-btn" data-remove-item="'+index+'" aria-label="Retirer ce produit">×</button></div>').join(''):'Aucun produit ajouté.';
+    host.querySelectorAll('[data-remove-item]').forEach(b=>b.onclick=()=>{cart.splice(Number(b.dataset.removeItem),1);renderRequestCart();});
+    $('collabRequestTotal').textContent='Total · '+money(cart.reduce((sum,i)=>sum+i.total_cents,0));
+  }
   function requestTotal(){
     const total=[...requestLines.children].reduce((n,row)=>n+Number(requestTiers.find(t=>t.product_id===row.querySelector('select')?.value&&Number(t.quantity)===Number(row.querySelector('.request-tier')?.value))?.total_cents||0),0);
     $('collabRequestTotal').textContent='Total estimé · '+money(Math.round(total));
@@ -44,7 +52,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     row.innerHTML='<label>Produit<select required><option value="">Choisir</option>'+requestProducts.filter(p=>Number(p.default_price)>0).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit)+' · '+money(Number(p.default_price))+'</option>').join('')+'</select></label><label>Quantité<input type="number" min="0.001" max="100000" step="0.001" required></label><button type="button" class="secondary-btn">×</button>';
     const select=row.querySelector('select'), quantity=row.querySelector('input');
     select.innerHTML='<option value="">Choisir</option>'+requestProducts.filter(p=>requestTiers.some(t=>t.product_id===p.id)).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit)+'</option>').join('');
-    const tier=document.createElement('select');tier.required=true;quantity.replaceWith(tier);
+    const tier=document.createElement('select');select.required=false;quantity.replaceWith(tier);
     select.onchange=()=>{tier.innerHTML='<option value="">Choisir le palier</option>'+requestTiers.filter(t=>t.product_id===select.value).sort((a,b)=>a.quantity-b.quantity).map(t=>'<option value="'+esc(t.quantity)+'">'+esc(t.quantity)+' '+esc(requestProducts.find(p=>p.id===select.value)?.unit)+' · '+money(t.total_cents)+'</option>').join('');requestTotal();};
     tier.className='request-tier';
     row.querySelector('button').onclick=()=>{row.remove();requestTotal();};row.oninput=()=>{const t=requestTiers.find(t=>t.product_id===select.value&&Number(t.quantity)===Number(tier.value));tier.dataset.valid=t?'1':'';const total=[...requestLines.children].reduce((n,r)=>n+Number(requestTiers.find(x=>x.product_id===r.querySelector('select').value&&Number(x.quantity)===Number(r.querySelector('.request-tier').value))?.total_cents||0),0);$('collabRequestTotal').textContent='Total estimé · '+money(total);};requestLines.append(row);
@@ -57,14 +65,21 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:tiers,error:te}=await db.from('cali29_catalog_prices').select('product_id,quantity,total_cents');
   requestTiers=tiers||[];if(te)say('Tarifs CALI29 indisponibles.',true);
   if(pe)say('Catalogue indisponible.',true);else{requestProducts=rp||[];requestLine();}
-  $('collabRequestAdd').onclick=requestLine;
+  $('collabRequestAdd').onclick=()=>{
+    const row=requestLines.firstElementChild, id=row?.querySelector('select')?.value, qty=Number(row?.querySelector('.request-tier')?.value);
+    const product=requestProducts.find(p=>p.id===id), tier=requestTiers.find(t=>t.product_id===id&&Number(t.quantity)===qty);
+    if(!product||!tier)return say('Choisis un produit et son grammage.',true);
+    if(cart.some(i=>i.product_id===id))return say('Ce produit est déjà dans le récapitulatif. Retire-le pour modifier son grammage.',true);
+    cart.push({product_id:id,name:product.name,unit:product.unit,quantity:qty,total_cents:Number(tier.total_cents)});
+    requestLines.replaceChildren();requestLine();renderRequestCart();
+  };
   $('collabRequestForm').onsubmit=async e=>{
-    e.preventDefault();const f=e.currentTarget,items=[...requestLines.children].map(r=>({product_id:r.querySelector('select').value,quantity:Number(r.querySelector('.request-tier').value)}));
-    if(!items.length||new Set(items.map(i=>i.product_id)).size!==items.length)return say('Choisis des produits distincts.',true);
+    e.preventDefault();const f=e.currentTarget,items=cart.map(i=>({product_id:i.product_id,quantity:i.quantity}));
+    if(!items.length||new Set(items.map(i=>i.product_id)).size!==items.length)return say('Ajoute au moins un produit au récapitulatif.',true);
     const b=f.querySelector('[type=submit]');b.disabled=true;requestKey ||= crypto.randomUUID();
     const {error}=await db.rpc('request_collaborator_supply',{p_items:items,p_key:requestKey});b.disabled=false;
     if(error)return say('Demande non envoyée : '+error.message,true);
-    requestKey=null;requestLines.replaceChildren();requestLine();requestTotal();say('Demande envoyée pour validation.');await loadRequests();
+    requestKey=null;cart.length=0;requestLines.replaceChildren();requestLine();renderRequestCart();say('Demande envoyée pour validation.');await loadRequests();
   };
   await loadRequests();
   async function readEntries(){
@@ -77,7 +92,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
     }
   }
   let chartEntries=[],chartPeriod='all';
-  const dateLabel=new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'});
   function renderChart(){
     const now=new Date(),start=new Date(now);
     if(chartPeriod==='month'){start.setDate(1);start.setHours(0,0,0,0);}
