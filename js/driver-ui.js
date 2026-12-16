@@ -31,6 +31,10 @@
   overview.id = 'driver-overview';
   overview.dataset.driverView = 'overview';
   overview.innerHTML = '<div class="driver-overview-charts"><article class="driver-overview-card driver-pay-progress-card"><div><span class="driver-overview-kicker">RÉMUNÉRATION</span><h3 id="driverPayrollProgressPeriod">Période en cours</h3></div><div class="driver-progress-legend"><span><i class="is-paid"></i>Déjà payé <strong id="driverPayrollPaidValue">—</strong></span><span><i class="is-due"></i>À percevoir <strong id="driverPayrollDueValue">—</strong></span></div><div class="driver-progress-track" id="driverPayrollProgressTrack" role="img" aria-label="Progression de la rémunération"><span class="is-paid" style="width:0%"></span><span class="is-due" style="width:100%"></span></div><p class="driver-overview-caption" id="driverPayrollProgressCaption">Chargement du suivi de rémunération…</p></article><article class="driver-overview-card driver-tour-progress-card"><div><span class="driver-overview-kicker">TOURNÉE</span><h3 id="driverTourProgressTitle">Aucune tournée en cours</h3></div><div class="driver-tour-progress-value" id="driverTourProgressValue">—</div><div class="driver-progress-track" id="driverTourProgressTrack" role="img" aria-label="Avancement de la tournée"><span class="is-tour" style="width:0%"></span></div><p class="driver-overview-caption" id="driverTourProgressCaption">L’avancement apparaîtra au démarrage d’une tournée.</p></article></div>';
+  const cashCard = document.createElement('article');
+  cashCard.className = 'stat-card driver-cash-stat';
+  cashCard.innerHTML = '<span class="stat-label">Total en caisse</span><strong id="driverCashBalance" aria-live="polite">—</strong>';
+  stats?.append(cashCard);
   if (welcome && stats) {
     const parent = welcome.parentNode;
     parent.insertBefore(overview, welcome);

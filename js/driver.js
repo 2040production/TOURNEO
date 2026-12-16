@@ -39,6 +39,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:profile,error:profileError}=await db.from('profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
   if(profileError||!profile?.active||profile.role!=='driver'){await db.auth.signOut({scope:'local'});return location.replace('index.html');}
   document.getElementById('driverName').textContent=profile.full_name||user.email;
+  async function loadMyCash(){
+    const target=document.getElementById('driverCashBalance');if(!target)return;
+    try{
+      const {data,error}=await db.rpc('driver_get_my_cash_snapshot');
+      if(error||data?.balance_cents==null)throw error||new Error('cash_unavailable');
+      target.textContent=euros(data.balance_cents);target.removeAttribute('title');
+    }catch{target.textContent='Indisponible';target.title='Le solde de caisse ne peut pas être chargé pour le moment.';}
+  }
   const chatRequest=async payload=>{
     const config=window.TOURNEO_CONFIG||{};
     if(!config.cali29ChatBridgeUrl||!config.cali29PublishableKey)throw new Error('Le pont de discussion n’est pas configuré.');
@@ -199,7 +207,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
 
   let collaboratorOrders=new Set(), declarations=new Map();
   async function load(){
-    await loadMyPayroll();
+    await Promise.all([loadMyPayroll(),loadMyCash()]);
     const [{data:orders,error:ordersError},{data:tours,error:toursError}]=await Promise.all([
       db.from('orders').select('id,order_number,customer_name,address,instructions,expected_total,status,created_at,updated_at,tour_id,source_system,external_reference,non_delivery_reason,cancellation_reason,order_items(product_name,unit,quantity)').in('source_system',['tourneo','cali29','collaborator']).eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
       db.from('tours').select('id,status,created_at,closed_at').eq('driver_id',user.id).in('status',['planned','in_progress','submitted','closed','cancelled']).order('created_at',{ascending:false}).limit(50)
@@ -397,7 +405,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     return db.channel(topic).on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:`assigned_driver_id=eq.${user.id}`},load)
     .on('postgres_changes',{event:'*',schema:'public',table:'stock_balances',filter:`driver_id=eq.${user.id}`},load)
     .on('postgres_changes',{event:'*',schema:'public',table:'tours',filter:`driver_id=eq.${user.id}`},load)
-    .on('postgres_changes',{event:'*',schema:'public',table:'driver_payroll_entries',filter:`driver_id=eq.${user.id}`},loadMyPayroll)
+    .on('postgres_changes',{event:'*',schema:'public',table:'driver_payroll_entries',filter:`driver_id=eq.${user.id}`},()=>{void loadMyPayroll();void loadMyCash();})
     .on('postgres_changes',{event:'*',schema:'public',table:'internal_chats'},async payload=>{
       const previous=internalChats.find(chat=>chat.id===selectedInternalChatId)?.status;await loadInternalChats();
       const current=internalChats.find(chat=>chat.id===selectedInternalChatId)?.status;
