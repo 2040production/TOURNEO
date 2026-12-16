@@ -9,7 +9,7 @@
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin-bell.css?v=1">
-  <link rel="stylesheet" href="css/admin.css?v=20261216-orders-mobile-1">
+  <link rel="stylesheet" href="css/admin.css?v=20261216-collab-driver-1">
   <link rel="stylesheet" href="css/collaborators.css?v=20261215-collab-list-1">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -20,7 +20,7 @@
   <script src="js/realtime-lifecycle.js?v=1" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
   <script src="js/admin-bell.js?v=2" defer></script>
-  <script src="js/admin.js?v=20261216-supply-prices-1" defer></script>
+  <script src="js/admin.js?v=20261216-collab-driver-1" defer></script>
   <script src="js/collaborator-admin.js?v=20261216-orders-mobile-1" defer></script>
   <script src="js/admin-tabs.js?v=20261216-orders-mobile-1" defer></script>
 </head>
@@ -193,7 +193,7 @@
                 <button id="ordersTabCali" class="orders-workflow-tab" type="button" data-order-view-target="cali29" role="tab" aria-controls="ordersViewCali" aria-selected="false">File CALI29 <span class="tab-badge cali-inbox-badge" id="caliPendingCount" data-notification-badge aria-live="polite" hidden>0</span></button>
                 <button class="orders-workflow-tab" type="button" data-order-view-target="collaborators" role="tab" aria-selected="false">Commandes collaborateurs <span id="collabPendingCount" class="tab-badge" hidden></span></button>
               </nav>
-              <section class="orders-view" data-order-view="collaborators" role="tabpanel" hidden><h3>File des commandes collaborateurs</h3><div id="collabRequestsQueue" aria-live="polite"></div></section>
+              <section class="orders-view" data-order-view="collaborators" role="tabpanel" hidden><h3>File des commandes collaborateurs</h3><div id="collabDeliveryReviews" aria-live="polite"></div><div id="collabRequestsQueue" aria-live="polite"></div></section>
 
               <section id="ordersViewAll" class="orders-view" data-order-view="all" role="tabpanel" aria-labelledby="ordersTabAll">
               <div class="admin-table-wrap">

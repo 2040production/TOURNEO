@@ -5,12 +5,37 @@ document.addEventListener('DOMContentLoaded',()=>{
   const money=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(n||0)/100);
   const say=(m,b=false)=>window.tourneoFeedback.show($('adminAlert'),m,b);
   const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement reçu',adjustment:'Correction'};
+  async function loadDeliveryReviews(){
+    const host=$('collabDeliveryReviews');if(!host)return;
+    const {data:ds,error}=await db.from('collaborator_delivery_declarations').select('order_id,amount_cents,declared_at').eq('status','pending').order('declared_at');
+    if(error){host.textContent='Déclarations indisponibles.';return;}
+    if(!ds?.length){host.innerHTML='';return;}
+    const {data:orders}=await db.from('orders').select('id,order_number,customer_name').in('id',ds.map(d=>d.order_id));
+    const names=new Map((orders||[]).map(o=>[o.id,o]));
+    host.innerHTML='<h3>Encaissements à valider</h3>'+ds.map(d=>'<article class="collab-record"><div><strong>'+esc(names.get(d.order_id)?.customer_name||'Collaborateur')+' · #'+esc(names.get(d.order_id)?.order_number)+'</strong><small>Montant déclaré par le livreur</small></div><b>'+money(d.amount_cents)+'</b><div class="collab-actions"><button class="primary-btn" data-review="'+esc(d.order_id)+'">Valider</button><button class="secondary-btn" data-refuse="'+esc(d.order_id)+'">Refuser</button></div></article>').join('');
+    host.querySelectorAll('[data-review],[data-refuse]').forEach(b=>b.onclick=async()=>{
+      const approve=!!b.dataset.review;
+      if(!await confirmAction(approve?'Valider cet encaissement ? La dette sera réduite et la livraison clôturée.':'Refuser cette déclaration ? Le livreur pourra la saisir à nouveau.'))return;
+      b.disabled=true;const {error}=await db.rpc('admin_review_collaborator_delivery',{p_order:b.dataset.review||b.dataset.refuse,p_approve:approve});b.disabled=false;
+      if(error)return say(error.message==='payment_exceeds_balance'?'Montant supérieur à la dette du collaborateur.':'Validation impossible : '+error.message,true);
+      say(approve?'Encaissement validé.':'Déclaration refusée.');await loadRequestQueue();
+    });
+  }
   async function loadRequestQueue(){
+    void loadDeliveryReviews();
     const host=$('collabRequestsQueue');if(!host)return;
-    host.textContent='Chargement des commandes…';
+    const choices=new Map([...host.querySelectorAll('[data-dispatch-tour]')].map(s=>[s.dataset.dispatchTour,s.value]));
+    if(!host.children.length)host.textContent='Chargement des commandes…';
     const {data,error}=await db.from('collaborator_requests').select('id,collaborator_id,items,address,amount_cents,status,created_at').order('created_at',{ascending:false}).limit(250);
     if(error){host.textContent='File indisponible : '+error.message;return;}
-    const rows=data||[],pending=rows.filter(r=>r.status==='pending').length;
+    const rows=data||[];
+    const {data:dispatched}=await db.from('orders').select('id,collaborator_request_id,status,assigned_driver_id').eq('source_system','collaborator').limit(1000);
+    const sent=new Map((dispatched||[]).map(o=>[o.collaborator_request_id,o]));
+    const [{data:drivers},{data:tours}]=await Promise.all([
+      db.from('profiles').select('id,full_name').eq('role','driver').eq('active',true).order('full_name'),
+      db.from('tours').select('id,driver_id,status,created_at').in('status',['planned','in_progress']).order('created_at',{ascending:false})
+    ]);
+    const pending=rows.filter(r=>r.status==='pending').length;
     const ids=[...new Set(rows.map(r=>r.collaborator_id))];
     if(ids.length){
       const {data:profiles}=await db.from('profiles').select('id,full_name').in('id',ids);
@@ -18,7 +43,16 @@ document.addEventListener('DOMContentLoaded',()=>{
       rows.forEach(r=>r.profiles={full_name:names.get(r.collaborator_id)||'Collaborateur'});
     }
     $('collabPendingCount').textContent=String(pending);$('collabPendingCount').hidden=!pending;
-    host.innerHTML=rows.map(r=>'<article class="collab-record"><div><strong>'+esc(r.profiles?.full_name||'Collaborateur')+' · '+esc(({pending:'À valider',approved:'Validée',rejected:'Refusée'})[r.status])+'</strong><small>'+esc(new Date(r.created_at).toLocaleString('fr-FR'))+' · '+esc(r.address||'Adresse non renseignée')+'</small><p>'+r.items.map(i=>esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)).join('<br>')+'</p></div><b>'+money(r.amount_cents)+'</b>'+(r.status==='pending'?'<div class="collab-actions"><button class="primary-btn" data-approve-request="'+esc(r.id)+'">Valider</button><button class="secondary-btn" data-reject-request="'+esc(r.id)+'">Refuser</button></div>':'')+'</article>').join('')||'<p>Aucune commande collaborateur.</p>';
+    host.innerHTML=rows.map(r=>'<article class="collab-record"><div><strong>'+esc(r.profiles?.full_name||'Collaborateur')+' · '+esc(({pending:'À valider',approved:'Validée',rejected:'Refusée'})[r.status])+'</strong><small>'+esc(new Date(r.created_at).toLocaleString('fr-FR'))+' · '+esc(r.address||'Adresse non renseignée')+'</small><p>'+r.items.map(i=>esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)).join('<br>')+'</p></div><b>'+money(r.amount_cents)+'</b>'+(r.status==='approved'&&!sent.has(r.id)?'<div class="collab-actions"><select data-dispatch-tour="'+esc(r.id)+'"><option value="">Choisir une tournée et un livreur</option>'+ (tours||[]).map(t=>'<option value="'+esc(t.id)+'" data-driver="'+esc(t.driver_id)+'">'+esc((drivers||[]).find(d=>d.id===t.driver_id)?.full_name||'Livreur')+' · '+esc(new Date(t.created_at).toLocaleDateString('fr-FR'))+' · '+esc(t.status==='planned'?'Prévue':'En cours')+'</option>').join('')+'</select><button class="primary-btn" data-dispatch="'+esc(r.id)+'">Affecter</button></div>':sent.has(r.id)?'<small>Livraison · '+esc(({assigned:'Attribuée',in_delivery:'En livraison',delivered:'Livrée'})[sent.get(r.id).status]||sent.get(r.id).status)+'</small>':'')+(r.status==='pending'?'<div class="collab-actions"><button class="primary-btn" data-approve-request="'+esc(r.id)+'">Valider</button><button class="secondary-btn" data-reject-request="'+esc(r.id)+'">Refuser</button></div>':'')+'</article>').join('')||'<p>Aucune commande collaborateur.</p>';
+    host.querySelectorAll('[data-dispatch-tour]').forEach(s=>{const value=choices.get(s.dataset.dispatchTour);if(value&&[...s.options].some(o=>o.value===value))s.value=value;});
+    host.querySelectorAll('[data-dispatch]').forEach(b=>b.onclick=async()=>{
+      const select=[...host.querySelectorAll('[data-dispatch-tour]')].find(s=>s.dataset.dispatchTour===b.dataset.dispatch);
+      const tour=select?.selectedOptions[0];if(!tour?.value)return say('Choisis une tournée.',true);
+      if(!await confirmAction('Confier cette livraison au livreur sélectionné ? Son stock ne sera pas débité.'))return;
+      b.disabled=true;const {error}=await db.rpc('admin_dispatch_collaborator_request',{p_request:b.dataset.dispatch,p_driver:tour.dataset.driver,p_tour:tour.value});b.disabled=false;
+      if(error)return say('Affectation impossible : '+error.message,true);
+      say('Livraison affectée.');await loadRequestQueue();
+    });
     host.querySelectorAll('[data-approve-request],[data-reject-request]').forEach(b=>b.onclick=async()=>{
       const approve=!!b.dataset.approveRequest;
       if(!await confirmAction(approve?'Valider ? Le stock central sera débité et la dette augmentée.':'Refuser cette commande ?'))return;

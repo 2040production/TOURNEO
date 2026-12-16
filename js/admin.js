@@ -381,7 +381,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderMobileOrderCards() {
     const host=document.getElementById('ordersMobileCards');
     host.innerHTML=ordersCache.length?ordersCache.map(o=>{
-      const source=o.source_system==='cali29'||caliOrdersCache.some(c=>c.linked_tourneo_order_id===o.id)?'CALI29':'TOURNEO';
+      const source=o.source_system==='collaborator'?'COLLABORATEUR':o.source_system==='cali29'||caliOrdersCache.some(c=>c.linked_tourneo_order_id===o.id)?'CALI29':'TOURNEO';
       return `<button type="button" class="mobile-record-card" data-open-order-tracking="${escape(o.id)}" aria-haspopup="dialog"><span class="mobile-record-head"><strong>Commande #${escape(o.order_number)}</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></span><span class="mobile-record-meta">${source} · ${date(o.created_at)}</span><span class="mobile-record-address">${escape(o.address||'Adresse non renseignée')}</span><strong class="mobile-record-amount">${euros(o.expected_total)}</strong></button>`;
     }).join(''):'<p class="admin-note">Aucune commande enregistrée.</p>';
   }
@@ -409,7 +409,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,collected_amount,created_at,delivered_at,updated_at,cancellation_reason,non_delivery_reason,source_system,external_reference,tour_id,assigned_driver_id,order_items(product_name,unit,quantity,unit_price)').in('source_system',['tourneo','cali29']).order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,collected_amount,created_at,delivered_at,updated_at,cancellation_reason,non_delivery_reason,source_system,external_reference,tour_id,assigned_driver_id,order_items(product_name,unit,quantity,unit_price)').in('source_system',['tourneo','cali29','collaborator']).order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
     if(orders.length){

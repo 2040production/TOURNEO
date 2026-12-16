@@ -196,14 +196,22 @@ document.addEventListener('DOMContentLoaded',async()=>{
     body.innerHTML=data.entries?.length?data.entries.map(entry=>{const label=entry.entry_type==='payment'&&entry.payment_source==='cash'?'Paiement depuis la caisse':entry.entry_type==='payment'&&entry.payment_source==='external'?'Paiement externe':entry.entry_type==='payment'&&entry.payment_source==='historical'?'Paiement antérieur':payrollTypeLabel[entry.entry_type]||entry.entry_type;return `<tr><td>${date(entry.created_at)}</td><td>${escape(label)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${entry.entry_type==='payment'?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`;}).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération enregistré.</td></tr>';
   }
 
+  let collaboratorOrders=new Set(), declarations=new Map();
   async function load(){
     await loadMyPayroll();
     const [{data:orders,error:ordersError},{data:tours,error:toursError}]=await Promise.all([
-      db.from('orders').select('id,order_number,customer_name,address,instructions,expected_total,status,created_at,updated_at,tour_id,source_system,external_reference,non_delivery_reason,cancellation_reason,order_items(product_name,unit,quantity)').in('source_system',['tourneo','cali29']).eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
+      db.from('orders').select('id,order_number,customer_name,address,instructions,expected_total,status,created_at,updated_at,tour_id,source_system,external_reference,non_delivery_reason,cancellation_reason,order_items(product_name,unit,quantity)').in('source_system',['tourneo','cali29','collaborator']).eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
       db.from('tours').select('id,status,created_at,closed_at').eq('driver_id',user.id).in('status',['planned','in_progress','submitted','closed','cancelled']).order('created_at',{ascending:false}).limit(50)
     ]);
     if(ordersError||toursError){say('Les commandes ou tournées ne sont pas disponibles. Recharge ou contacte l’administrateur.',true);return;}
-    const rows=orders||[],openTours=tours||[];bellOrders=rows;updateOrderBadge(rows);window.accountBellRefresh?.();
+    const rows=orders||[],openTours=tours||[];
+    collaboratorOrders=new Set(rows.filter(o=>o.source_system==='collaborator').map(o=>o.id));
+    declarations=new Map();
+    if(collaboratorOrders.size){
+      const {data:ds,error:de}=await db.from('collaborator_delivery_declarations').select('order_id,status,amount_cents').in('order_id',[...collaboratorOrders]);
+      if(!de)declarations=new Map((ds||[]).map(d=>[d.order_id,d]));
+    }
+    bellOrders=rows;updateOrderBadge(rows);window.accountBellRefresh?.();
     const latestClosure=openTours.filter(t=>t.status==='closed'&&t.closed_at).sort((a,b)=>new Date(b.closed_at)-new Date(a.closed_at))[0];
     const cutoff=latestClosure?new Date(latestClosure.closed_at).getTime():null;
     const bucketFor=order=>{const final=['delivered','cancelled','not_delivered'].includes(order.status);return cutoff!==null&&new Date(order.created_at).getTime()<=cutoff&&final?'history':'current';};
@@ -225,7 +233,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
       const commandBucket=bucketFor(o);
       let action='';
       if(o.status==='assigned'){const tour=startableTours.get(o.tour_id);action=`${tour?`<button class="primary-btn driver-action" data-action="in_delivery" data-id="${escape(o.id)}">${tour.status==='planned'?'Démarrer la tournée et la livraison':'Démarrer la livraison'}</button>`:'<button class="primary-btn" type="button" disabled title="La tournée associée n’est pas disponible">Tournée indisponible</button>'}<button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;}
-      if(o.status==='in_delivery')action=`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Livrée</button><button class="secondary-btn driver-action" data-action="not_delivered" data-id="${escape(o.id)}">Non livrée</button><button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
+      if(o.status==='in_delivery'&&collaboratorOrders.has(o.id)){
+        action=declarations.get(o.id)?.status==='pending'?'<p class="empty-state">Montant transmis · validation admin en attente.</p>':`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Déclarer le montant reçu</button>`;
+      } else if(o.status==='in_delivery')action=`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Livrée</button><button class="secondary-btn driver-action" data-action="not_delivered" data-id="${escape(o.id)}">Non livrée</button><button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
       const items=o.order_items||[],chat=chatsByOrder.get(o.id);
       const chatPanel=chat?`<button class="secondary-btn driver-chat-toggle" type="button" data-chat-order="${escape(o.id)}">Discussion avec le client${chat.unread_count?` · ${chat.unread_count} non lu${chat.unread_count>1?'s':''}`:''}</button><div class="driver-chat-inline" data-chat-panel="${escape(o.id)}" data-order-chat-id="${escape(o.id)}" hidden></div>`:'';
       const detail=`<details class="driver-order-details"><summary>Détail de la commande</summary><div><p><strong>Statut</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></p><p><strong>Adresse</strong><span>${escape(o.address||'—')}</span></p><p><strong>À encaisser</strong><span>${euros(o.expected_total)}</span></p><div class="driver-order-items"><strong>Articles</strong>${items.length?items.map(item=>{const unit=displayOrderUnit(item.unit);return `<p><span>${escape(displayOrderName(item.product_name))}</span><span>${escape(item.quantity)}${unit?` ${escape(unit)}`:''}</span></p>`;}).join(''):'<p>Aucun article détaillé.</p>'}</div>${o.instructions?`<p class="driver-order-instructions">Consigne : ${escape(o.instructions)}</p>`:''}${o.non_delivery_reason?`<p class="driver-order-instructions">Motif : ${escape(o.non_delivery_reason)}</p>`:''}${o.cancellation_reason?`<p class="driver-order-instructions">Annulation : ${escape(o.cancellation_reason)}</p>`:''}${chatPanel}${action?`<div class="driver-row-actions">${action}</div>`:''}</div></details>`;
@@ -320,9 +330,13 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const reason=selectedReason==='Autre'?comment:comment?`${selectedReason} — ${comment}`:selectedReason;
     const amount=pendingOrderAction.status==='delivered'?Number(String(data.get('amount')).replace(',','.')):null;
     if(amount!==null&&(!Number.isFinite(amount)||amount<0))return say('Saisis un montant encaissé valide.',true);
-    const {error}=await db.rpc('record_order_outcome',{p_order_id:pendingOrderAction.id,p_status:pendingOrderAction.status,p_collected_amount:amount,p_reason:reason,p_action_id:crypto.randomUUID()});
+    const isCollaborator=collaboratorOrders.has(pendingOrderAction.id)&&pendingOrderAction.status==='delivered';
+    const {error}=isCollaborator
+      ?await db.rpc('driver_declare_collaborator_delivery',{p_order:pendingOrderAction.id,p_amount_cents:Math.round(amount*100)})
+      :await db.rpc('record_order_outcome',{p_order_id:pendingOrderAction.id,p_status:pendingOrderAction.status,p_collected_amount:amount,p_reason:reason,p_action_id:crypto.randomUUID()});
     if(error){console.error(error);return say(error.message?.includes('delivery_reason_required')?'Le motif est obligatoire.':'Action refusée. Vérifie la connexion et la migration métier.',true);}
     const completedStatus=pendingOrderAction.status;closeActionDialog();
+    if(isCollaborator){say('Montant transmis à l’administration pour validation.');await load();return;}
     const synced=await syncCustomerOrderStatus();
     const syncNote=synced?'':' La synchronisation du compte CALI29 est en attente de reprise.';
     say((completedStatus==='delivered'?'Livraison enregistrée. L’encaissement et le stock ont été mis à jour.':completedStatus==='not_delivered'?'Non-livraison enregistrée et motif transmis à l’administration.':completedStatus==='cancelled'?'Annulation enregistrée et motif transmis à l’administration.':'Statut mis à jour.')+syncNote);await load();
