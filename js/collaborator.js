@@ -36,6 +36,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const dateLabel=new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'});
   let requestProducts=[],requestTiers=[],requestKey=null;
   const requestLines=$('collabRequestLines');
+  document.querySelectorAll('[data-request-tab]').forEach(button=>button.onclick=()=>{
+    document.querySelectorAll('[data-request-tab]').forEach(b=>{const active=b===button;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active));});
+    document.querySelectorAll('[data-request-view]').forEach(v=>v.hidden=v.dataset.requestView!==button.dataset.requestTab);
+    if(button.dataset.requestTab==='history')void loadRequests();
+  });
   const cart=[];
   function renderRequestCart(){
     const host=$('collabRequestSummary');
@@ -44,8 +49,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     $('collabRequestTotal').textContent='Total · '+money(cart.reduce((sum,i)=>sum+i.total_cents,0));
   }
   function requestTotal(){
-    const total=[...requestLines.children].reduce((n,row)=>n+Number(requestTiers.find(t=>t.product_id===row.querySelector('select')?.value&&Number(t.quantity)===Number(row.querySelector('.request-tier')?.value))?.total_cents||0),0);
-    $('collabRequestTotal').textContent='Total estimé · '+money(Math.round(total));
+    renderRequestCart();
   }
   function requestLine(){
     const row=document.createElement('div');row.className='collab-line';
@@ -55,7 +59,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const tier=document.createElement('select');select.required=false;quantity.replaceWith(tier);
     select.onchange=()=>{tier.innerHTML='<option value="">Choisir le palier</option>'+requestTiers.filter(t=>t.product_id===select.value).sort((a,b)=>a.quantity-b.quantity).map(t=>'<option value="'+esc(t.quantity)+'">'+esc(t.quantity)+' '+esc(requestProducts.find(p=>p.id===select.value)?.unit)+' · '+money(t.total_cents)+'</option>').join('');requestTotal();};
     tier.className='request-tier';
-    row.querySelector('button').onclick=()=>{row.remove();requestTotal();};row.oninput=()=>{const t=requestTiers.find(t=>t.product_id===select.value&&Number(t.quantity)===Number(tier.value));tier.dataset.valid=t?'1':'';const total=[...requestLines.children].reduce((n,r)=>n+Number(requestTiers.find(x=>x.product_id===r.querySelector('select').value&&Number(x.quantity)===Number(r.querySelector('.request-tier').value))?.total_cents||0),0);$('collabRequestTotal').textContent='Total estimé · '+money(total);};requestLines.append(row);
+    row.querySelector('button').onclick=()=>{row.remove();requestTotal();};row.oninput=()=>requestTotal();requestLines.append(row);
   }
   async function loadRequests(){
     const {data,error}=await db.from('collaborator_requests').select('id,items,amount_cents,status,created_at').eq('collaborator_id',user.id).order('created_at',{ascending:false});
