@@ -254,7 +254,15 @@ document.addEventListener('DOMContentLoaded',async()=>{
   async function refreshChart(){
     if(chartRefreshing)return;
     chartRefreshing=true;
-    try{const r=await readEntries();if(!r.error){chartEntries=r.data;renderChart();}}
+    try{const r=await readEntries();if(!r.error){
+      chartEntries=r.data;renderChart();
+      const balance=r.data.reduce((sum,e)=>sum+Number(e.amount_cents),0);
+      for(const id of ['collabBalance','collabFinanceBalance','collabStockBalance']){
+        const el=$(id);if(!el)continue;el.textContent=money(balance);
+        el.dataset.tone=balance>0?'due':balance<0?'credit':'settled';
+      }
+      $('collabFinance').innerHTML=r.data.length?'<ul class="dashboard-detail-list">'+r.data.map(e=>'<li><div><strong>'+esc(labels[e.kind])+'</strong><small>'+esc(new Date(e.created_at).toLocaleString('fr-FR'))+' · '+esc(e.note)+'</small></div><b>'+money(e.amount_cents)+'</b></li>').join('')+'</ul>':'Aucune opération.';
+    }}
     finally{chartRefreshing=false;}
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshChart();});

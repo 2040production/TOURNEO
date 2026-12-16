@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       if(!await confirmAction(approve?'Valider ? Le stock central sera débité et la dette augmentée.':'Refuser cette commande ?'))return;
       b.disabled=true;const {error}=await db.rpc('admin_review_collaborator_request',{p_id:b.dataset.approveRequest||b.dataset.rejectRequest,p_approve:approve});b.disabled=false;
       if(error)return say('Action refusée : '+error.message,true);
-      say(approve?'Commande validée.':'Commande refusée.');await loadRequestQueue();
+      say(approve?'Commande validée.':'Commande refusée.');await Promise.all([loadRequestQueue(),list()]);
     });
   }
   document.querySelector('[data-order-view-target="collaborators"]')?.addEventListener('click',()=>void loadRequestQueue());
