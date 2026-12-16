@@ -1355,12 +1355,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(error||!data||data.unavailable){dates.textContent='Calcul de la période sélectionnée';real.textContent=estimated.textContent='—';detail.textContent='Calcul indisponible.';return;}
     const fmtDate=d=>String(d).split('-').reverse().join('/');
     dates.textContent=data.start_date===data.end_date?'Journée du '+fmtDate(data.end_date):'Du '+fmtDate(data.start_date)+' au '+fmtDate(data.end_date);
-    real.textContent=data.real_net_cents==null?'À compléter':euros(Number(data.real_net_cents));
+    const sales=Number(data.collected_cents||0)+Number(data.collaborator_cents||0);
+    const margin=sales-Number(data.cost_cents||0);
+    real.textContent=Number(data.missing_costs)>0?'À compléter':euros(margin);
     estimated.textContent=data.net_cents==null?'À compléter':euros(Number(data.net_cents));
-    detail.innerHTML=[['Ventes encaissées',data.collected_cents],['Collaborateurs · fourni',data.collaborator_cents],
-      ['Collaborateurs · encaissé',data.collaborator_paid_cents],['Coût des marchandises fournies',data.cost_cents],
-      ['Rémunérations au prorata',data.salary_cents],['Charges et primes',data.charges_cents]]
+    detail.innerHTML=[['Ventes livrées · clients',data.collected_cents],
+      ['Fournitures collaborateurs du jour',data.collaborator_cents],['Total des ventes',sales],
+      ['Coût d’achat des marchandises',-Number(data.cost_cents||0)],['Marge avant charges',margin],
+      ['Rémunérations au prorata',-Number(data.salary_cents||0)],['Autres charges et primes',-Number(data.charges_cents||0)]]
       .map(([label,value])=>'<p><span>'+label+'</span><strong>'+euros(Number(value)||0)+'</strong></p>').join('')
+      +'<p>Les règlements de dettes collaborateurs sont suivis séparément et ne s’ajoutent pas aux ventes du jour.</p>'
       +(Number(data.missing_costs)>0?'<p>Prix d’achat manquant pour certaines lignes.</p>':'');
   }
   const netDate=document.getElementById('netProfitDate');

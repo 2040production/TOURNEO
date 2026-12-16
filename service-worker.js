@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v110-date-profit';
+const CACHE_NAME = 'tourneo-pwa-v111-profit-clear';
 
 const APP_FILES = [
   './',
@@ -30,7 +30,7 @@ const APP_FILES = [
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261216-date-profit-1',
+  './js/admin.js?v=20261216-profit-clear-1',
   './js/admin-tabs.js?v=20261215-driver-detail-2',
   './js/driver.js?v=20261216-hold-4',
   './js/driver-ui.js?v=20261214-driver-overview-orders-2',
