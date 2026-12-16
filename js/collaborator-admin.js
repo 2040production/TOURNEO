@@ -113,15 +113,11 @@ document.addEventListener('DOMContentLoaded',()=>{
     $('collabAdminTitle').textContent=people.find(p=>p.id===id)?.full_name||'Collaborateur';
     $('collabAdminBalance').textContent='Chargement…';
     $('collabEntryForm').reset();delete $('collabEntryForm').dataset.actionId;$('collabSupplyLines').replaceChildren();line();toggleKind();
-    const [{data,error},{data:assign,error:ae}]=await Promise.all([
-      db.from('collaborator_entries').select('id,kind,amount_cents,note,created_at,collaborator_items(quantity,unit_price_cents,products(name,unit))').eq('collaborator_id',id).order('created_at',{ascending:false}),
-      db.from('collaborator_order_assignments').select('order_id,status,orders(order_number,address,expected_total)').eq('collaborator_id',id).order('assigned_at',{ascending:false})]);
+    const {data,error}=await db.from('collaborator_entries').select('id,kind,amount_cents,note,created_at,collaborator_items(quantity,unit_price_cents,products(name,unit))').eq('collaborator_id',id).order('created_at',{ascending:false});
     if(rev!==revision)return;
-    if(error||ae){say('Lecture de la fiche impossible.',true);return;}
+    if(error){say('Lecture de la fiche impossible.',true);return;}
     $('collabAdminBalance').textContent=money((data||[]).reduce((s,e)=>s+Number(e.amount_cents),0));
     $('collabAdminHistory').innerHTML=(data||[]).map(e=>'<article class="collab-record"><div><strong>'+esc(labels[e.kind])+'</strong><small>'+esc(new Date(e.created_at).toLocaleString('fr-FR'))+' · '+esc(e.note)+'</small></div><b>'+money(e.amount_cents)+'</b></article>').join('')||'<p>Aucune opération.</p>';
-    $('collabAssignedOrders').innerHTML=(assign||[]).map(a=>'<article class="collab-record"><div><strong>Commande #'+esc(a.orders?.order_number)+'</strong><small>'+esc(a.orders?.address)+' · '+esc(({assigned:'Attribuée',fulfilled:'Fournie',cancelled:'Retirée'})[a.status])+'</small></div>'+(a.status==='assigned'?'<div class="collab-actions"><button class="primary-btn" data-fulfill="'+esc(a.order_id)+'">Confirmer la fourniture</button><button class="secondary-btn" data-unassign="'+esc(a.order_id)+'">Retirer</button></div>':'')+'</article>').join('')||'<p>Aucune commande attribuée.</p>';
-    $('collabAssignedOrders').querySelectorAll('[data-fulfill],[data-unassign]').forEach(b=>b.onclick=()=>orderAction(b.dataset.fulfill||b.dataset.unassign,!!b.dataset.fulfill));
     const {data:requests,error:requestError}=await db.from('collaborator_requests').select('id,items,amount_cents,status,created_at').eq('collaborator_id',id).order('created_at',{ascending:false});
     if(rev!==revision)return;
     const host=$('collabRequestsAdmin');
