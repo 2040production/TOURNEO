@@ -1347,17 +1347,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadNetProfit(){
     const select=document.getElementById('netProfitPeriod');if(!select)return;
     const request=++netProfitRequest;
-    const sessionMode=['current','previous'].includes(select.value);
-    const {data,error}=sessionMode?await db.rpc('admin_get_session_profit',{p_previous:select.value==='previous'}):
-      await db.rpc('admin_get_net_profit',{p_days:Number(select.value)||1});
+    const dateInput=document.getElementById('netProfitDate');
+    const {data,error}=await db.rpc('admin_get_date_profit',{p_date:dateInput.value,p_days:Number(select.value)||1});
     if(request!==netProfitRequest)return;
     const real=document.getElementById('netProfitReal'),estimated=document.getElementById('netProfitEstimated');
     const dates=document.getElementById('netProfitDates'),detail=document.getElementById('netProfitBreakdown');
-    if(error||!data||data.unavailable){dates.textContent='Aucune clôture précédente disponible.';real.textContent=estimated.textContent='—';detail.textContent='Calcul indisponible.';return;}
+    if(error||!data||data.unavailable){dates.textContent='Calcul de la période sélectionnée';real.textContent=estimated.textContent='—';detail.textContent='Calcul indisponible.';return;}
     const fmtDate=d=>String(d).split('-').reverse().join('/');
-    const fmtStamp=d=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',dateStyle:'short',timeStyle:'short'}).format(new Date(d));
-    dates.textContent=sessionMode?'Du '+fmtStamp(data.start_at)+' au '+fmtStamp(data.end_at):
-      data.start_date===data.end_date?'Journée du '+fmtDate(data.end_date):'Du '+fmtDate(data.start_date)+' au '+fmtDate(data.end_date);
+    dates.textContent=data.start_date===data.end_date?'Journée du '+fmtDate(data.end_date):'Du '+fmtDate(data.start_date)+' au '+fmtDate(data.end_date);
     real.textContent=data.real_net_cents==null?'À compléter':euros(Number(data.real_net_cents));
     estimated.textContent=data.net_cents==null?'À compléter':euros(Number(data.net_cents));
     detail.innerHTML=[['Ventes encaissées',data.collected_cents],['Collaborateurs · fourni',data.collaborator_cents],
@@ -1366,6 +1363,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       .map(([label,value])=>'<p><span>'+label+'</span><strong>'+euros(Number(value)||0)+'</strong></p>').join('')
       +(Number(data.missing_costs)>0?'<p>Prix d’achat manquant pour certaines lignes.</p>':'');
   }
+  const netDate=document.getElementById('netProfitDate');
+  if(netDate){netDate.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    netDate.addEventListener('change',()=>{if(netDate.value)void loadNetProfit();});}
   document.getElementById('netProfitPeriod')?.addEventListener('change',()=>void loadNetProfit());
   async function loadSalesChart(){
     const periodSelect=document.getElementById('salesPeriod');

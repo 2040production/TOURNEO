@@ -20,10 +20,10 @@
   <script src="js/realtime-lifecycle.js?v=1" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
   <script src="js/admin-bell.js?v=4" defer></script>
-  <script src="js/admin.js?v=20261216-session-profit-1" defer></script>
+  <script src="js/admin.js?v=20261216-date-profit-1" defer></script>
   <script src="js/collaborator-admin.js?v=20261216-review-visible-1" defer></script>
   <script src="js/admin-tabs.js?v=20261216-swipe-1" defer></script>
-<link rel="stylesheet" href="css/mobile-swipe.css?v=20261216-1"><script src="js/mobile-swipe.js?v=20261216-1" defer></script><link rel="stylesheet" href="css/chat-receipts.css?v=2"><script src="js/chat-receipts.js?v=2" defer></script><link rel="stylesheet" href="css/order-hold.css?v=3"><script src="js/order-hold.js?v=20261216-hold-4" defer></script><link rel="stylesheet" href="css/net-profit.css?v=1"></head>
+<link rel="stylesheet" href="css/mobile-swipe.css?v=20261216-1"><script src="js/mobile-swipe.js?v=20261216-1" defer></script><link rel="stylesheet" href="css/chat-receipts.css?v=2"><script src="js/chat-receipts.js?v=2" defer></script><link rel="stylesheet" href="css/order-hold.css?v=3"><script src="js/order-hold.js?v=20261216-hold-4" defer></script><link rel="stylesheet" href="css/net-profit.css?v=2"></head>
 <body class="admin-body">
   <main class="admin-shell">
     <header class="admin-topbar">
@@ -130,7 +130,8 @@
               <div data-subview="dashboard:summary" role="tabpanel">
     <section class="net-profit-panel panel" aria-label="Bénéfice net">
  <div class="net-profit-heading"><div><h3>Bénéfice net</h3><p id="netProfitDates">Dernière journée clôturée</p></div>
- <label>Période <select id="netProfitPeriod"><option value="current" selected>Journée de travail en cours</option><option value="previous">Dernière journée clôturée</option><option value="1">Dernier jour calendaire</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label></div>
+ <div class="net-profit-filters"><label>Date de travail <input id="netProfitDate" type="date"></label>
+ <label>Période <select id="netProfitPeriod"><option value="1" selected>1 journée</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label></div></div>
  <div class="net-profit-values"><div><span>Net sur encaissements</span><strong id="netProfitReal">—</strong></div><div><span>Net estimé avec collaborateurs</span><strong id="netProfitEstimated">—</strong></div></div>
  <details><summary>Détail du calcul</summary><div id="netProfitBreakdown">—</div></details>
  </section>
