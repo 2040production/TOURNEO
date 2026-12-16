@@ -1,0 +1,77 @@
+/* Navigation tactile, réservée aux petits écrans. */
+.tourneo-swipe-hint { display:none; }
+@media (max-width:850px) {
+  .workspace-tabs-mobile {
+    display:flex!important;
+    flex-flow:row nowrap!important;
+    justify-content:flex-start!important;
+    align-items:stretch!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    scroll-snap-type:x proximity;
+    gap:4px!important;
+  }
+  .workspace-tabs-mobile::-webkit-scrollbar,
+  .driver-mobile-nav::-webkit-scrollbar,
+  #collabMobileNav::-webkit-scrollbar { display:none; }
+  .workspace-tabs-mobile > .workspace-tab {
+    flex:1 0 70px!important;
+    min-width:70px!important;
+    scroll-snap-align:start;
+  }
+  .workspace-tabs-mobile .workspace-tab-label { font-size:10px!important; }
+  .tourneo-swipe-hint.is-visible {
+    position:fixed;
+    z-index:1201;
+    display:flex;
+    align-items:center;
+    gap:4px;
+    padding:5px 9px;
+    border:1px solid rgba(112,185,255,.48);
+    border-radius:20px;
+    background:#172a43;
+    color:#d5eaff;
+    box-shadow:0 2px 12px #07111c88;
+    font:600 11px/1.2 system-ui,sans-serif;
+    pointer-events:none;
+    white-space:nowrap;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .tourneo-swipe-hint { animation:none!important; transition:none!important; }
+}
+
+@media (max-width:700px) {
+  .driver-mobile-nav, #collabMobileNav {
+    display:flex!important; flex-flow:row nowrap!important;
+    justify-content:flex-start!important; align-items:stretch!important;
+    overflow-x:auto!important; overflow-y:hidden!important;
+    overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch;
+    scrollbar-width:none; scroll-snap-type:x proximity; gap:4px!important;
+  }
+  .driver-mobile-nav::-webkit-scrollbar, #collabMobileNav::-webkit-scrollbar { display:none; }
+  .driver-mobile-nav > a, #collabMobileNav > button {
+    flex:1 0 70px!important; min-width:70px!important; scroll-snap-align:start;
+  }
+  .driver-mobile-nav span, #collabMobileNav span { font-size:10px!important; }
+}
+@media (max-width:850px) {
+  .tourneo-subnav-scroll {
+    display:flex!important; flex-flow:row nowrap!important; align-items:stretch!important;
+    overflow-x:auto!important; overflow-y:hidden!important;
+    overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin; scrollbar-color:#597da8 transparent;
+    max-width:100%; min-width:0; scroll-snap-type:x proximity;
+  }
+  .tourneo-subnav-scroll > button, .tourneo-subnav-scroll > a {
+    flex:0 0 auto!important; min-width:86px!important; scroll-snap-align:start;
+  }
+  .tourneo-subnav-hint {
+    display:block; margin:-8px 3px 12px; text-align:right;
+    color:#a8c9ef; font:600 11px/1.3 system-ui,sans-serif;
+  }
+  .tourneo-subnav-hint[hidden] { display:none; }
+}

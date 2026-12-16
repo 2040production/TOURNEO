@@ -250,8 +250,8 @@ document.addEventListener('DOMContentLoaded', () => {
     moreBadge.hidden=!n;moreBadge.textContent=n>99?'99+':String(n);
   }
   new MutationObserver(updateMoreBadge).observe(moreMenu,{subtree:true,attributes:true,childList:true,characterData:true});
-  mobileNav.appendChild(moreToggle);
-  secondaryTabButtons.forEach(button => moreMenu.appendChild(createMobileTab(button, { inMoreMenu: true })));
+  // Sur mobile, toutes les rubriques restent accessibles par défilement.
+  secondaryTabButtons.forEach(button => mobileNav.appendChild(createMobileTab(button)));
   mobileNav.insertAdjacentElement('afterend', moreMenu);
 
   moreToggle.addEventListener('click', () => {

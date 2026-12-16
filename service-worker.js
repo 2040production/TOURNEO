@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v102-payment-declaration';
+const CACHE_NAME = 'tourneo-pwa-v103-mobile-swipe';
 
 const APP_FILES = [
   './',
@@ -7,6 +7,8 @@ const APP_FILES = [
   './css/style.css?v=20261207-mobile',
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
+  './css/mobile-swipe.css?v=20261216-1',
+  './js/mobile-swipe.js?v=20261216-1',
   './js/role-bell.js?v=1',
   './css/role-bell.css?v=1',
   './css/admin-bell.css?v=1',
