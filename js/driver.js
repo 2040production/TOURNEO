@@ -251,7 +251,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     window.dispatchEvent(new CustomEvent('driver:orders-rendered',{detail:{current:currentRows.length,history:historyRows.length}}));
     const orderChatList=document.getElementById('driverOrderChatList'),ordersWithChat=rows.filter(order=>chatsByOrder.has(order.id));
     const collaboratorChatCards=rows.filter(o=>o.source_system==='collaborator'&&['assigned','in_delivery'].includes(o.status)).map(o=>
-      `<article class="driver-order-chat-card is-collaborator"><button class="driver-order-chat-trigger" type="button" data-collab-chat="${escape(o.id)}"><span class="driver-order-chat-heading"><strong>Commande #${escape(o.order_number)}</strong><small>Collaborateur · ${o.created_at?escape(new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium'}).format(new Date(o.created_at))):'Date indisponible'}${collabNotices.some(m=>m.order_id===o.id)?' · Nouveau message':''}</small></span><strong class="driver-order-chat-total">${euros(o.expected_total)}</strong><span class="driver-order-chat-chevron" aria-hidden="true"></span></button></article>`).join('');
+      `<article class="driver-order-chat-card is-chat-open is-collaborator"><button class="driver-order-chat-trigger" type="button" data-collab-expand="${escape(o.id)}" aria-expanded="false"><span class="driver-order-chat-heading"><strong>${escape(o.customer_name||'Collaborateur')}</strong><small>${o.created_at?escape(new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium'}).format(new Date(o.created_at))):'Date indisponible'}</small></span><strong class="driver-order-chat-total">${euros(o.expected_total)}</strong><span class="driver-order-chat-chevron" aria-hidden="true"></span></button><div class="driver-order-chat-expanded" hidden><div class="driver-order-chat-meta"><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span><p><strong>Commande collaborateur #${escape(o.order_number)}</strong></p><p><strong>Adresse</strong><span>${escape(o.address||'Adresse non renseignée')}</span></p>${collabNotices.some(m=>m.order_id===o.id)?'<small>Nouveau message</small>':''}</div><div class="driver-chat-inline" data-collab-panel="${escape(o.id)}"></div></div></article>`).join('');
     if(orderChatList)orderChatList.innerHTML=orderChatsUnavailable?'<p class="chat-admin-error">Les discussions CALI29 n’ont pas pu être chargées. Actualise la page ou reconnecte-toi.</p>':ordersWithChat.length?ordersWithChat.map(order=>{
       const chat=chatsByOrder.get(order.id),sourceLabel=order.source_system==='cali29'?'CALI29':'TOURNEO';
       const caliOrder=Array.isArray(chat.orders)?chat.orders[0]:chat.orders;
@@ -327,6 +327,19 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const chatButton=event.target.closest('.driver-chat-toggle');if(chatButton)await openOrderChat(chatButton);
   });
   const handleOrderChatListClick=async event=>{
+    const expand=event.target.closest('[data-collab-expand]');
+    if(expand){
+      const card=expand.closest('.driver-order-chat-card'),panel=card.querySelector('.driver-order-chat-expanded'),opening=panel.hidden;
+      panel.hidden=!opening;expand.setAttribute('aria-expanded',String(opening));
+      const content=panel.querySelector('[data-collab-panel]');
+      if(opening){
+        window.mountCollaboratorInlineChat(content,expand.dataset.collabExpand,async()=>{
+          await db.rpc('mark_collaborator_order_chat_read',{p_order:expand.dataset.collabExpand});
+          const {data}=await db.rpc('driver_collaborator_chat_notifications');collabNotices=data||[];collabUnread=collabNotices.length;updateDriverMessageBadge();
+        });
+      }else window.unmountCollaboratorInlineChat(content);
+      return;
+    }
     const cb=event.target.closest('[data-collab-chat]');
     if(cb){await window.openCollaboratorOrderChat(cb.dataset.collabChat,'Discussion de la commande');
       await db.rpc('mark_collaborator_order_chat_read',{p_order:cb.dataset.collabChat});

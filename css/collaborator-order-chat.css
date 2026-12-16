@@ -2,7 +2,7 @@
 
 #driverActionFeedback:not([hidden]){background:#402334;color:#ffd9e2;border:1px solid #db718d;padding:12px;border-radius:10px;overflow-wrap:anywhere}
 
-.driver-shell .driver-order-chat-card.is-collaborator,.driver-shell .driver-order-row.is-collaborator{border-color:#465b79;background:linear-gradient(125deg,#20324b,#152237)}
-.driver-shell .driver-order-chat-card.is-collaborator .driver-order-chat-trigger{background:linear-gradient(115deg,#263a55,#18253a 65%)}
+.driver-shell .driver-order-row.is-collaborator{border-color:#465b79;background:linear-gradient(125deg,#20324b,#152237)}
+
 
 .driver-collab-order-chats{margin:0 0 16px}.driver-collab-order-chats[hidden]{display:none!important}.driver-collab-order-chats h3{font-size:14px;color:#c9d7ec;margin:0 0 8px}
