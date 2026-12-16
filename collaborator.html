@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="css/collaborators.css?v=20261216-order-chat-1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js" defer></script><script src="js/supabase.js?v=20261216-tab-auth-1" defer></script>
-<script src="js/chat-media.js?v=20261212-chat-media-1" defer></script><script src="js/feedback.js" defer></script><script src="js/collaborator.js?v=20261216-address-visible-1" defer></script>
+<script src="js/chat-media.js?v=20261212-chat-media-1" defer></script><script src="js/feedback.js" defer></script><script src="js/collaborator.js?v=20261216-desired-time-1" defer></script>
 <link rel="stylesheet" href="css/role-bell.css?v=1"><script src="js/role-bell.js?v=1" defer></script><script src="js/collab-order-chat.js?v=1" defer></script><link rel="stylesheet" href="css/collaborator-order-chat.css?v=1"></head><body class="admin-body"><main class="admin-shell collaborator-shell">
 <header class="admin-topbar"><a class="admin-brand" href="collaborator.html"><span class="brand-icon">T</span><span><strong>TOURNEO</strong><small>Espace collaborateur</small></span></a>
 <div class="admin-user"><span id="collabName">Connexion…</span><button class="secondary-btn" id="collabLogout" type="button">Déconnexion</button></div></header>
@@ -29,6 +29,7 @@
 <div data-request-view="create">
 <form class="admin-form" id="collabRequestForm"><header class="request-heading"><span>APPROVISIONNEMENT</span><h3>Préparer une commande</h3><p>Choisis un produit et son grammage, puis ajoute-le à ton récapitulatif.</p></header>
 <label class="request-address">Adresse de livraison <small>Une seule adresse pour toute la commande.</small><input id="collabDeliveryAddress" maxlength="500" minlength="5" required autocomplete="street-address" placeholder="Rue, code postal, ville"></label>
+<label class="request-address">Heure souhaitée <small>Facultatif · transmise au livreur.</small><input type="time" id="collabDesiredTime"></label>
 <label class="request-save-address"><input type="checkbox" id="collabSaveAddress"><span><strong>Enregistrer mon adresse</strong><small>Coche cette case pour retrouver cette adresse automatiquement lors de tes prochaines commandes.</small></span></label>
 <div id="collabRequestLines"></div><button class="secondary-btn" id="collabRequestAdd" type="button">Ajouter à la commande</button>
 <article class="collab-supply-card collab-request-summary"><h3>Récapitulatif de commande</h3><div id="collabRequestSummary" aria-live="polite">Aucun produit ajouté.</div>

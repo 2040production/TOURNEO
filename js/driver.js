@@ -311,7 +311,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       document.getElementById('driverActionFeedback').hidden=true;
       const needsAmount=status==='delivered',needsReason=['not_delivered','cancelled'].includes(status);
       document.getElementById('driverActionTitle').textContent=status==='delivered'?'Confirmer la livraison':status==='cancelled'?'Annuler cette commande':'Signaler une non-livraison';
-      document.getElementById('driverActionDescription').textContent=needsAmount?'Indique la somme réellement encaissée.':needsReason?'Un motif est obligatoire et sera visible par l’administration.':'Confirmer le changement de statut.';
+      document.getElementById('driverActionDescription').textContent=needsAmount?'Indique le montant reçu.':needsReason?'Un motif est obligatoire et sera visible par l’administration.':'Confirmer le changement de statut.';
       if(needsAmount&&collaboratorOrders.has(actionButton.dataset.id)){
         document.getElementById('driverActionTitle').textContent='Déclarer le paiement de '+(bellOrders.find(o=>o.id===actionButton.dataset.id)?.customer_name||'du collaborateur');
         document.getElementById('driverActionDescription').textContent='Saisis la somme remise au livreur par le collaborateur. Après validation admin, elle réduira sa dette et alimentera la caisse du livreur.';

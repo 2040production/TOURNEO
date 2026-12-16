@@ -94,11 +94,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
     b.disabled=true;b.textContent='Envoi en cours…';showResult('Envoi de la demande…');
     requestKey ||= crypto.randomUUID();
     try{
-      const {error}=await db.rpc('request_collaborator_supply_address_optin',{p_items:items,p_key:requestKey,p_address:addressField.value,p_save_address:$('collabSaveAddress').checked});
+      const {error}=await db.rpc('request_collaborator_supply_with_time',{p_items:items,p_key:requestKey,p_address:addressField.value,p_save_address:$('collabSaveAddress').checked,p_time:$('collabDesiredTime').value||null});
       if(error)throw error;
       const saved=$('collabSaveAddress').checked;
       requestKey=null;cart.length=0;requestLines.replaceChildren();requestLine();renderRequestCart();
-      $('collabSaveAddress').checked=false;
+      $('collabSaveAddress').checked=false;$('collabDesiredTime').value='';
       showResult(saved?'✓ Commande envoyée et adresse enregistrée. Elle sera préremplie à ta prochaine commande.':'✓ Demande envoyée pour validation.');
       await loadRequests();
       document.querySelector('[data-request-tab="history"]')?.click();
