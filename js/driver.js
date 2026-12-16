@@ -236,6 +236,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       if(o.status==='in_delivery'&&collaboratorOrders.has(o.id)){
         action=declarations.get(o.id)?.status==='pending'?'<p class="empty-state">Montant transmis · validation admin en attente.</p>':`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Déclarer le montant reçu</button>`;
       } else if(o.status==='in_delivery')action=`<button class="primary-btn driver-action" data-action="delivered" data-id="${escape(o.id)}">Livrée</button><button class="secondary-btn driver-action" data-action="not_delivered" data-id="${escape(o.id)}">Non livrée</button><button class="secondary-btn driver-action" data-action="cancelled" data-id="${escape(o.id)}">Annuler</button>`;
+      if(o.source_system==='collaborator')action+='<button type="button" class="secondary-btn" data-collab-chat="'+escape(o.id)+'">Contacter le collaborateur</button>';
       const items=o.order_items||[],chat=chatsByOrder.get(o.id);
       const chatPanel=chat?`<button class="secondary-btn driver-chat-toggle" type="button" data-chat-order="${escape(o.id)}">Discussion avec le client${chat.unread_count?` · ${chat.unread_count} non lu${chat.unread_count>1?'s':''}`:''}</button><div class="driver-chat-inline" data-chat-panel="${escape(o.id)}" data-order-chat-id="${escape(o.id)}" hidden></div>`:'';
       const detail=`<details class="driver-order-details"><summary>Détail de la commande</summary><div><p><strong>Statut</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></p><p><strong>Adresse</strong><span>${escape(o.address||'—')}</span></p><p><strong>À encaisser</strong><span>${euros(o.expected_total)}</span></p><div class="driver-order-items"><strong>Articles</strong>${items.length?items.map(item=>{const unit=displayOrderUnit(item.unit);return `<p><span>${escape(displayOrderName(item.product_name))}</span><span>${escape(item.quantity)}${unit?` ${escape(unit)}`:''}</span></p>`;}).join(''):'<p>Aucun article détaillé.</p>'}</div>${o.instructions?`<p class="driver-order-instructions">Consigne : ${escape(o.instructions)}</p>`:''}${o.non_delivery_reason?`<p class="driver-order-instructions">Motif : ${escape(o.non_delivery_reason)}</p>`:''}${o.cancellation_reason?`<p class="driver-order-instructions">Annulation : ${escape(o.cancellation_reason)}</p>`:''}${chatPanel}${action?`<div class="driver-row-actions">${action}</div>`:''}</div></details>`;
@@ -284,6 +285,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const closeActionDialog=()=>{actionDialog.close();pendingOrderAction=null;actionForm.reset();};
   actionDialog.querySelectorAll('[data-dismiss-driver-dialog],.driver-dialog-close').forEach(button=>button.addEventListener('click',closeActionDialog));
   document.getElementById('driverOrders').addEventListener('click',async event=>{
+    const collabChat=event.target.closest('[data-collab-chat]');
+    if(collabChat){await window.openCollaboratorOrderChat(collabChat.dataset.collabChat,'Discussion de la commande');return;}
     const actionButton=event.target.closest('.driver-action');
     if(actionButton){
       const status=actionButton.dataset.action;
