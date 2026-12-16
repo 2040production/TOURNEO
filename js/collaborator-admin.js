@@ -5,10 +5,16 @@ document.addEventListener('DOMContentLoaded',()=>{
   const money=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(n||0)/100);
   const say=(m,b=false)=>window.tourneoFeedback.show($('adminAlert'),m,b);
   const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement reçu',adjustment:'Correction'};
+  let declarationSnapshot='';
   async function loadDeliveryReviews(){
     const host=$('collabDeliveryReviews');if(!host)return;
     const {data:ds,error}=await db.from('collaborator_delivery_declarations').select('order_id,amount_cents,declared_at').eq('status','pending').order('declared_at');
     if(error){host.textContent='Déclarations indisponibles.';return;}
+    const snapshot=JSON.stringify((ds||[]).map(d=>[d.order_id,d.declared_at,d.amount_cents]));
+    if(snapshot!==declarationSnapshot){declarationSnapshot=snapshot;document.dispatchEvent(new Event('tourneo:admin-bell-refresh'));}
+    const badge=$('collabPendingCount');
+    const requestCount=Number(badge?.dataset.requestCount||0);
+    if(badge){badge.dataset.declarationCount=String(ds?.length||0);badge.textContent=String(requestCount+(ds?.length||0));badge.hidden=!(requestCount+(ds?.length||0));}
     if(!ds?.length){host.innerHTML='';return;}
     const {data:orders}=await db.from('orders').select('id,order_number,customer_name').in('id',ds.map(d=>d.order_id));
     const names=new Map((orders||[]).map(o=>[o.id,o]));
@@ -18,13 +24,15 @@ document.addEventListener('DOMContentLoaded',()=>{
       if(!await confirmAction(approve?'Valider cet encaissement ? La dette sera réduite et la livraison clôturée.':'Refuser cette déclaration ? Le livreur pourra la saisir à nouveau.'))return;
       b.disabled=true;const {error}=await db.rpc('admin_review_collaborator_delivery',{p_order:b.dataset.review||b.dataset.refuse,p_approve:approve});b.disabled=false;
       if(error)return say(error.message==='payment_exceeds_balance'?'Montant supérieur à la dette du collaborateur.':'Validation impossible : '+error.message,true);
-      say(approve?'Encaissement validé.':'Déclaration refusée.');await loadRequestQueue();
+      say(approve?'Encaissement validé.':'Déclaration refusée.');
+      document.dispatchEvent(new Event('tourneo:admin-bell-refresh'));await loadRequestQueue();
     });
   }
   async function loadRequestQueue(){
     void loadDeliveryReviews();
     const host=$('collabRequestsQueue');if(!host)return;
     const choices=new Map([...host.querySelectorAll('[data-dispatch-tour]')].map(s=>[s.dataset.dispatchTour,s.value]));
+    const expanded=new Set([...host.querySelectorAll('details[open][data-collab-request]')].map(d=>d.dataset.collabRequest));
     if(!host.children.length)host.textContent='Chargement des commandes…';
     const {data,error}=await db.from('collaborator_requests').select('id,collaborator_id,items,address,amount_cents,status,created_at').order('created_at',{ascending:false}).limit(250);
     if(error){host.textContent='File indisponible : '+error.message;return;}
@@ -42,8 +50,17 @@ document.addEventListener('DOMContentLoaded',()=>{
       const names=new Map((profiles||[]).map(p=>[p.id,p.full_name]));
       rows.forEach(r=>r.profiles={full_name:names.get(r.collaborator_id)||'Collaborateur'});
     }
-    $('collabPendingCount').textContent=String(pending);$('collabPendingCount').hidden=!pending;
-    host.innerHTML=rows.map(r=>'<article class="collab-record"><div><strong>'+esc(r.profiles?.full_name||'Collaborateur')+' · '+esc(({pending:'À valider',approved:'Validée',rejected:'Refusée'})[r.status])+'</strong><small>'+esc(new Date(r.created_at).toLocaleString('fr-FR'))+' · '+esc(r.address||'Adresse non renseignée')+'</small><p>'+r.items.map(i=>esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)).join('<br>')+'</p></div><b>'+money(r.amount_cents)+'</b>'+(r.status==='approved'&&!sent.has(r.id)?'<div class="collab-actions"><select data-dispatch-tour="'+esc(r.id)+'"><option value="">Choisir une tournée et un livreur</option>'+ (tours||[]).map(t=>'<option value="'+esc(t.id)+'" data-driver="'+esc(t.driver_id)+'">'+esc((drivers||[]).find(d=>d.id===t.driver_id)?.full_name||'Livreur')+' · '+esc(new Date(t.created_at).toLocaleDateString('fr-FR'))+' · '+esc(t.status==='planned'?'Prévue':'En cours')+'</option>').join('')+'</select><button class="primary-btn" data-dispatch="'+esc(r.id)+'">Affecter</button></div>':sent.has(r.id)?'<small>Livraison · '+esc(({assigned:'Attribuée',in_delivery:'En livraison',delivered:'Livrée'})[sent.get(r.id).status]||sent.get(r.id).status)+'</small>':'')+(r.status==='pending'?'<div class="collab-actions"><button class="primary-btn" data-approve-request="'+esc(r.id)+'">Valider</button><button class="secondary-btn" data-reject-request="'+esc(r.id)+'">Refuser</button></div>':'')+'</article>').join('')||'<p>Aucune commande collaborateur.</p>';
+    const badge=$('collabPendingCount');badge.dataset.requestCount=String(pending);
+    const total=pending+Number(badge.dataset.declarationCount||0);badge.textContent=String(total);badge.hidden=!total;
+    host.innerHTML=rows.map(r=>{
+      const state=({pending:'À valider',approved:'Validée',rejected:'Refusée'})[r.status]||r.status;
+      const delivery=sent.get(r.id);
+      const deliveryLabel=delivery?({assigned:'Attribuée',in_delivery:'En livraison',delivered:'Livrée'})[delivery.status]||delivery.status:'';
+      const items=(r.items||[]).map(i=>`<li><span>${esc(i.name)}</span><strong>${esc(i.quantity)} ${esc(i.unit)}</strong></li>`).join('');
+      const dispatch=r.status==='approved'&&!delivery?`<div class="collab-actions"><select data-dispatch-tour="${esc(r.id)}"><option value="">Choisir une tournée et un livreur</option>${(tours||[]).map(t=>`<option value="${esc(t.id)}" data-driver="${esc(t.driver_id)}">${esc((drivers||[]).find(d=>d.id===t.driver_id)?.full_name||'Livreur')} · ${esc(new Date(t.created_at).toLocaleDateString('fr-FR'))} · ${t.status==='planned'?'Prévue':'En cours'}</option>`).join('')}</select><button class="primary-btn" data-dispatch="${esc(r.id)}">Affecter</button></div>`:'';
+      const review=r.status==='pending'?`<div class="collab-actions"><button class="primary-btn" data-approve-request="${esc(r.id)}">Valider</button><button class="secondary-btn" data-reject-request="${esc(r.id)}">Refuser</button></div>`:'';
+      return `<details class="collab-order-card" data-collab-request="${esc(r.id)}" ${expanded.has(r.id)?'open':''}><summary><span class="mobile-record-head"><strong>${esc(r.profiles?.full_name||'Collaborateur')}</strong><span class="collab-order-status">${esc(deliveryLabel||state)}</span></span><span class="mobile-record-meta">Collaborateur · ${esc(new Date(r.created_at).toLocaleString('fr-FR'))}</span><span class="mobile-record-address">${esc(r.address||'Adresse non renseignée')}</span><strong class="mobile-record-amount">${money(r.amount_cents)}</strong></summary><div class="collab-order-detail"><strong>Articles</strong><ul>${items||'<li>Aucun article détaillé.</li>'}</ul>${dispatch}${review}</div></details>`;
+    }).join('')||'<p>Aucune commande collaborateur.</p>';
     host.querySelectorAll('[data-dispatch-tour]').forEach(s=>{const value=choices.get(s.dataset.dispatchTour);if(value&&[...s.options].some(o=>o.value===value))s.value=value;});
     host.querySelectorAll('[data-dispatch]').forEach(b=>b.onclick=async()=>{
       const select=[...host.querySelectorAll('[data-dispatch-tour]')].find(s=>s.dataset.dispatchTour===b.dataset.dispatch);

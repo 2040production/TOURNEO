@@ -26,8 +26,12 @@ document.addEventListener('DOMContentLoaded',()=>{
     busy=true;
     try{
       const {data,error}=await db.from('admin_notifications').select('id,event_type,title,body,created_at').in('event_type',['order_cancelled','order_not_delivered']).order('created_at',{ascending:false}).limit(50);
-      failed=!!error;
-      if(!error)events=(data||[]).filter(n=>['order_cancelled','order_not_delivered'].includes(n.event_type)).map(n=>({id:'event:'+n.id,title:n.title,body:n.body,date:n.created_at,target:'orders'}));
+      const {data:declarations,error:declarationError}=await db.from('collaborator_delivery_declarations')
+        .select('order_id,amount_cents,declared_at').eq('status','pending').order('declared_at',{ascending:false}).limit(100);
+      failed=!!error||!!declarationError;
+      const operational=(data||[]).filter(n=>['order_cancelled','order_not_delivered'].includes(n.event_type)).map(n=>({id:'event:'+n.id,title:n.title,body:n.body,date:n.created_at,target:'orders'}));
+      const payments=(declarations||[]).map(d=>({id:'collab-payment:'+d.order_id+':'+d.declared_at,title:'Encaissement collaborateur à valider',body:(Number(d.amount_cents)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+' · Déclaration du livreur',date:d.declared_at,target:'orders',view:'collaborators'}));
+      if(!error&&!declarationError)events=[...payments,...operational].sort((a,b)=>new Date(b.date)-new Date(a.date));
     }catch{failed=true;}finally{busy=false;render();}
   }
   document.addEventListener('tourneo:admin-bell-snapshot',e=>{

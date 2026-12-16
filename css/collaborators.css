@@ -154,3 +154,16 @@
 .request-save-address{display:flex;align-items:flex-start;gap:14px;padding:16px;border:2px solid #9777ff;border-radius:14px;background:linear-gradient(120deg,#30234c,#211b35);color:#fff;cursor:pointer;min-height:64px}.request-save-address input{flex:0 0 24px;width:24px;height:24px;margin:2px 0;accent-color:#9777ff}.request-save-address span{display:grid;gap:5px}.request-save-address strong{font-size:17px;color:#fff}.request-save-address small{font-size:14px;line-height:1.45;color:#e0d6ff}.request-save-address:has(input:checked){border-color:#c3aaff;background:#39265b}#collabRequestFeedback:not([hidden]){display:block;margin:12px 0;padding:16px;border:1px solid #a48aff;border-left:5px solid #a48aff;font-size:16px;font-weight:650;line-height:1.5;color:#f2ebff;background:#30234c;border-radius:12px}#collabRequestFeedback.is-error{border-color:#ff8296;color:#ffd2da;background:#442132}
 
 .collab-order-chat{width:min(92vw,480px);max-height:85dvh}.collab-order-chat header{display:flex;align-items:center;justify-content:space-between}.collab-chat-list{max-height:45dvh;overflow:auto;display:grid;gap:8px;margin:12px 0}.collab-chat-list article{background:#24233b;border:1px solid #494264;border-radius:12px;padding:12px;overflow-wrap:anywhere}.collab-chat-list small{display:block;color:#b9b2d8}.collab-chat-list p{margin:5px 0}.collab-order-chat form{display:grid;gap:8px}.collab-order-chat form[hidden]{display:none}.collab-order-chat textarea{min-height:70px;width:100%}
+
+/* Commandes collaborateurs */
+.collab-order-card{margin:10px 0;border:1px solid #465b79;border-radius:13px;background:linear-gradient(125deg,#20324b,#152237);overflow:hidden;color:#e5edf8}
+.collab-order-card>summary{display:flex;flex-direction:column;gap:7px;position:relative;padding:13px 34px 13px 13px;cursor:pointer;list-style:none;overflow-wrap:anywhere}
+.collab-order-card>summary::-webkit-details-marker{display:none}
+.collab-order-card>summary::after{content:"";position:absolute;right:15px;top:24px;width:8px;height:8px;border-right:2px solid #bba8ff;border-bottom:2px solid #bba8ff;transform:rotate(45deg)}
+.collab-order-card[open]>summary::after{transform:rotate(225deg)}
+.collab-order-card>summary:focus-visible{outline:2px solid #a68aff;outline-offset:-3px}
+.collab-order-status{font-size:11px;font-weight:700;color:#d9ceff;background:#363455;border:1px solid #575177;padding:4px 8px;border-radius:20px}
+.collab-order-detail{display:grid;gap:10px;padding:13px;border-top:1px solid #405371}
+.collab-order-detail ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.collab-order-detail li{display:flex;justify-content:space-between;gap:12px;color:#cbd8e9;overflow-wrap:anywhere}
+.collab-order-detail .collab-actions select{min-width:0;max-width:100%}
