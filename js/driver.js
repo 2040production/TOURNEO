@@ -91,6 +91,13 @@ document.addEventListener('DOMContentLoaded',async()=>{
       for(const p of pay.data||[])rows.unshift({id:'pay:'+p.id,title:p.entry_type==='payment'?'Paiement enregistré':p.entry_type==='bonus'?'Prime enregistrée':'Salaire acquis',body:euros(p.amount_cents),date:p.created_at,target:'payroll'});
       for(const s of stock.data||[])rows.unshift({id:'stock:'+s.id,title:'Réassort reçu',body:`${s.products?.name||'Produit'} · ${s.quantity} ${s.products?.unit||''}`,date:s.created_at,target:'stock'});
       for(const [id,c] of chatsByOrder)if(c.unread_count>0)rows.unshift({id:'chat:'+id+':'+c.unread_count,title:'Discussion client',body:c.unread_count+' message(s) non lu(s)',target:'messages'});
+      const {data:decisions,error:decisionError}=await db.from('collaborator_delivery_declarations')
+        .select('order_id,amount_cents,status,reviewed_at').eq('driver_id',user.id).in('status',['approved','rejected'])
+        .order('reviewed_at',{ascending:false}).limit(50);
+      if(!decisionError)for(const d of decisions||[])rows.unshift({id:'collab-review:'+d.order_id+':'+d.reviewed_at,
+        title:d.status==='approved'?'Encaissement validé':'Encaissement refusé',
+        body:'Commande #'+(bellOrders.find(o=>o.id===d.order_id)?.order_number||'')+' · '+euros(d.amount_cents),
+        date:d.reviewed_at,target:'orders'});
       for(const m of collabNotices)rows.unshift({id:'collab-message:'+m.message_id,title:'Message collaborateur',body:m.body,date:m.created_at,target:'messages'});
       if(teamUnread)rows.unshift({id:'team:'+teamUnread,title:'Discussion interne',body:teamUnread+' message(s) non lu(s)',target:'messages'});
       return rows;
@@ -118,7 +125,16 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const {data,error}=await db.from('internal_chats').select('id,participant_a,participant_b,participant_a_name,participant_b_name,status,created_at,updated_at,closed_at').or(`participant_a.eq.${user.id},participant_b.eq.${user.id}`).order('updated_at',{ascending:false}).limit(150);
     if(error){list.innerHTML='<p class="chat-admin-error">Messagerie interne indisponible. Recharge la page ou contacte l’administration.</p>';return;}
     internalChats=data||[];
-    list.innerHTML=internalChats.length?internalChats.map(c=>`<button class="internal-chat-item${c.id===selectedInternalChatId?' is-selected':''}" type="button" data-internal-chat="${escape(c.id)}"><strong>${escape(c.participant_a===user.id?c.participant_b_name:c.participant_a_name)}</strong><small>${c.status==='open'?'Discussion ouverte':'Terminée · 90 jours'} · ${date(c.updated_at)}</small></button>`).join(''):'<p class="empty-state">Aucune discussion interne pour le moment. L’administration peut en démarrer une depuis ta fiche.</p>';
+    const thread=document.getElementById('internalChatThread');
+    const active=document.activeElement,focused=thread?.contains(active);
+    if(thread)document.querySelector('.driver-internal-layout')?.append(thread);
+    list.innerHTML=internalChats.length?internalChats.map(c=>{
+      const selected=c.id===selectedInternalChatId,open=c.status==='open';
+      const name=c.participant_a===user.id?c.participant_b_name:c.participant_a_name;
+      return `<article class="driver-order-chat-card ${open?'is-chat-open':'is-chat-closed'}"><button class="driver-order-chat-trigger" type="button" data-internal-chat="${escape(c.id)}" aria-expanded="${selected}"><span class="driver-order-chat-heading"><strong>${escape(name||'Collaborateur')}</strong><small>${date(c.updated_at)}</small></span><strong class="driver-order-chat-total">${open?'Ouverte':'Clôturée'}</strong><span class="driver-order-chat-chevron" aria-hidden="true"></span></button><div class="driver-order-chat-expanded" ${selected?'':'hidden'}></div></article>`;
+    }).join(''):'<p class="empty-state">Aucune discussion interne pour le moment. L’administration peut en démarrer une depuis ta fiche.</p>';
+    list.querySelector('.driver-order-chat-expanded:not([hidden])')?.append(thread);
+    if(focused&&active?.isConnected)active.focus({preventScroll:true});
   }
   async function showInternalChat(chatId){
     void db.rpc('mark_internal_chat_read',{p_chat:chatId}).then(async()=>{const r=await db.rpc('internal_chat_unread_count');if(!r.error){teamUnread=Number(r.data)||0;updateDriverMessageBadge();}});
@@ -139,7 +155,16 @@ document.addEventListener('DOMContentLoaded',async()=>{
     box.innerHTML=(rows||[]).length?(rows||[]).map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${escape(m.sender_name)}</strong><small>${date(m.created_at)}</small>${m.attachment_path&&urls.get(m.attachment_path)?`<a class="chat-image-link" href="${escape(urls.get(m.attachment_path))}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(urls.get(m.attachment_path))}" alt="Photo partagée" loading="lazy"></a>`:''}<p>${escape(m.body)}</p></article>`).join(''):'<p class="internal-chat-empty">Aucun message pour le moment.</p>';
     previous.replaceWith(box);if(nearBottom)box.scrollTop=box.scrollHeight;
   }
-  document.getElementById('internalChatList')?.addEventListener('click',event=>{const b=event.target.closest('[data-internal-chat]');if(b)showInternalChat(b.dataset.internalChat);});
+  document.getElementById('internalChatList')?.addEventListener('click',event=>{
+    const b=event.target.closest('[data-internal-chat]');if(!b)return;
+    const closing=selectedInternalChatId===b.dataset.internalChat;
+    const thread=document.getElementById('internalChatThread'),list=b.closest('.internal-chat-list');
+    document.querySelector('.driver-internal-layout')?.append(thread);
+    list.querySelectorAll('.driver-order-chat-expanded').forEach(p=>p.hidden=true);
+    list.querySelectorAll('[data-internal-chat]').forEach(t=>t.setAttribute('aria-expanded','false'));
+    selectedInternalChatId=closing?null:b.dataset.internalChat;
+    if(!closing){b.setAttribute('aria-expanded','true');const panel=b.nextElementSibling;panel.hidden=false;panel.append(thread);void showInternalChat(b.dataset.internalChat);}
+  });
   document.getElementById('refreshInternalChats')?.addEventListener('click',async()=>{await loadInternalChats();if(selectedInternalChatId)await showInternalChat(selectedInternalChatId);});
   document.getElementById('internalChatThread')?.addEventListener('submit',async event=>{
     const form=event.target.closest('.internal-chat-form');if(!form)return;event.preventDefault();
@@ -210,7 +235,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     void loadMyCash();
     await loadMyPayroll();
     const [{data:orders,error:ordersError},{data:tours,error:toursError}]=await Promise.all([
-      db.from('orders').select('id,order_number,customer_name,address,instructions,expected_total,status,created_at,updated_at,tour_id,source_system,external_reference,non_delivery_reason,cancellation_reason,order_items(product_name,unit,quantity)').in('source_system',['tourneo','cali29','collaborator']).eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
+      db.from('orders').select('id,order_number,customer_name,address,instructions,expected_total,status,created_at,updated_at,delivered_at,tour_id,source_system,external_reference,non_delivery_reason,cancellation_reason,order_items(product_name,unit,quantity)').in('source_system',['tourneo','cali29','collaborator']).eq('assigned_driver_id',user.id).order('created_at',{ascending:false}).limit(250),
       db.from('tours').select('id,status,created_at,closed_at').eq('driver_id',user.id).in('status',['planned','in_progress','submitted','closed','cancelled']).order('created_at',{ascending:false}).limit(50)
     ]);
     if(ordersError||toursError){say('Les commandes ou tournées ne sont pas disponibles. Recharge ou contacte l’administrateur.',true);return;}
@@ -259,8 +284,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
     document.getElementById('driverOrders').innerHTML=orderRowsHtml+emptyCurrent+emptyHistory;
     window.dispatchEvent(new CustomEvent('driver:orders-rendered',{detail:{current:currentRows.length,history:historyRows.length}}));
     const orderChatList=document.getElementById('driverOrderChatList'),ordersWithChat=rows.filter(order=>chatsByOrder.has(order.id));
-    const collaboratorChatCards=rows.filter(o=>o.source_system==='collaborator'&&['assigned','in_delivery'].includes(o.status)).map(o=>
-      `<article class="driver-order-chat-card is-chat-open is-collaborator"><button class="driver-order-chat-trigger" type="button" data-collab-expand="${escape(o.id)}" aria-expanded="false"><span class="driver-order-chat-heading"><strong>${escape(o.customer_name||'Collaborateur')}</strong><small>${o.created_at?escape(new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium'}).format(new Date(o.created_at))):'Date indisponible'}</small></span><strong class="driver-order-chat-total">${euros(o.expected_total)}</strong><span class="driver-order-chat-chevron" aria-hidden="true"></span></button><div class="driver-order-chat-expanded" hidden><div class="driver-order-chat-meta"><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span><p><strong>Commande collaborateur #${escape(o.order_number)}</strong></p><p><strong>Adresse</strong><span>${escape(o.address||'Adresse non renseignée')}</span></p>${collabNotices.some(m=>m.order_id===o.id)?'<small>Nouveau message</small>':''}</div><div class="driver-chat-inline" data-collab-panel="${escape(o.id)}"></div></div></article>`).join('');
+    const openCollabPanels=new Set([...document.querySelectorAll('[data-collab-expand][aria-expanded=true]')].map(b=>b.dataset.collabExpand));
+    const collaboratorChatCards=rows.filter(o=>o.source_system==='collaborator'&&(['assigned','in_delivery'].includes(o.status)||(o.status==='delivered'&&o.delivered_at&&Date.now()-new Date(o.delivered_at).getTime()<90*86400000))).map(o=>
+      `<article class="driver-order-chat-card is-chat-${o.status==='delivered'?'closed':'open'} is-collaborator"><button class="driver-order-chat-trigger" type="button" data-collab-expand="${escape(o.id)}" aria-expanded="false"><span class="driver-order-chat-heading"><strong>${escape(o.customer_name||'Collaborateur')}</strong><small>${o.created_at?escape(new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium'}).format(new Date(o.created_at))):'Date indisponible'}</small></span><strong class="driver-order-chat-total">${euros(o.expected_total)}</strong><span class="driver-order-chat-chevron" aria-hidden="true"></span></button><div class="driver-order-chat-expanded" hidden><div class="driver-order-chat-meta"><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span><p><strong>Commande collaborateur #${escape(o.order_number)}</strong></p><p><strong>Adresse</strong><span>${escape(o.address||'Adresse non renseignée')}</span></p>${collabNotices.some(m=>m.order_id===o.id)?'<small>Nouveau message</small>':''}</div><div class="driver-chat-inline" data-collab-panel="${escape(o.id)}"></div></div></article>`).join('');
     if(orderChatList)orderChatList.innerHTML=orderChatsUnavailable?'<p class="chat-admin-error">Les discussions CALI29 n’ont pas pu être chargées. Actualise la page ou reconnecte-toi.</p>':ordersWithChat.length?ordersWithChat.map(order=>{
       const chat=chatsByOrder.get(order.id),sourceLabel=order.source_system==='cali29'?'CALI29':'TOURNEO';
       const caliOrder=Array.isArray(chat.orders)?chat.orders[0]:chat.orders;
@@ -281,7 +307,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
 
     document.getElementById('driverStock').innerHTML=stock.length?stock.map(s=>`<tr class="driver-stock-row"><td data-label="Produit">${escape(s.products?.name||'Produit')} · ${escape(s.products?.unit||'')}</td><td data-label="En main">${escape(s.quantity_on_hand)}</td><td data-label="Réservé">${escape(s.quantity_reserved)}</td><td data-label="Disponible">${escape(Number(s.quantity_on_hand)-Number(s.quantity_reserved))}</td></tr>`).join(''):'<tr><td colspan="4">Aucun stock attribué.</td></tr>';
     const collabList=document.getElementById('driverCollabOrderChatList');
-    if(collabList){collabList.innerHTML=collaboratorChatCards;collabList.closest('.driver-collab-order-chats').hidden=!collaboratorChatCards;}
+    if(collabList){collabList.innerHTML=collaboratorChatCards;collabList.closest('.driver-collab-order-chats').hidden=!collaboratorChatCards;
+      for(const button of collabList.querySelectorAll('[data-collab-expand]'))if(openCollabPanels.has(button.dataset.collabExpand))button.click();
+    }
   }
   document.getElementById('refreshDriver').addEventListener('click',load);
   document.getElementById('driverTours').addEventListener('click',async event=>{

@@ -8,3 +8,5 @@
 .driver-collab-order-chats{margin:0 0 16px}.driver-collab-order-chats[hidden]{display:none!important}.driver-collab-order-chats h3{font-size:14px;color:#c9d7ec;margin:0 0 8px}
 
 .driver-shell .driver-cash-stat{border-color:rgba(118,188,232,.4);background:linear-gradient(120deg,#20364d,#111d30);box-shadow:inset 3px 0 0 #76bce8}.driver-shell .driver-cash-stat strong{color:#d8edff}
+
+.driver-shell .driver-internal-layout{display:block;min-height:0}.driver-shell .driver-internal-layout .internal-chat-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;max-height:none;overflow:visible}.driver-shell .driver-internal-layout .internal-chat-thread{min-height:0;padding:0;border:0;background:transparent}.driver-shell .driver-internal-layout>.internal-chat-thread{display:none}.driver-shell .driver-internal-layout .driver-order-chat-expanded{padding:10px}.driver-shell .driver-internal-layout .internal-chat-thread-head{display:none}.driver-shell .driver-internal-layout .internal-chat-messages{max-height:40dvh;overflow:auto}.driver-shell .driver-internal-layout .driver-order-chat-total{font-size:11px}
