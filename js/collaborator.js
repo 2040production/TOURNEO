@@ -33,26 +33,33 @@ document.addEventListener('DOMContentLoaded',async()=>{
   });
   document.querySelector('[data-collab-tab="summary"]')?.click();
   const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement',adjustment:'Correction'};
-  let requestProducts=[],requestKey=null;
+  let requestProducts=[],requestTiers=[],requestKey=null;
   const requestLines=$('collabRequestLines');
   function requestTotal(){
-    const total=[...requestLines.children].reduce((n,row)=>n+Number(row.querySelector('input').value||0)*Number(requestProducts.find(p=>p.id===row.querySelector('select').value)?.default_price||0),0);
+    const total=[...requestLines.children].reduce((n,row)=>n+Number(requestTiers.find(t=>t.product_id===row.querySelector('select').value&&Number(t.quantity)===Number(row.querySelector('.request-tier').value))?.total_cents||0),0);
     $('collabRequestTotal').textContent='Total estimé · '+money(Math.round(total));
   }
   function requestLine(){
     const row=document.createElement('div');row.className='collab-line';
     row.innerHTML='<label>Produit<select required><option value="">Choisir</option>'+requestProducts.filter(p=>Number(p.default_price)>0).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit)+' · '+money(Number(p.default_price))+'</option>').join('')+'</select></label><label>Quantité<input type="number" min="0.001" max="100000" step="0.001" required></label><button type="button" class="secondary-btn">×</button>';
-    row.querySelector('button').onclick=()=>{row.remove();requestTotal();};row.oninput=requestTotal;requestLines.append(row);
+    const select=row.querySelector('select'), quantity=row.querySelector('input');
+    select.innerHTML='<option value="">Choisir</option>'+requestProducts.filter(p=>requestTiers.some(t=>t.product_id===p.id)).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.unit)+'</option>').join('');
+    const tier=document.createElement('select');tier.required=true;quantity.replaceWith(tier);
+    select.onchange=()=>{tier.innerHTML='<option value="">Choisir le palier</option>'+requestTiers.filter(t=>t.product_id===select.value).sort((a,b)=>a.quantity-b.quantity).map(t=>'<option value="'+esc(t.quantity)+'">'+esc(t.quantity)+' '+esc(requestProducts.find(p=>p.id===select.value)?.unit)+' · '+money(t.total_cents)+'</option>').join('');requestTotal();};
+    tier.className='request-tier';
+    row.querySelector('button').onclick=()=>{row.remove();requestTotal();};row.oninput=()=>{const t=requestTiers.find(t=>t.product_id===select.value&&Number(t.quantity)===Number(tier.value));tier.dataset.valid=t?'1':'';const total=[...requestLines.children].reduce((n,r)=>n+Number(requestTiers.find(x=>x.product_id===r.querySelector('select').value&&Number(x.quantity)===Number(r.querySelector('.request-tier').value))?.total_cents||0),0);$('collabRequestTotal').textContent='Total estimé · '+money(total);};requestLines.append(row);
   }
   async function loadRequests(){
     const {data,error}=await db.from('collaborator_requests').select('id,items,amount_cents,status,created_at').eq('collaborator_id',user.id).order('created_at',{ascending:false});
     $('collabRequests').innerHTML=error?'Demandes indisponibles.':(data||[]).map(r=>'<article class="collab-record"><div><strong>'+esc(({pending:'En attente',approved:'Validée',rejected:'Refusée'})[r.status])+'</strong><small>'+esc(dateLabel.format(new Date(r.created_at)))+'</small><p>'+r.items.map(i=>esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)).join('<br>')+'</p></div><b>'+money(r.amount_cents)+'</b></article>').join('')||'Aucune demande.';
   }
   const {data:rp,error:pe}=await db.from('products').select('id,name,unit,default_price').eq('active',true).order('name');
+  const {data:tiers,error:te}=await db.from('cali29_catalog_prices').select('product_id,quantity,total_cents');
+  requestTiers=tiers||[];if(te)say('Tarifs CALI29 indisponibles.',true);
   if(pe)say('Catalogue indisponible.',true);else{requestProducts=rp||[];requestLine();}
   $('collabRequestAdd').onclick=requestLine;
   $('collabRequestForm').onsubmit=async e=>{
-    e.preventDefault();const f=e.currentTarget,items=[...requestLines.children].map(r=>({product_id:r.querySelector('select').value,quantity:Number(r.querySelector('input').value)}));
+    e.preventDefault();const f=e.currentTarget,items=[...requestLines.children].map(r=>({product_id:r.querySelector('select').value,quantity:Number(r.querySelector('.request-tier').value)}));
     if(!items.length||new Set(items.map(i=>i.product_id)).size!==items.length)return say('Choisis des produits distincts.',true);
     const b=f.querySelector('[type=submit]');b.disabled=true;requestKey ||= crypto.randomUUID();
     const {error}=await db.rpc('request_collaborator_supply',{p_items:items,p_key:requestKey});b.disabled=false;
