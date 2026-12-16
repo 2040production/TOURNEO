@@ -1,0 +1,12 @@
+.order-hold-dialog{width:min(440px,calc(100% - 24px));padding:0;border:1px solid #405575;border-radius:18px;background:#142034;color:#edf3ff;box-shadow:0 20px 70px #0008}
+.order-hold-dialog::backdrop{background:#050a16bb;backdrop-filter:blur(3px)}
+.order-hold-dialog form{position:relative;display:grid;gap:12px;padding:22px}
+.order-hold-dialog h2,.order-hold-dialog p{margin:0}.order-hold-dialog small,.order-hold-dialog p{color:#b4c6df}
+.order-hold-dialog label{display:grid;gap:6px;font-size:13px}.order-hold-dialog input,.order-hold-dialog textarea{width:100%;padding:10px;background:#0d1728;color:#edf3ff;border:1px solid #405575;border-radius:10px;font:inherit}
+.order-hold-dialog footer{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.order-hold-dialog button{border:1px solid #49648d;background:#233752;color:white;border-radius:10px;padding:10px 14px;cursor:pointer}
+.order-hold-dialog button[type=submit]{background:#356fce}.order-hold-dialog button:disabled{opacity:.5;cursor:default}
+.order-hold-dialog .hold-close{position:absolute;right:12px;top:12px;padding:5px 10px}
+.order-hold-badge{display:inline-block;background:#49371d;color:#ffdc91;border:1px solid #806137;border-radius:10px;padding:5px 9px;font-size:11px;margin:4px;overflow-wrap:anywhere}
+.hold-feedback{font-size:12px}
+.hold-photo-list{display:flex;gap:6px;flex-wrap:wrap}.hold-photo-list img{width:64px;height:64px;object-fit:cover;border-radius:8px}

@@ -58,7 +58,20 @@ Deno.serve(async (req) => {
           superseded++;
           continue;
         }
-        const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", apikey: apiKey, "x-tourneo-sync-token": token }, body: JSON.stringify({ reference: event.external_reference, status: event.status, event_key: event.event_key, tourneo_order_id: event.operational_order_id }) });
+        let photos: {name:string, type:string, base64:string}[] = [];
+        if(event.status==="on_hold"){
+          const {data:files,error:fe}=await db.from("order_hold_photos").select("path").eq("reference",event.external_reference);
+          if(fe)throw fe;
+          for(const file of files||[]){
+            const {data:blob,error:be}=await db.storage.from("order-hold-photos").download(file.path);
+            if(be||!blob)throw new Error("hold_photo_unavailable");
+            const bytes=new Uint8Array(await blob.arrayBuffer());
+            let binary="";for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+            photos.push({name:file.path.split("/").pop()!,type:blob.type,base64:btoa(binary)});
+          }
+        }
+        const {data:hold}=await db.from("order_holds").select("reason").eq("reference",event.external_reference).maybeSingle();
+        const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", apikey: apiKey, "x-tourneo-sync-token": token }, body: JSON.stringify({ reference: event.external_reference, status: event.status, event_key: event.event_key, tourneo_order_id: event.operational_order_id, hold_reason:hold?.reason||"", photos }) });
         if (!response.ok) throw new Error(`CALI29 HTTP ${response.status}: ${(await response.text()).slice(0, 300)}`);
         const { error: updateError } = await db.from("cali29_status_sync_outbox").update({ delivered_at: new Date().toISOString(), attempts: event.attempts + 1, last_error: null }).eq("id", event.id).is("delivered_at", null);
         if (updateError) throw updateError;

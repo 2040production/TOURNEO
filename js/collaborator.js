@@ -18,6 +18,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
       if(a.error)throw a.error;
       const rows=(a.data||[]).filter(o=>o.status==='assigned').map(o=>({id:'order:'+o.order_id+':'+o.status,title:'Commande #'+(o.orders?.order_number||''),body:({assigned:'Attribuée',fulfilled:'Fournie',cancelled:'Retirée'})[o.status],date:o.assigned_at,target:'orders'}));
       for(const e of entries.data||[])rows.unshift({id:'entry:'+e.id,title:e.kind==='supply'?'Marchandises fournies':'Paiement enregistré',body:money(Math.abs(Number(e.amount_cents))),date:e.created_at,target:e.kind==='supply'?'stock':'finance'});
+      const holdNotices=await db.rpc('collaborator_hold_notifications');
+      if(!holdNotices.error)for(const n of holdNotices.data||[])rows.unshift({id:n.notice_id,title:n.title,body:n.body,date:n.occurred_at,target:'orders'});
       const notices=await db.rpc('collaborator_order_notifications');
       if(!notices.error)for(const n of notices.data||[])rows.unshift({id:n.notice_id,title:n.title,body:n.body,date:n.occurred_at,target:'orders'});
       if(!u.error&&u.data>0)rows.unshift({id:'messages:'+u.data,title:'Messages internes',body:u.data+' message(s) non lu(s)',target:'chat'});
@@ -70,7 +72,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   async function loadRequests(){
     const {data,error}=await db.from('collaborator_requests').select('id,items,amount_cents,status,created_at,orders(id,order_number,status,assigned_driver_id)').eq('collaborator_id',user.id).order('created_at',{ascending:false});
     const statusLabels={assigned:'Livreur affecté',in_delivery:'En livraison',delivered:'Livrée'};
-    $('collabRequests').innerHTML=error?'Demandes indisponibles.':(data||[]).map(r=>'<article class="collab-record"><div><strong>'+esc(statusLabels[r.orders?.status]||({pending:'En attente',approved:'Validée',rejected:'Refusée'})[r.status])+'</strong><small>'+esc(dateLabel.format(new Date(r.created_at)))+'</small><p>'+r.items.map(i=>esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)).join('<br>')+'</p></div><b>'+money(r.amount_cents)+'</b>'+(r.orders&&['assigned','in_delivery','delivered'].includes(r.orders.status)?'<button type="button" class="secondary-btn" data-order-chat="'+esc(r.orders.id)+'">Contacter le livreur</button>':'')+'</article>').join('')||'Aucune demande.';
+    $('collabRequests').innerHTML=error?'Demandes indisponibles.':(data||[]).map(r=>'<article class="collab-record" data-collab-hold-order="'+esc(r.orders?.id||'')+'"><div><strong>'+esc(statusLabels[r.orders?.status]||({pending:'En attente',approved:'Validée',rejected:'Refusée'})[r.status])+'</strong><small>'+esc(dateLabel.format(new Date(r.created_at)))+'</small><p>'+r.items.map(i=>esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)).join('<br>')+'</p></div><b>'+money(r.amount_cents)+'</b>'+(r.orders&&['assigned','in_delivery','delivered'].includes(r.orders.status)?'<button type="button" class="secondary-btn" data-order-chat="'+esc(r.orders.id)+'">Contacter le livreur</button>':'')+'</article>').join('')||'Aucune demande.';
     $('collabRequests').querySelectorAll('[data-order-chat]').forEach(b=>b.onclick=()=>window.openCollaboratorOrderChat(b.dataset.orderChat,'Discussion de la commande'));
     window.accountBellRefresh?.();
   }

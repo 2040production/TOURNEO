@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v104-chat-receipts';
+const CACHE_NAME = 'tourneo-pwa-v107-order-holds';
 
 const APP_FILES = [
   './',
@@ -7,6 +7,8 @@ const APP_FILES = [
   './css/style.css?v=20261207-mobile',
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
+  './js/order-hold.js?v=20261216-hold-4',
+  './css/order-hold.css?v=3',
   './css/chat-receipts.css?v=2',
   './js/chat-receipts.js?v=2',
   './css/mobile-swipe.css?v=20261216-1',
@@ -27,9 +29,9 @@ const APP_FILES = [
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=1',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261215-driver-cash-visible-2',
+  './js/admin.js?v=20261216-hold-4',
   './js/admin-tabs.js?v=20261215-driver-detail-2',
-  './js/driver.js?v=20261215-driver-detail-2',
+  './js/driver.js?v=20261216-hold-4',
   './js/driver-ui.js?v=20261214-driver-overview-orders-2',
   './js/auth.js?v=20261215-driver-detail-2',
   './js/parser.js?v=20261207-mobile',
