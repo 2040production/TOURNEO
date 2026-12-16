@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v99-mobile-meta';
+const CACHE_NAME = 'tourneo-pwa-v100-collaborator-requests';
 
 const APP_FILES = [
   './',
@@ -14,8 +14,8 @@ const APP_FILES = [
   './driver.html',
   './js/realtime-lifecycle.js?v=1',
   './collaborator.html',
-  './css/collaborators.css?v=20261215-collab-stock-balance-14',
-  './js/collaborator.js?v=20261215-collab-stock-balance-14',
+  './css/collaborators.css?v=20261216-request-summary-1',
+  './js/collaborator.js?v=20261216-request-summary-1',
   './js/collaborator-admin.js?v=20261215-collab-list-1',
   './css/admin.css?v=20261215-driver-cash-visible-2',
   './css/workflows.css?v=20261212-driver-tours-1',
@@ -65,6 +65,22 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
 
   if (url.origin !== self.location.origin) return;
+
+  // Serve current scripts when online so an old page cannot mix with new markup.
+  if (request.destination === 'script' || request.destination === 'style') {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          try { const cache = await caches.open(CACHE_NAME); await cache.put(request, response.clone()); } catch (_) {}
+        }
+        return response;
+      } catch (_) {
+        return (await caches.match(request)) || new Response('', { status: 503 });
+      }
+    })());
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(
