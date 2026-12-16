@@ -148,3 +148,5 @@
 @media(max-width:540px){#collabRequestLines .collab-line{grid-template-columns:minmax(0,1fr)}.request-tabs button{font-size:13px}.collab-request-item{gap:8px}}
 
 .request-address small{font-size:12px;font-weight:400;color:#afbed3}
+
+.request-save-address{display:flex;align-items:center;gap:10px;color:#c5d1e4;font-size:14px;cursor:pointer;min-height:44px}.request-save-address input{width:20px;height:20px;accent-color:#9271ff}#collabRequestFeedback{color:#d5c7ff;background:#262340;padding:12px;border-radius:10px}#collabRequestFeedback.is-error{color:#ffd2da;background:#442132}

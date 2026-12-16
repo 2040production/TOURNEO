@@ -84,10 +84,21 @@ document.addEventListener('DOMContentLoaded',async()=>{
   $('collabRequestForm').onsubmit=async e=>{
     e.preventDefault();const f=e.currentTarget,items=cart.map(i=>({product_id:i.product_id,quantity:i.quantity}));
     if(!items.length||new Set(items.map(i=>i.product_id)).size!==items.length)return say('Ajoute au moins un produit au récapitulatif.',true);
-    const b=f.querySelector('[type=submit]');b.disabled=true;requestKey ||= crypto.randomUUID();
-    const {error}=await db.rpc('request_collaborator_supply_with_address',{p_items:items,p_key:requestKey,p_address:$('collabDeliveryAddress').value});b.disabled=false;
-    if(error)return say('Demande non envoyée : '+error.message,true);
-    requestKey=null;cart.length=0;requestLines.replaceChildren();requestLine();renderRequestCart();say('Demande envoyée pour validation.');await loadRequests();
+    const b=f.querySelector('[type=submit]'), feedback=$('collabRequestFeedback');
+    const showResult=(message,bad=false)=>{feedback.textContent=message;feedback.classList.toggle('is-error',bad);feedback.hidden=false;};
+    b.disabled=true;b.textContent='Envoi en cours…';showResult('Envoi de la demande…');
+    requestKey ||= crypto.randomUUID();
+    try{
+      const {error}=await db.rpc('request_collaborator_supply_address_optin',{p_items:items,p_key:requestKey,p_address:addressField.value,p_save_address:$('collabSaveAddress').checked});
+      if(error)throw error;
+      const saved=$('collabSaveAddress').checked;
+      requestKey=null;cart.length=0;requestLines.replaceChildren();requestLine();renderRequestCart();
+      $('collabSaveAddress').checked=false;
+      showResult(saved?'Demande envoyée. Adresse mémorisée pour la prochaine commande.':'Demande envoyée pour validation.');
+      await loadRequests();
+      document.querySelector('[data-request-tab="history"]')?.click();
+    }catch(error){showResult('Envoi impossible. Vérifie ta connexion et réessaie.',true);}
+    finally{b.disabled=false;b.textContent='Envoyer la demande';}
   };
   await loadRequests();
   async function readEntries(){

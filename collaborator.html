@@ -2,10 +2,10 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020"><title>Espace collaborateur · TOURNEO</title>
 <link rel="icon" href="assets/tourneo.svg"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/admin.css?v=20261215-collaborators-1">
-<link rel="stylesheet" href="css/collaborators.css?v=20261216-request-address-3">
+<link rel="stylesheet" href="css/collaborators.css?v=20261216-address-optin-1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js" defer></script><script src="js/supabase.js?v=20261216-tab-auth-1" defer></script>
-<script src="js/chat-media.js?v=20261212-chat-media-1" defer></script><script src="js/feedback.js" defer></script><script src="js/collaborator.js?v=20261216-request-address-3" defer></script>
+<script src="js/chat-media.js?v=20261212-chat-media-1" defer></script><script src="js/feedback.js" defer></script><script src="js/collaborator.js?v=20261216-address-optin-1" defer></script>
 <link rel="stylesheet" href="css/role-bell.css?v=1"><script src="js/role-bell.js?v=1" defer></script></head><body class="admin-body"><main class="admin-shell collaborator-shell">
 <header class="admin-topbar"><a class="admin-brand" href="collaborator.html"><span class="brand-icon">T</span><span><strong>TOURNEO</strong><small>Espace collaborateur</small></span></a>
 <div class="admin-user"><span id="collabName">Connexion…</span><button class="secondary-btn" id="collabLogout" type="button">Déconnexion</button></div></header>
@@ -28,9 +28,10 @@
 <div data-request-view="create">
 <form class="admin-form" id="collabRequestForm"><header class="request-heading"><span>APPROVISIONNEMENT</span><h3>Préparer une commande</h3><p>Choisis un produit et son grammage, puis ajoute-le à ton récapitulatif.</p></header>
 <label class="request-address">Adresse de livraison <small>Une seule adresse pour toute la commande.</small><input id="collabDeliveryAddress" maxlength="500" minlength="5" required autocomplete="street-address" placeholder="Rue, code postal, ville"></label>
+<label class="request-save-address"><input type="checkbox" id="collabSaveAddress"> Mémoriser cette adresse pour mes prochaines commandes</label>
 <div id="collabRequestLines"></div><button class="secondary-btn" id="collabRequestAdd" type="button">Ajouter à la commande</button>
 <article class="collab-supply-card collab-request-summary"><h3>Récapitulatif de commande</h3><div id="collabRequestSummary" aria-live="polite">Aucun produit ajouté.</div>
-<strong id="collabRequestTotal">Total · 0 €</strong></article><p class="request-note">La commande sera débitée du stock et ajoutée à ton solde après validation par l’administration.</p><button class="primary-btn" type="submit">Envoyer la demande</button></form>
+<strong id="collabRequestTotal">Total · 0 €</strong></article><p class="request-note">La commande sera débitée du stock et ajoutée à ton solde après validation par l’administration.</p><p id="collabRequestFeedback" role="status" aria-live="polite" hidden></p><button class="primary-btn" type="submit">Envoyer la demande</button></form>
 </div><div data-request-view="history" hidden><h3>Suivi de mes commandes</h3><div id="collabRequests"></div></div></section>
 <section class="panel admin-panel" data-collab-view="stock" hidden><h2>Marchandises fournies</h2><div id="collabStock"></div><p class="collab-stock-total">Solde dû : <strong id="collabStockBalance">—</strong></p></section>
 <section class="panel admin-panel" data-collab-view="finance" hidden><h2>Historique financier</h2><div id="collabFinance"></div><p class="collab-finance-balance">Solde dû : <strong id="collabFinanceBalance">—</strong></p></section>
