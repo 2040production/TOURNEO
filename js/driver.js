@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     catch(error){conversation.innerHTML='<p class="admin-note is-error">' + escape(chatErrorLabel(error)) + '</p>';}
   }
   let internalChats=[],selectedInternalChatId=null;
-  let clientUnread=0,teamUnread=0;
+  let clientUnread=0,teamUnread=0,collabUnread=0,collabNotices=[];
   let bellOrders=[];
   window.mountAccountBell({host:document.querySelector('.admin-user'),key:'tourneo-driver:'+user.id,
     load:async()=>{
@@ -83,6 +83,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       for(const p of pay.data||[])rows.unshift({id:'pay:'+p.id,title:p.entry_type==='payment'?'Paiement enregistré':p.entry_type==='bonus'?'Prime enregistrée':'Salaire acquis',body:euros(p.amount_cents),date:p.created_at,target:'payroll'});
       for(const s of stock.data||[])rows.unshift({id:'stock:'+s.id,title:'Réassort reçu',body:`${s.products?.name||'Produit'} · ${s.quantity} ${s.products?.unit||''}`,date:s.created_at,target:'stock'});
       for(const [id,c] of chatsByOrder)if(c.unread_count>0)rows.unshift({id:'chat:'+id+':'+c.unread_count,title:'Discussion client',body:c.unread_count+' message(s) non lu(s)',target:'messages'});
+      for(const m of collabNotices)rows.unshift({id:'collab-message:'+m.message_id,title:'Message collaborateur',body:m.body,date:m.created_at,target:'messages'});
       if(teamUnread)rows.unshift({id:'team:'+teamUnread,title:'Discussion interne',body:teamUnread+' message(s) non lu(s)',target:'messages'});
       return rows;
     },navigate:r=>document.querySelector('[data-driver-nav="'+r.target+'"]')?.click()});
@@ -100,7 +101,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   function updateDriverMessageBadge(){
     window.accountBellRefresh?.();
     const badge=document.querySelector('[data-driver-message-badge]');if(!badge)return;
-    const n=clientUnread+teamUnread;badge.textContent=n>99?'99+':String(n);badge.hidden=!n;badge.setAttribute('aria-label',n+' messages non lus');
+    const n=clientUnread+teamUnread+collabUnread;badge.textContent=n>99?'99+':String(n);badge.hidden=!n;badge.setAttribute('aria-label',n+' messages non lus');
   }
   async function loadInternalChats(){
     const unread=await db.rpc('internal_chat_unread_count');
@@ -225,6 +226,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
     catch(error){console.warn('Discussions CALI29 indisponibles pour le livreur:',error);chatsByOrder=new Map();orderChatsUnavailable=true;}
     const unreadMessages=[...chatsByOrder.values()].reduce((total,chat)=>total+Math.max(0,Number(chat.unread_count)||0),0);
     const messageBadge=document.querySelector('[data-driver-message-badge]');
+    const {data:collabMessages,error:collabMessageError}=await db.rpc('driver_collaborator_chat_notifications');
+    if(!collabMessageError){collabNotices=collabMessages||[];collabUnread=collabNotices.length;}
     clientUnread=unreadMessages;updateDriverMessageBadge();
     const newAssignments=rows.filter(order=>order.status==='assigned'&&previousOrderStatuses[order.id]!=='assigned');
     if(newAssignments.length)say(`${newAssignments.length} nouvelle${newAssignments.length>1?'s':''} commande${newAssignments.length>1?'s':''} affectée${newAssignments.length>1?'s':''} à ta tournée.`);
@@ -247,6 +250,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
     document.getElementById('driverOrders').innerHTML=orderRowsHtml+emptyCurrent+emptyHistory;
     window.dispatchEvent(new CustomEvent('driver:orders-rendered',{detail:{current:currentRows.length,history:historyRows.length}}));
     const orderChatList=document.getElementById('driverOrderChatList'),ordersWithChat=rows.filter(order=>chatsByOrder.has(order.id));
+    const collaboratorChatCards=rows.filter(o=>o.source_system==='collaborator'&&['assigned','in_delivery'].includes(o.status)).map(o=>
+      '<button class="secondary-btn" type="button" data-collab-chat="'+escape(o.id)+'">Commande #'+escape(o.order_number)+' · Collaborateur'+(collabNotices.filter(m=>m.order_id===o.id).length?' · Nouveau message':'')+'</button>').join('');
     if(orderChatList)orderChatList.innerHTML=orderChatsUnavailable?'<p class="chat-admin-error">Les discussions CALI29 n’ont pas pu être chargées. Actualise la page ou reconnecte-toi.</p>':ordersWithChat.length?ordersWithChat.map(order=>{
       const chat=chatsByOrder.get(order.id),sourceLabel=order.source_system==='cali29'?'CALI29':'TOURNEO';
       const caliOrder=Array.isArray(chat.orders)?chat.orders[0]:chat.orders;
@@ -266,6 +271,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     if(stockError){document.getElementById('driverStock').innerHTML='<tr><td colspan="4">Stock indisponible.</td></tr>';return;}
 
     document.getElementById('driverStock').innerHTML=stock.length?stock.map(s=>`<tr class="driver-stock-row"><td data-label="Produit">${escape(s.products?.name||'Produit')} · ${escape(s.products?.unit||'')}</td><td data-label="En main">${escape(s.quantity_on_hand)}</td><td data-label="Réservé">${escape(s.quantity_reserved)}</td><td data-label="Disponible">${escape(Number(s.quantity_on_hand)-Number(s.quantity_reserved))}</td></tr>`).join(''):'<tr><td colspan="4">Aucun stock attribué.</td></tr>';
+    if(orderChatList&&collaboratorChatCards)orderChatList.insertAdjacentHTML('beforeend',collaboratorChatCards);
   }
   document.getElementById('refreshDriver').addEventListener('click',load);
   document.getElementById('driverTours').addEventListener('click',async event=>{
@@ -286,7 +292,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
   actionDialog.querySelectorAll('[data-dismiss-driver-dialog],.driver-dialog-close').forEach(button=>button.addEventListener('click',closeActionDialog));
   document.getElementById('driverOrders').addEventListener('click',async event=>{
     const collabChat=event.target.closest('[data-collab-chat]');
-    if(collabChat){await window.openCollaboratorOrderChat(collabChat.dataset.collabChat,'Discussion de la commande');return;}
+    if(collabChat){
+      await window.openCollaboratorOrderChat(collabChat.dataset.collabChat,'Discussion de la commande');
+      await db.rpc('mark_collaborator_order_chat_read',{p_order:collabChat.dataset.collabChat});
+      const {data}=await db.rpc('driver_collaborator_chat_notifications');
+      collabNotices=data||[];collabUnread=collabNotices.length;updateDriverMessageBadge();return;
+    }
     const actionButton=event.target.closest('.driver-action');
     if(actionButton){
       const status=actionButton.dataset.action;
@@ -309,7 +320,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
     }
     const chatButton=event.target.closest('.driver-chat-toggle');if(chatButton)await openOrderChat(chatButton);
   });
-  document.getElementById('driverOrderChatList')?.addEventListener('click',event=>{const chatButton=event.target.closest('.driver-chat-toggle,.driver-order-chat-trigger');if(chatButton)openOrderChat(chatButton);});
+  document.getElementById('driverOrderChatList')?.addEventListener('click',async event=>{
+    const cb=event.target.closest('[data-collab-chat]');
+    if(cb){await window.openCollaboratorOrderChat(cb.dataset.collabChat,'Discussion de la commande');
+      await db.rpc('mark_collaborator_order_chat_read',{p_order:cb.dataset.collabChat});
+      const {data}=await db.rpc('driver_collaborator_chat_notifications');collabNotices=data||[];collabUnread=collabNotices.length;updateDriverMessageBadge();return;}
+    const chatButton=event.target.closest('.driver-chat-toggle,.driver-order-chat-trigger');if(chatButton)openOrderChat(chatButton);});
   const submitOrderChat=async event=>{
     const chatForm=event.target.closest('.driver-chat-form');if(chatForm){
       event.preventDefault();const panel=chatForm.closest('[data-order-chat-id]'),orderId=panel?.dataset.orderChatId;
