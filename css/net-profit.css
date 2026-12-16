@@ -1,0 +1,7 @@
+ .net-profit-panel{padding:18px;margin:0 0 16px;background:linear-gradient(125deg,#182a43,#142034);border:1px solid #354969;border-radius:16px}
+.net-profit-heading,.net-profit-values,.net-profit-panel details p{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.net-profit-heading h3,.net-profit-heading p{margin:0}.net-profit-heading p,.net-profit-values span,.net-profit-panel details{color:#afbed3;font-size:13px}
+.net-profit-heading label{display:grid;gap:4px;font-size:12px}.net-profit-heading select{background:#101b2c;color:#edf3ff;border:1px solid #405575;border-radius:9px;padding:8px}
+.net-profit-values{margin:14px 0;align-items:stretch}.net-profit-values div{flex:1;min-width:0;background:#101b2c;border:1px solid #344661;border-radius:12px;padding:12px;display:grid;gap:6px}
+.net-profit-values strong{font-size:clamp(18px,4vw,27px);color:#e1d7ff}.net-profit-panel summary{cursor:pointer}.net-profit-panel details p{margin:8px 0}
+@media(max-width:480px){.net-profit-panel{padding:12px}.net-profit-values{gap:6px}.net-profit-values div{padding:9px}.net-profit-heading{align-items:flex-start}}

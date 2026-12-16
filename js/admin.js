@@ -1343,6 +1343,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('stockChartProduct').addEventListener('change',renderStockChart);
 
+  let netProfitRequest=0;
+  async function loadNetProfit(){
+    const select=document.getElementById('netProfitPeriod');if(!select)return;
+    const request=++netProfitRequest;
+    const {data,error}=await db.rpc('admin_get_net_profit',{p_days:Number(select.value)||1});
+    if(request!==netProfitRequest)return;
+    const real=document.getElementById('netProfitReal'),estimated=document.getElementById('netProfitEstimated');
+    const dates=document.getElementById('netProfitDates'),detail=document.getElementById('netProfitBreakdown');
+    if(error||!data){real.textContent=estimated.textContent='—';detail.textContent='Calcul indisponible.';return;}
+    const fmtDate=d=>String(d).split('-').reverse().join('/');
+    dates.textContent=data.start_date===data.end_date?'Journée du '+fmtDate(data.end_date):'Du '+fmtDate(data.start_date)+' au '+fmtDate(data.end_date);
+    real.textContent=data.real_net_cents==null?'À compléter':euros(Number(data.real_net_cents));
+    estimated.textContent=data.net_cents==null?'À compléter':euros(Number(data.net_cents));
+    detail.innerHTML=[['Ventes encaissées',data.collected_cents],['Collaborateurs · fourni',data.collaborator_cents],
+      ['Collaborateurs · encaissé',data.collaborator_paid_cents],['Coût des marchandises fournies',data.cost_cents],
+      ['Rémunérations au prorata',data.salary_cents],['Charges et primes',data.charges_cents]]
+      .map(([label,value])=>'<p><span>'+label+'</span><strong>'+euros(Number(value)||0)+'</strong></p>').join('')
+      +(Number(data.missing_costs)>0?'<p>Prix d’achat manquant pour certaines lignes.</p>':'');
+  }
+  document.getElementById('netProfitPeriod')?.addEventListener('change',()=>void loadNetProfit());
   async function loadSalesChart(){
     const periodSelect=document.getElementById('salesPeriod');
     const days=Number(periodSelect?.value)||30;
@@ -1601,7 +1621,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadCentralStock(),
         loadClosures(),
         loadSalesChart(),
-        loadDashboardRevenue()
+        loadDashboardRevenue(),
+        loadNetProfit()
       ]);
       await loadCaliOrders();
       await syncCaliStatus();
