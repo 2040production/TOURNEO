@@ -5,6 +5,23 @@ document.addEventListener('DOMContentLoaded',()=>{
   const money=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(n||0)/100);
   const say=(m,b=false)=>window.tourneoFeedback.show($('adminAlert'),m,b);
   const labels={opening:'Dette initiale',supply:'Marchandises fournies',payment:'Paiement reçu',adjustment:'Correction'};
+  async function loadRequestQueue(){
+    const host=$('collabRequestsQueue');if(!host)return;
+    const {data,error}=await db.from('collaborator_requests').select('id,collaborator_id,items,address,amount_cents,status,created_at,profiles(full_name)').order('created_at',{ascending:false}).limit(250);
+    if(error){host.textContent='File indisponible : '+error.message;return;}
+    const rows=data||[],pending=rows.filter(r=>r.status==='pending').length;
+    $('collabPendingCount').textContent=String(pending);$('collabPendingCount').hidden=!pending;
+    host.innerHTML=rows.map(r=>'<article class="collab-record"><div><strong>'+esc(r.profiles?.full_name||'Collaborateur')+' · '+esc(({pending:'À valider',approved:'Validée',rejected:'Refusée'})[r.status])+'</strong><small>'+esc(new Date(r.created_at).toLocaleString('fr-FR'))+' · '+esc(r.address||'Adresse non renseignée')+'</small><p>'+r.items.map(i=>esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)).join('<br>')+'</p></div><b>'+money(r.amount_cents)+'</b>'+(r.status==='pending'?'<div class="collab-actions"><button class="primary-btn" data-approve-request="'+esc(r.id)+'">Valider</button><button class="secondary-btn" data-reject-request="'+esc(r.id)+'">Refuser</button></div>':'')+'</article>').join('')||'<p>Aucune commande collaborateur.</p>';
+    host.querySelectorAll('[data-approve-request],[data-reject-request]').forEach(b=>b.onclick=async()=>{
+      const approve=!!b.dataset.approveRequest;
+      if(!await confirmAction(approve?'Valider ? Le stock central sera débité et la dette augmentée.':'Refuser cette commande ?'))return;
+      b.disabled=true;const {error}=await db.rpc('admin_review_collaborator_request',{p_id:b.dataset.approveRequest||b.dataset.rejectRequest,p_approve:approve});b.disabled=false;
+      if(error)return say('Action refusée : '+error.message,true);
+      say(approve?'Commande validée.':'Commande refusée.');await loadRequestQueue();
+    });
+  }
+  document.querySelector('[data-order-view-target="collaborators"]')?.addEventListener('click',()=>void loadRequestQueue());
+  void loadRequestQueue();
   function confirmAction(message){
     return new Promise(resolve=>{
       const dialog=document.createElement('dialog');dialog.className='collab-confirm';

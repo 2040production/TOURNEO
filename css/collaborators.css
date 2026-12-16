@@ -133,6 +133,8 @@
 .request-heading span{font-size:10px;letter-spacing:.13em;color:#b9a5ff;font-weight:800}
 .request-heading h3{margin:5px 0;color:#f3f5ff;font-size:1.35rem}
 .request-heading p,.request-note{margin:0;color:#afbed3;line-height:1.5;font-size:13px}
+.request-address{display:grid;gap:7px;color:#c5d1e4;font-weight:650}
+.request-address input{min-height:46px;font-size:16px}
 #collabRequestLines .collab-line{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin:0}
 #collabRequestForm select{min-height:46px;font-size:15px;background:#101c30;border-color:#465b7b}
 #collabRequestLines .collab-line>button,.collab-request-item button{display:inline-grid;place-items:center;min-width:36px;width:36px;height:36px;padding:0;border:1px solid #ff8296;border-radius:10px;background:#a72240;color:#fff;font-size:23px;font-weight:800;line-height:1;cursor:pointer}

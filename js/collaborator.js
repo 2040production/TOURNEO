@@ -42,6 +42,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
     if(button.dataset.requestTab==='history')void loadRequests();
   });
   const cart=[];
+  const {data:savedAddress}=await db.from('collaborator_addresses').select('address').eq('user_id',user.id).maybeSingle();
+  $('collabDeliveryAddress').value=savedAddress?.address||'';
   function renderRequestCart(){
     const host=$('collabRequestSummary');
     host.innerHTML=cart.length?cart.map((item,index)=>'<div class="collab-request-item"><span><strong>'+esc(item.name)+'</strong><small>'+esc(item.quantity)+' '+esc(item.unit)+'</small></span><b>'+money(item.total_cents)+'</b><button type="button" class="secondary-btn" data-remove-item="'+index+'" aria-label="Retirer ce produit">×</button></div>').join(''):'Aucun produit ajouté.';
@@ -82,7 +84,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     e.preventDefault();const f=e.currentTarget,items=cart.map(i=>({product_id:i.product_id,quantity:i.quantity}));
     if(!items.length||new Set(items.map(i=>i.product_id)).size!==items.length)return say('Ajoute au moins un produit au récapitulatif.',true);
     const b=f.querySelector('[type=submit]');b.disabled=true;requestKey ||= crypto.randomUUID();
-    const {error}=await db.rpc('request_collaborator_supply',{p_items:items,p_key:requestKey});b.disabled=false;
+    const {error}=await db.rpc('request_collaborator_supply_with_address',{p_items:items,p_key:requestKey,p_address:$('collabDeliveryAddress').value});b.disabled=false;
     if(error)return say('Demande non envoyée : '+error.message,true);
     requestKey=null;cart.length=0;requestLines.replaceChildren();requestLine();renderRequestCart();say('Demande envoyée pour validation.');await loadRequests();
   };
