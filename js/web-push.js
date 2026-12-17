@@ -62,8 +62,8 @@
       const db=client();if(!db)return;
       const {data}=await db.auth.getSession();const user=data.session?.user;if(!user)return;
       const key='push-info-seen-v1:'+config.storage+':'+user.id;
-      if(localStorage.getItem(key))return;
-      const box=document.createElement('section');box.setAttribute('role','dialog');box.setAttribute('aria-label','Information notifications');
+      if(localStorage.getItem(key)||document.getElementById('push-info-notice'))return;
+      const box=document.createElement('section');box.id='push-info-notice';box.setAttribute('role','dialog');box.setAttribute('aria-label','Information notifications');
       box.style.cssText='position:fixed;z-index:10000;bottom:calc(16px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));box-sizing:border-box;padding:18px;border:1px solid #7356a9;border-radius:16px;background:#1a2033;color:#f2efff;box-shadow:0 12px 35px #0007;font:14px/1.5 system-ui,sans-serif';
       const title=document.createElement('strong');title.textContent='🔔 Notifications disponibles';title.style.cssText='display:block;font-size:17px;margin-bottom:6px;color:#d7c6ff';
       const text=document.createElement('p');text.style.cssText='margin:0 0 12px';text.textContent="Avec l’application installée, tu peux recevoir les notifications même lorsqu’elle est fermée. Ouvre la cloche 🔔, puis choisis « Activer les notifications push » et autorise-les sur ton appareil.";
@@ -74,6 +74,7 @@
   document.addEventListener('DOMContentLoaded',()=>{
     mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});
     void showPushInfo();
+    const db=client();if(db)db.auth.onAuthStateChange((event,session)=>{if(session&&event==='SIGNED_IN')setTimeout(()=>void showPushInfo(),0);});
     if(localStorage.getItem(config.storage)&&Notification.permission==='granted')void register().catch(()=>{});
   });
 })();
