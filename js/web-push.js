@@ -30,7 +30,7 @@
       const button=document.createElement('button');button.type='button';button.dataset.pushToggle='';button.className='push-toggle';
       button.style.cssText='display:block;width:calc(100% - 24px);margin:10px 12px;padding:12px;border:1px solid #6650a0;border-radius:10px;background:#28213e;color:#f1eaff;cursor:pointer;font-weight:600';
       const note=document.createElement('small');note.setAttribute('role','status');note.style.cssText='display:block;padding:0 12px 10px;color:inherit';
-      const render=()=>{button.textContent=localStorage.getItem(config.storage)&&Notification.permission==='granted'?'Désactiver les notifications push':'Activer les notifications push';};
+      let render=()=>{button.textContent=localStorage.getItem(config.storage)&&Notification.permission==='granted'?'Désactiver les notifications push':'Activer les notifications push';};
       button.onclick=async()=>{
         button.disabled=true;note.textContent='';
         try{
@@ -42,7 +42,16 @@
           }
         }catch(e){note.textContent=e.message||'Activation impossible.';}finally{button.disabled=false;render();}
       };
-      render();panel.append(button,note);
+      const test=document.createElement('button');test.type='button';test.textContent='Tester la notification';
+      test.style.cssText=button.style.cssText;
+      const updateTest=()=>{test.hidden=!localStorage.getItem(config.storage)||Notification.permission!=='granted';};
+      test.onclick=async()=>{test.disabled=true;try{
+        const db=await session();const {data,error}=await db.rpc('test_my_web_push');
+        if(error)throw error;
+        note.textContent=data?'Test envoyé. Il peut arriver dans la minute.':'Patiente une minute avant un nouveau test.';
+      }catch{note.textContent='Test impossible. Vérifie la connexion et réessaie.';}finally{test.disabled=false;}};
+      const previousRender=render;render=()=>{previousRender();updateTest();};
+      render();panel.append(button,test,note);
     }
   }
   const clearBadge=()=>{if(document.visibilityState==='visible')navigator.clearAppBadge?.().catch(()=>{});};
