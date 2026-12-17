@@ -631,7 +631,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const restockSelect=document.getElementById('catalogueRestockProduct');
     restockSelect.innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';
 
-    document.getElementById('stockProduct').innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';
+    const stockProductSelect=document.getElementById('stockProduct');
+    const stockProductPrevious=stockProductSelect.value;
+    stockProductSelect.innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';
+    if(productCatalog.some(p=>p.id===stockProductPrevious&&p.active))stockProductSelect.value=stockProductPrevious;
 
     const chartSelect=document.getElementById('stockChartProduct');
     const chartPrevious=chartSelect.value;
@@ -660,7 +663,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       select.innerHTML=`<option value="" disabled selected>${driversCache.length?'Choisir un livreur':'Aucun livreur actif'}</option>${options}`;
       if(driversCache.some(d=>d.id===previous))select.value=previous;
     });
-    document.getElementById('stockDriver').innerHTML=options||'<option value="">Aucun livreur actif</option>';
+    const stockDriverSelect=document.getElementById('stockDriver');
+    const stockDriverPrevious=stockDriverSelect.value;
+    stockDriverSelect.innerHTML=`<option value="" disabled selected>${driversCache.length?'Choisir un livreur':'Aucun livreur actif'}</option>${options}`;
+    if(driversCache.some(d=>d.id===stockDriverPrevious))stockDriverSelect.value=stockDriverPrevious;
     refreshTourOptions();
     // Use the same authoritative balance calculation as the individual driver sheet.
 
@@ -1934,7 +1940,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         v.operation==='receive_central_stock'
           ?'Quantité ajoutée à la réserve générale.'
           :v.operation==='restock_driver'
-            ?'Transfert effectué : la quantité a été retirée de la réserve générale et ajoutée au stock du livreur.'
+            ?`Transfert enregistr\u00e9 : ${quantity.toLocaleString('fr-FR',{maximumFractionDigits:3})} ${productCatalog.find(item=>item.id===v.product_id)?.unit||''} de ${productCatalog.find(item=>item.id===v.product_id)?.name||'produit'} vers ${driversCache.find(item=>item.id===v.driver_id)?.full_name||'le livreur'}.`
             :'Stock retourné à la réserve générale.'
       );
 
