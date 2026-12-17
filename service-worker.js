@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v114-web-push';
+const CACHE_NAME = 'tourneo-pwa-v115-web-push';
 
 const APP_FILES = [
   './js/web-push-config.js?v=1',
@@ -153,8 +153,13 @@ self.addEventListener('push', event => {
   let payload={};
   try { payload=event.data?.json() || {}; } catch (_) {}
   const icon=new URL('assets/images/app-icon-192.png',self.registration.scope).href;
-  event.waitUntil(self.registration.showNotification(payload.title||'Nouvelle notification',{
-    body:payload.body||'Une mise à jour est disponible.',icon,tag:payload.tag,
-    data:{url:self.registration.scope}
-  }));
+  event.waitUntil((async()=>{
+    await self.registration.showNotification(payload.title||'Nouvelle notification',{
+      body:payload.body||'Une mise à jour est disponible.',icon,tag:payload.tag,data:{url:self.registration.scope}
+    });
+    try {
+      const notifications=await self.registration.getNotifications();
+      await self.navigator.setAppBadge?.(notifications.length || 1);
+    } catch (_) {}
+  })());
 });

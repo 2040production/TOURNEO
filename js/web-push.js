@@ -45,6 +45,9 @@
       render();panel.append(button,note);
     }
   }
+  const clearBadge=()=>{if(document.visibilityState==='visible')navigator.clearAppBadge?.().catch(()=>{});};
+  document.addEventListener('visibilitychange',clearBadge);
+  clearBadge();
   document.addEventListener('DOMContentLoaded',()=>{
     mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});
     if(localStorage.getItem(config.storage)&&Notification.permission==='granted')void register().catch(()=>{});
