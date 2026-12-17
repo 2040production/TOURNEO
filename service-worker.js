@@ -2,7 +2,7 @@ const CACHE_NAME = 'tourneo-pwa-v117-web-push';
 
 const APP_FILES = [
   './js/web-push-config.js?v=1',
-  './js/web-push.js?v=3',
+  './js/web-push.js?v=4',
   './',
   './index.html',
   './manifest.webmanifest',
