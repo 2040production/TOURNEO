@@ -4,9 +4,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const money=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(c||0)/100);
   const say=(m,b=false)=>window.tourneoFeedback.show($('collabAlert'),m,b);
   if(!db)return;
-  const {data:{user}={}}=await db.auth.getUser();
+  const {data:{session}={}}=await db.auth.getSession();
+  const user=session?.user;
   if(!user)return location.replace('index.html');
-  const {data:profile}=await db.from('profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
+  const {data:profile,error:profileError}=await db.from('profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
+  if(profileError){say('Vérification du compte momentanément indisponible. Réessaie sans te déconnecter.',true);return;}
   if(!profile?.active||profile.role!=='collaborator')return location.replace('index.html');
   $('collabName').textContent=profile.full_name;
   window.mountAccountBell({host:document.querySelector('.admin-user'),key:'tourneo-collaborator:'+user.id,

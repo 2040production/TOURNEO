@@ -11,7 +11,7 @@
       const session = JSON.parse(old);
       if (session?.access_token && session?.refresh_token) localStorage.setItem('tourneo-persistent-auth-v2', old);
     }
-    localStorage.setItem('tourneo-session-migrated-v2','1');
+    if (localStorage.getItem('tourneo-persistent-auth-v2')) localStorage.setItem('tourneo-session-migrated-v2','1');
     sessionStorage.removeItem('tourneo-tab-auth-v1');
   } catch (_) {}
   window.tourneoSupabase = window.supabase.createClient(
