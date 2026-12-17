@@ -1,0 +1,11 @@
+.driver-planner-announcement{box-sizing:border-box;width:min(440px,calc(100% - 28px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #625195;border-radius:20px;padding:24px;background:linear-gradient(145deg,#22273e,#131d2d);color:#eaf0fa;box-shadow:0 18px 60px #0008;font:15px/1.55 system-ui,sans-serif}
+.driver-planner-announcement::backdrop{background:#070d19b8}
+.driver-planner-announcement h2{margin:8px 30px 12px 0;font-size:23px;line-height:1.2;color:#fff}
+.driver-planner-announcement p{margin:0 0 12px;color:#cbd5e6}
+.planner-announcement-label{color:#baa5ff;font-size:11px;font-weight:750;letter-spacing:.1em}
+.planner-announcement-close{position:absolute;right:12px;top:10px;width:40px;height:40px;border:0;border-radius:12px;background:#30374d;color:#fff;font-size:23px;cursor:pointer}
+.driver-planner-announcement .planner-announcement-note{font-size:13px;color:#aab8cf}
+.planner-announcement-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
+.planner-announcement-actions button{min-height:44px;padding:10px 15px;border:1px solid #45516a;border-radius:12px;background:#253148;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}
+.planner-announcement-actions [data-open]{background:#7655c8;border-color:#9678e9}
+@media(max-width:480px){.driver-planner-announcement{padding:20px}.planner-announcement-actions button{flex:1}}

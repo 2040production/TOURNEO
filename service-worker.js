@@ -1,6 +1,8 @@
-const CACHE_NAME = 'tourneo-pwa-v122-mobile-route';
+const CACHE_NAME = 'tourneo-pwa-v123-driver-planner-announcement';
 
 const APP_FILES = [
+  './css/driver-planner-announcement.css?v=1',
+  './js/driver-planner-announcement.js?v=1',
   './js/tour-recap-copy.js?v=1',
   './js/web-push-config.js?v=1',
   './js/web-push.js?v=4',
