@@ -1,6 +1,8 @@
-const CACHE_NAME = 'tourneo-pwa-v111-profit-clear';
+const CACHE_NAME = 'tourneo-pwa-v114-web-push';
 
 const APP_FILES = [
+  './js/web-push-config.js?v=1',
+  './js/web-push.js?v=1',
   './',
   './index.html',
   './manifest.webmanifest',
@@ -133,4 +135,26 @@ self.addEventListener('fetch', event => {
       return cached || network;
     })
   );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target=new URL(event.notification.data?.url || './',self.registration.scope);
+  if(target.origin!==self.location.origin || !target.href.startsWith(self.registration.scope)) return;
+  event.waitUntil((async()=>{
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const existing=clients.find(client=>client.url===target.href);
+    if(existing)return existing.focus();
+    return self.clients.openWindow(target.href);
+  })());
+});
+
+self.addEventListener('push', event => {
+  let payload={};
+  try { payload=event.data?.json() || {}; } catch (_) {}
+  const icon=new URL('assets/images/app-icon-192.png',self.registration.scope).href;
+  event.waitUntil(self.registration.showNotification(payload.title||'Nouvelle notification',{
+    body:payload.body||'Une mise à jour est disponible.',icon,tag:payload.tag,
+    data:{url:self.registration.scope}
+  }));
 });

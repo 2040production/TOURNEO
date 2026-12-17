@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:sessionData}=await db.auth.getSession(); const user=sessionData.session?.user;
   if(!user)return location.replace('index.html');
   const {data:profile,error:profileError}=await db.from('profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
-  if(profileError||!profile?.active||profile.role!=='driver'){await db.auth.signOut({scope:'local'});return location.replace('index.html');}
+  if(profileError||!profile?.active||profile.role!=='driver'){await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut({scope:'local'});return location.replace('index.html');}
   document.getElementById('driverName').textContent=profile.full_name||user.email;
   async function loadMyCash(){
     const target=document.getElementById('driverCashBalance');if(!target)return;
@@ -201,7 +201,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const orderStatusStorageKey=`tourneo-driver-order-statuses:${user.id}`;
   let previousOrderStatuses={};
   try{previousOrderStatuses=JSON.parse(localStorage.getItem(orderStatusStorageKey)||'{}')||{};}catch{}
-  document.getElementById('driverLogout').addEventListener('click',async()=>{await db.auth.signOut({scope:'local'});location.replace('index.html');});
+  document.getElementById('driverLogout').addEventListener('click',async()=>{await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut({scope:'local'});location.replace('index.html');});
 
   const payrollTypeLabel={salary:'Salaire acquis',bonus:'Prime exceptionnelle',payment:'Paiement versé'};
   const payrollPeriodLabel=(start,end)=>start&&end?`${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${start}T12:00:00`))} → ${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${end}T12:00:00`))}`:'—';

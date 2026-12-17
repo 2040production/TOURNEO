@@ -3,3 +3,6 @@ verify_jwt = true
 
 [functions.tourneo-internal-chat-cleanup]
 verify_jwt = false
+
+[functions.web-push-dispatch]
+verify_jwt = true

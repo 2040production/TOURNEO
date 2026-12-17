@@ -36,11 +36,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!user) return location.replace('index.html');
   const { data: profile, error: profileError } = await db.from('profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
   if (profileError || !profile?.active || profile.role !== 'admin') {
-    await db.auth.signOut({scope:'local'});
+    await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut({scope:'local'});
     return location.replace('index.html');
   }
   document.getElementById('adminName').textContent = profile.full_name || user.email;
-  document.getElementById('adminLogout').addEventListener('click', async () => { await db.auth.signOut({scope:'local'}); location.replace('index.html'); });
+  document.getElementById('adminLogout').addEventListener('click', async () => { await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut({scope:'local'}); location.replace('index.html'); });
 
   let sessionRefreshInFlight=null;
   const refreshAuthSession=()=>{

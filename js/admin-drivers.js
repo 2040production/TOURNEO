@@ -12,13 +12,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = sessionData.session?.user;
   if (!user) return location.replace('index.html');
   const {data:profile,error:profileError} = await db.from('profiles').select('id,pseudo,first_name,last_name').eq('id',user.id).maybeSingle();
-  if (profileError || !profile) { await db.auth.signOut(); return location.replace('index.html'); }
+  if (profileError || !profile) { await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut(); return location.replace('index.html'); }
   const {data:adminMemberships,error:membershipError} = await db.from('shop_members').select('shop_id,role,is_active').eq('user_id',user.id).eq('is_active',true).in('role',['owner','admin','manager']);
-  if (membershipError || !adminMemberships?.length) { await db.auth.signOut(); return location.replace('index.html'); }
+  if (membershipError || !adminMemberships?.length) { await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut(); return location.replace('index.html'); }
   if (adminMemberships.length !== 1) return say('Ce compte possède plusieurs boutiques. La sélection multi-boutique doit être configurée avant de gérer les livreurs.',true);
   const shopId = adminMemberships[0].shop_id;
   $('adminDriverName').textContent = nameOf(profile);
-  $('adminDriverLogout').addEventListener('click',async()=>{await db.auth.signOut();location.replace('index.html');});
+  $('adminDriverLogout').addEventListener('click',async()=>{await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut();location.replace('index.html');});
   let drivers = [], products = [], selectedDriver = null;
 
   async function loadDrivers() {
