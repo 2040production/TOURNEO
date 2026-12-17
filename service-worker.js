@@ -1,6 +1,7 @@
-const CACHE_NAME = 'tourneo-pwa-v120-route-menu';
+const CACHE_NAME = 'tourneo-pwa-v121-tour-recap';
 
 const APP_FILES = [
+  './js/tour-recap-copy.js?v=1',
   './js/web-push-config.js?v=1',
   './js/web-push.js?v=4',
   './',
