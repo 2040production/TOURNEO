@@ -103,7 +103,8 @@
   const tours = makeDisclosure(toursPanel, 'driver-tours', 'tours', 'Mes tournées');
   const orders = makeDisclosure(ordersPanel, 'driver-orders', 'orders', 'Mes commandes');
   const stock = makeDisclosure(stockPanel, 'driver-stock', 'stock', 'Mon stock');
-  const modules = [overview, payroll, messages, tours, orders, stock].filter(Boolean);
+  const route = makeDisclosure(shell.querySelector('#driverRoutePanel'), 'driver-route', 'route', 'Planificateur');
+  const modules = [overview, payroll, messages, tours, orders, stock, route].filter(Boolean);
   const commandTabs = [...shell.querySelectorAll('.driver-command-tab')];
   const commandBody = shell.querySelector('#driverOrders');
   let selectedCommandBucket = 'current';
@@ -137,7 +138,7 @@
     selected = key;
     const isMobile = mobile();
     for (const module of modules) {
-      module.hidden = isMobile && module !== target;
+      module.hidden = isMobile ? module !== target : (module === route && key !== 'route');
       if (module.tagName === 'DETAILS') module.open = isMobile ? module === target : true;
     }
     for (const link of links) {
@@ -154,6 +155,9 @@
     event.preventDefault();
     history.replaceState(null, '', link.getAttribute('href'));
     activate(link.dataset.driverNav, true);
+  });
+  shell.querySelector('[data-driver-route-tab]')?.addEventListener('click', event => {
+    event.preventDefault(); history.replaceState(null, '', '#driver-route'); activate('route', true);
   });
   window.addEventListener('resize', () => activate(selected));
   applyCommandBucket('current');

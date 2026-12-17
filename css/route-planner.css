@@ -1,0 +1,41 @@
+.route-planner{display:grid;gap:14px;min-width:0;color:#e5edf9}
+.route-planner *{box-sizing:border-box}
+.route-planner [hidden]{display:none!important}
+.route-intro,.route-map-panel,.route-list-panel{min-width:0;background:linear-gradient(135deg,#172b44,#101b2c);border:1px solid #293d59;border-radius:18px;padding:clamp(14px,3vw,24px)}
+.route-kicker{color:#a7b9ff;font-size:.7rem;letter-spacing:.13em;font-weight:700}
+.route-intro h2,.route-list-panel h3,.route-dialog h3{margin:5px 0;color:#f1f5ff}
+.route-intro p,.route-credit,.route-feedback,.route-schedule,.route-empty{color:#afbed3;margin:5px 0}
+.route-toolbar,.route-summary,.route-dialog-head{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.route-planner button{font:inherit;cursor:pointer;color:#e5edff;background:#1b2c44;border:1px solid #354c6d;border-radius:11px;padding:10px 14px;min-height:44px}
+.route-planner button:disabled{opacity:.55;cursor:not-allowed}
+.route-planner .route-primary,.route-planner .route-add{background:linear-gradient(135deg,#357fe4,#5256c9);border-color:#647aef;color:white;font-weight:700}
+.route-toolbar .route-primary{flex:1}
+.route-add{min-width:46px;font-size:1.35rem!important}
+.route-summary{justify-content:flex-start;flex-wrap:wrap;margin-bottom:12px;gap:12px}
+.route-summary span{display:grid;gap:3px;background:#101c2c;border:1px solid #30435f;border-radius:12px;padding:10px 14px;color:#afbed3;font-size:.8rem}
+.route-summary strong{font-size:1.2rem;color:#a6cfff}
+.route-map{height:clamp(300px,45vh,540px);border-radius:13px;overflow:hidden;background:repeating-linear-gradient(45deg,#16263a,#16263a 12px,#182a40 12px,#182a40 24px);isolation:isolate}
+.route-credit{font-size:.75rem;margin-top:8px}.route-credit a{color:inherit}
+.route-legs{display:grid;gap:8px;list-style:none;padding:0;margin:12px 0 0}
+.route-legs li,.route-draft-row{display:flex;align-items:center;gap:10px;min-width:0;background:#101c2c;border:1px solid #30435f;border-radius:12px;padding:10px}
+.route-leg-text{flex:1;min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.route-leg-text span,.route-draft-row span{color:#c6d3e6}
+.route-leg-text small{color:#9bc9ff}
+.route-pin,.route-marker{display:grid;place-items:center;flex:none;width:30px;height:30px;background:#246ed0;color:white;border:2px solid #87b9ff;border-radius:50%;font-weight:700}
+.route-pin svg,.route-marker svg{width:17px;height:17px}
+.route-marker-home,.route-pin.is-home{background:#5651be}
+.route-dialog{color:#e5edf9;background:#152237;border:1px solid #405679;border-radius:18px;padding:20px;width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 30px);overflow:auto;box-shadow:0 20px 70px #0008}
+.route-dialog::backdrop{background:#070e1cbb}
+.route-dialog-head{margin-bottom:14px}.route-dialog-head button{font-size:1.25rem}
+.route-search,.route-settings,.route-draft{display:grid;gap:10px;margin-bottom:14px}
+.route-dialog label{display:grid;gap:5px;color:#c5d3e6;font-size:.9rem}
+.route-dialog input:not([type=checkbox]){width:100%;min-width:0;background:#0e1929;color:white;border:1px solid #405679;border-radius:10px;padding:11px;font:inherit}
+.route-dialog .route-return{display:flex;align-items:center;gap:8px}
+.route-matches{display:grid;gap:5px}.route-matches button{text-align:left}
+.route-draft-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+.route-dialog.route-add-only .route-draft,.route-dialog.route-add-only .route-settings,.route-dialog.route-add-only [data-optimize]{display:none}
+.route-dialog-status,.route-feedback{font-size:.9rem}.route-dialog-status:empty,.route-feedback:empty,.route-schedule:empty{display:none}
+@media(max-width:600px){.route-planner{gap:10px}.route-map{height:310px}.route-dialog{padding:14px}.route-legs li{gap:7px}.route-edit{padding:8px!important;font-size:.8rem!important}.route-summary span{flex:1;min-width:105px}.route-dialog button{min-height:44px}}
+
+.route-desktop-tab{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid #405679;border-radius:11px;color:#e5edff;text-decoration:none}
+@media(max-width:700px){.route-desktop-tab{display:none}}

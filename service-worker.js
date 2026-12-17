@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v119-web-push';
+const CACHE_NAME = 'tourneo-pwa-v120-route-menu';
 
 const APP_FILES = [
   './js/web-push-config.js?v=1',
@@ -21,6 +21,11 @@ const APP_FILES = [
   './css/admin-bell.css?v=1',
   './js/admin-bell.js?v=2',
   './driver.html',
+  './css/route-planner.css?v=4',
+  './js/route-planner.js?v=4',
+  './js/route-public.js?v=1',
+  './assets/vendor/leaflet/leaflet.css',
+  './assets/vendor/leaflet/leaflet.js',
   './js/realtime-lifecycle.js?v=1',
   './collaborator.html',
   './css/collaborators.css?v=20261216-request-summary-1',
@@ -35,7 +40,7 @@ const APP_FILES = [
   './js/admin.js?v=20261217-session-1',
   './js/admin-tabs.js?v=20261215-driver-detail-2',
   './js/driver.js?v=20261217-session-1',
-  './js/driver-ui.js?v=20261214-driver-overview-orders-2',
+  './js/driver-ui.js?v=20261218-route-1',
   './js/auth.js?v=20261217-session-1',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
