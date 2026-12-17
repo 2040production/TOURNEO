@@ -80,6 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
     closures: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3.5h6M8 12l2.5 2.5L16 9"/>',
     drivers: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
     collaborators: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    route: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z M9 3v15 M15 6v15"/>',
     history: '<path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
     more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
   };
@@ -251,7 +252,19 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   new MutationObserver(updateMoreBadge).observe(moreMenu,{subtree:true,attributes:true,childList:true,characterData:true});
   // Sur mobile, toutes les rubriques restent accessibles par défilement.
-  secondaryTabButtons.forEach(button => mobileNav.appendChild(createMobileTab(button)));
+  secondaryTabButtons.forEach(button => {
+    if (button.dataset.tabTarget !== 'history') mobileNav.appendChild(createMobileTab(button));
+  });
+  const shortcut = document.createElement('button');
+  shortcut.type = 'button';
+  shortcut.className = 'workspace-tab';
+  shortcut.setAttribute('aria-label', 'Optimisateur de tournée');
+  shortcut.innerHTML = `${iconMarkup('route')}<span class="workspace-tab-label">Optimisateur</span>`;
+  shortcut.addEventListener('click', () => {
+    activateTab('tours');
+    document.querySelector('[data-subview-target="tours:route"]')?.click();
+  });
+  mobileNav.appendChild(shortcut);
   mobileNav.insertAdjacentElement('afterend', moreMenu);
 
   moreToggle.addEventListener('click', () => {
