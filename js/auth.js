@@ -39,13 +39,14 @@ document.addEventListener('DOMContentLoaded', () => {
       .eq('id', session.user.id)
       .maybeSingle();
 
+    if (profileError) { showError('Vérification du compte momentanément indisponible. Réessaie sans te déconnecter.'); return false; }
     if (
       profileError ||
       !profile ||
       !profile.active ||
       !['admin', 'driver', 'collaborator'].includes(profile.role)
     ) {
-      await client.auth.signOut({scope:'local'});
+      await window.tourneoPush?.disable().catch(()=>{});await client.auth.signOut({scope:'local'});
 
       showError(
         profileError
@@ -65,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.body.classList.remove('login-active');
 
       document.getElementById('logoutBtn')?.addEventListener('click', async () => {
-        await client.auth.signOut({scope:'local'});
+        await window.tourneoPush?.disable().catch(()=>{});await client.auth.signOut({scope:'local'});
         location.replace('index.html');
       });
 

@@ -12,8 +12,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = sessionData.session?.user;
   if (!user) return location.replace('index.html');
   const {data:profile,error:profileError} = await db.from('profiles').select('id,pseudo,first_name,last_name').eq('id',user.id).maybeSingle();
+  if(profileError) return say('Vérification du compte indisponible. Réessaie.',true);
   if (profileError || !profile) { await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut(); return location.replace('index.html'); }
   const {data:adminMemberships,error:membershipError} = await db.from('shop_members').select('shop_id,role,is_active').eq('user_id',user.id).eq('is_active',true).in('role',['owner','admin','manager']);
+  if(membershipError) return say('Vérification des droits indisponible. Réessaie.',true);
   if (membershipError || !adminMemberships?.length) { await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut(); return location.replace('index.html'); }
   if (adminMemberships.length !== 1) return say('Ce compte possède plusieurs boutiques. La sélection multi-boutique doit être configurée avant de gérer les livreurs.',true);
   const shopId = adminMemberships[0].shop_id;

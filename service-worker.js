@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v117-web-push';
+const CACHE_NAME = 'tourneo-pwa-v118-web-push';
 
 const APP_FILES = [
   './js/web-push-config.js?v=1',
@@ -30,13 +30,13 @@ const APP_FILES = [
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
-  './js/supabase.js?v=1',
+  './js/supabase.js?v=20261217-session-1',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261216-profit-clear-1',
+  './js/admin.js?v=20261217-session-1',
   './js/admin-tabs.js?v=20261215-driver-detail-2',
-  './js/driver.js?v=20261216-hold-4',
+  './js/driver.js?v=20261217-session-1',
   './js/driver-ui.js?v=20261214-driver-overview-orders-2',
-  './js/auth.js?v=20261215-driver-detail-2',
+  './js/auth.js?v=20261217-session-1',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
   './js/calculator.js?v=20261207-mobile',

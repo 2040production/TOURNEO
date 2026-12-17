@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = sessionData.session?.user;
   if (!user) return location.replace('index.html');
   const { data: profile, error: profileError } = await db.from('profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
+  if(profileError){document.body.insertAdjacentHTML('afterbegin','<p role="alert" style="padding:16px;background:#28213e;color:white">Vérification du compte indisponible. Vérifie ta connexion puis recharge la page.</p>');return;}
   if (profileError || !profile?.active || profile.role !== 'admin') {
     await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut({scope:'local'});
     return location.replace('index.html');
