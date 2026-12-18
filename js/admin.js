@@ -436,7 +436,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   function tourCashLabel(order){
     if(order.source_system!=='collaborator')return euros(order.expected_total);
-    return order.status==='delivered'?'Déclaré et validé · '+euros(tourCashAmount(order)):'Hors caisse avant validation';
+    if(order.status==='delivered'&&!Number(order.collected_amount))return 'Livrée sans encaissement'; return order.status==='delivered'?'Déclaré et validé · '+euros(tourCashAmount(order)):'Hors caisse avant validation';
   }
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
@@ -1108,8 +1108,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const source=order.source_system==='collaborator'?'COLLABORATEUR':order.source_system==='cali29'?'CALI29':'TOURNEO';
         const products=items.length?`<ul>${items.map(item=>{const unit=displayOrderUnit(item.unit);return `<li><span>${escape(displayOrderName(item.product_name))}</span><strong>${escape(item.quantity)}${unit?` ${escape(unit)}`:''}</strong></li>`;}).join('')}</ul>`:'<p class="tour-order-no-products">Aucun détail produit enregistré.</p>';
         const removeOrder=order.status==='assigned'?`<button class="text-btn admin-cancel tour-remove-order" type="button" data-remove-tour-order="${escape(order.id)}" data-order-number="${escape(order.order_number)}">Retirer de la tournée</button>`:'';
-        const editStatus=order.source_system==='collaborator' && ['assigned','in_delivery'].includes(order.status) && ['planned','in_progress'].includes(t.status)
-          ? `<button type="button" class="secondary-btn tour-edit-order-status" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-collab-tour="${escape(t.id)}" data-driver-id="${escape(t.driver_id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}">Marquer livrée et déclarer le montant</button>`
+        const editStatus=order.source_system==='collaborator' && !Number(order.collected_amount) && ['planned','in_progress'].includes(t.status)
+          ? ['status',...(['assigned','in_delivery','delivered'].includes(order.status)?['payment']:[])].map(mode=>`<button type="button" class="secondary-btn tour-edit-order-status" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collab-mode="${mode}" data-collab-tour="${escape(t.id)}" data-driver-id="${escape(t.driver_id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}">${mode==='status'?'Modifier le statut':order.status==='delivered'?'Déclarer un encaissement':'Livrer avec encaissement'}</button>`).join('')
           : order.source_system!=='collaborator'&&['planned','in_progress'].includes(t.status)&&['assigned','in_delivery','delivered','not_delivered','cancelled'].includes(order.status)?`<button class="secondary-btn tour-edit-order-status" type="button" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collected="${order.status==='delivered'?escape(order.collected_amount||0):''}" data-expected="${escape(order.expected_total||0)}">Modifier le statut</button>`:'';
         return `<article class="tour-order-card" data-hold-order="${escape(order.id)}"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small><strong>Commande #${escape(order.order_number)}</strong></div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${tourCashLabel(order)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small>${removeOrder}${editStatus}</article>`;
       }).join(''):'<p class="admin-note">Aucune commande n’est actuellement affectée à cette tournée.</p>';
@@ -1218,8 +1218,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const orderStatusButton=event.target.closest('[data-admin-order-status]');
     if(orderStatusButton?.dataset.collabTour){
       const b=orderStatusButton.dataset;
+      if(b.collabMode==='status'){
+        openAdminWorkflow({type:'collab_status',id:b.adminOrderStatus,driver:b.driverId,tour:b.collabTour,
+          previous:b.currentStatus,title:'Modifier le statut de la commande #'+b.orderNumber,
+          description:'Aucun changement en caisse. Tu pourras déclarer un encaissement séparément.',
+          noteHidden:true,confirmLabel:'Enregistrer le statut'});
+        return;
+      }
       openAdminWorkflow({type:'manual_collab',id:b.adminOrderStatus,driver:b.driverId,tour:b.collabTour,
-        title:'Marquer livrée la commande #'+b.orderNumber,
+        title:(b.currentStatus==='delivered'?'Encaisser la commande #':'Marquer livrée la commande #')+b.orderNumber,
         description:'Seule la somme reçue du collaborateur sera ajoutée à la caisse de '+b.driver+'. Le prix de la commande est exclu.',
         noteRequired:true,confirmLabel:'Valider la livraison et encaisser'});
       return;
@@ -2031,7 +2038,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     amountInput.min=details.type==='manual_collab'?'0.01':'0';
     amountInput.value=details.amount||'';
     const statusField=document.getElementById('adminWorkflowStatusField'),statusInput=statusField.querySelector('select');
-    statusField.hidden=details.type!=='admin_order_status';statusInput.required=details.type==='admin_order_status';statusInput.value='';
+    statusField.hidden=!['admin_order_status','collab_status'].includes(details.type);statusInput.required=!statusField.hidden;statusInput.value=details.previous||'';
     const amountLabel=amountField.querySelector('span');if(amountLabel)amountLabel.textContent=details.type==='admin_order_status'?'Montant réellement encaissé (€)':'Somme reçue (€)';
     const noteField=document.getElementById('adminWorkflowNoteField'),noteInput=noteField.querySelector('textarea');
     noteField.hidden=details.noteHidden||false;noteInput.required=Boolean(details.noteRequired);noteInput.value='';
@@ -2096,6 +2103,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }else if(pendingAdminWorkflow.type==='archive_cali29'){
       if(!note){submit.disabled=false;return say('Indique un motif pour archiver cette commande.',true);}
       const result=await db.rpc('admin_archive_cali29_order',{p_order_id:pendingAdminWorkflow.id,p_reason:note});error=result.error;
+    }else if(pendingAdminWorkflow.type==='collab_status'){
+      const w=pendingAdminWorkflow;
+      const result=await db.rpc('admin_collaborator_status_only',{p_order:w.id,p_driver:w.driver,p_tour:w.tour,p_previous:w.previous,p_status:data.get('order_status')});
+      error=result.error;
     }else if(pendingAdminWorkflow.type==='manual_collab'){
       const w=pendingAdminWorkflow;
       const cents=Math.round(Number(data.get('received_amount'))*100);
@@ -2155,7 +2166,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if(error.message?.includes('order_not_assigned'))return say('Cette commande n’est plus affectée à une tournée et ne peut pas être corrigée depuis ce panneau.',true);
       if(error.message?.includes('tour_not_editable'))return say('Cette tournée est déjà clôturée ou annulée. Son statut ne peut plus être corrigé ici.',true);
       if(pendingAdminWorkflow.type==='delete_chat')return say('La discussion n’a pas pu être supprimée. Vérifie que le pont CALI29 est déployé puis réessaie.',true);
-      if(pendingAdminWorkflow.type==='manual_collab'){
+      if(['manual_collab','collab_status'].includes(pendingAdminWorkflow.type)){
         document.getElementById('adminWorkflowDescription').textContent='Validation impossible. '+error.message;
         return;
       }
@@ -2178,6 +2189,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       say('Commande retirée de la file active. Son motif reste dans l’historique.');
       await Promise.all([loadCaliOrders(),loadOrders()]);
       await syncCaliStatus();
+    }else if(completed.type==='collab_status'){
+      say('Statut enregistré. Caisse inchangée.');
+      await Promise.all([loadOrders(),loadTours()]);
     }else if(completed.type==='manual_collab'){
       say('Commande livrée. Caisse du livreur créditée de '+euros(completed.cents)+'.');
       await Promise.all([loadOrders(),loadTours(),loadDrivers()]);
