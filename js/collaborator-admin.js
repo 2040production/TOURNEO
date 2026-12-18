@@ -55,7 +55,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     const total=pending+Number(badge.dataset.declarationCount||0);badge.textContent=String(total);badge.hidden=!total;
     host.innerHTML=rows.map(r=>{
       const state=({pending:'À valider',approved:'Validée',rejected:'Refusée'})[r.status]||r.status;
-      const delivery=sent.get(r.id);
+      const saved=sent.get(r.id);
+      const delivery=saved?.status==='pending'?null:saved;
       const deliveryLabel=delivery?({assigned:'Attribuée',in_delivery:'En livraison',delivered:'Livrée'})[delivery.status]||delivery.status:'';
       const items=(r.items||[]).map(i=>`<li><span>${esc(i.name)}</span><strong>${esc(i.quantity)} ${esc(i.unit)}</strong></li>`).join('');
       const dispatch=r.status==='approved'&&!delivery?`<div class="collab-actions"><select data-dispatch-tour="${esc(r.id)}"><option value="">Choisir une tournée et un livreur</option>${(tours||[]).map(t=>`<option value="${esc(t.id)}" data-driver="${esc(t.driver_id)}">${esc((drivers||[]).find(d=>d.id===t.driver_id)?.full_name||'Livreur')} · ${esc(new Date(t.created_at).toLocaleDateString('fr-FR'))} · ${t.status==='planned'?'Prévue':'En cours'}</option>`).join('')}</select><button class="primary-btn" data-dispatch="${esc(r.id)}">Affecter</button></div>`:'';
