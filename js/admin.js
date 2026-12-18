@@ -2218,6 +2218,28 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   await refresh();
+  // A shared draft must never submit a financial action on navigation.
+  const draft=new URLSearchParams(location.hash.slice(1));
+  if(draft.has('delivery')){
+    const number=draft.get('delivery'),cents=Number(draft.get('cents'));
+    const button=[...document.querySelectorAll('[data-admin-order-status][data-collab-tour]')]
+      .find(el=>el.dataset.orderNumber===number);
+    const order=ordersCache.find(o=>o.id===button?.dataset.adminOrderStatus);
+    if(!button||!order||order.source_system!=='collaborator'||order.assigned_driver_id!==button.dataset.driverId||
+       order.tour_id!==button.dataset.collabTour||!['assigned','in_delivery'].includes(order.status)||
+       button.dataset.driver!==draft.get('driver')||Number(order.expected_total)!==Number(draft.get('price'))||
+       !Number.isSafeInteger(cents)||cents<=0||cents>Number(order.expected_total)){
+      say('Brouillon indisponible. Vérifie le statut, le prix et le livreur dans Tournées.',true);
+    }else if(!document.querySelector('dialog[open]')){
+      const b=button.dataset;
+      history.replaceState(history.state,'',location.pathname+location.search);
+      openAdminWorkflow({type:'manual_collab',id:order.id,driver:b.driverId,tour:b.collabTour,
+        title:'Marquer livrée la commande #'+number,
+        description:'Prix de la commande : '+euros(order.expected_total)+'. Seul le montant saisi sera ajouté à la caisse de '+b.driver+'. Vérifie la somme reçue avant de confirmer.',
+        amount:(cents/100).toFixed(2),noteRequired:true,confirmLabel:'Valider la livraison et encaisser'});
+      workflowForm.elements.note.value='Montant remis par le collaborateur'+'.';
+    }
+  }
   const liveLabel=document.querySelector('.workspace-sidebar-foot');
   window.tourneoRealtime(db,topic=>{
     return db.channel(topic)
