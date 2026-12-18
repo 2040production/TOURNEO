@@ -389,7 +389,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const host=document.getElementById('ordersMobileCards');
     host.innerHTML=ordersCache.length?ordersCache.map(o=>{
       const source=o.source_system==='collaborator'?'COLLABORATEUR':o.source_system==='cali29'||caliOrdersCache.some(c=>c.linked_tourneo_order_id===o.id)?'CALI29':'TOURNEO';
-      return `<button type="button" class="mobile-record-card" data-open-order-tracking="${escape(o.id)}" aria-haspopup="dialog"><span class="mobile-record-head"><strong>Commande #${escape(o.order_number)}</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></span><span class="mobile-record-meta">${source} · ${date(o.created_at)}</span><span class="mobile-record-address">${escape(o.address||'Adresse non renseignée')}</span><strong class="mobile-record-amount">${euros(o.expected_total)}</strong></button>`;
+      return `<button type="button" class="mobile-record-card" data-open-order-tracking="${escape(o.id)}" aria-haspopup="dialog"><span class="mobile-record-head"><strong>Commande #${escape(o.order_number)}</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></span><span class="mobile-record-meta">${source} · ${date(o.created_at)}</span><span class="mobile-record-address">${escape(o.address||'Adresse non renseignée')}</span><strong class="mobile-record-amount">${tourCashLabel(o)}</strong></button>`;
     }).join(''):'<p class="admin-note">Aucune commande enregistrée.</p>';
   }
 
@@ -410,7 +410,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const isCaliOrder=o.source_system==='cali29'||linkedCaliOrder;
       const chatAction=isCaliOrder&&chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>` : '';
       const sourceLabel=isCaliOrder?'Commande CALI29':'Saisie TOURNEO';
-      return `<tr data-hold-order="${escape(o.id)}"><td><strong>#${escape(o.order_number)}</strong><small class="order-source-badge ${isCaliOrder?'is-cali29':'is-tourneo'}">${sourceLabel}</small>${isCaliOrder&&o.external_reference?`<small>Réf. ${escape(o.external_reference)}</small>`:''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${euros(o.expected_total)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td class="order-row-actions">${chatAction}${!['delivered','cancelled'].includes(o.status)?`<button class="text-btn" type="button" data-hold-action="${escape(o.id)}">Attente</button>`:''}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}<button class="text-btn admin-delete-order" type="button" data-delete-order="${escape(o.id)}" data-confirm-reference="${escape(o.order_number)}" aria-label="Supprimer définitivement la commande ${escape(o.order_number)}" title="Supprimer définitivement">×</button></td></tr>`;
+      return `<tr data-hold-order="${escape(o.id)}"><td><strong>#${escape(o.order_number)}</strong><small class="order-source-badge ${isCaliOrder?'is-cali29':'is-tourneo'}">${sourceLabel}</small>${isCaliOrder&&o.external_reference?`<small>Réf. ${escape(o.external_reference)}</small>`:''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${tourCashLabel(o)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td class="order-row-actions">${chatAction}${!['delivered','cancelled'].includes(o.status)?`<button class="text-btn" type="button" data-hold-action="${escape(o.id)}">Attente</button>`:''}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}<button class="text-btn admin-delete-order" type="button" data-delete-order="${escape(o.id)}" data-confirm-reference="${escape(o.order_number)}" aria-label="Supprimer définitivement la commande ${escape(o.order_number)}" title="Supprimer définitivement">×</button></td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
   }
 
@@ -419,7 +419,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const rows=[];
     for(let start=0;;start+=250){
       const {data,error}=await db.from('orders')
-        .select('id,order_number,address,expected_total,collaborator_request_id')
+        .select('id,order_number,address,source_system,expected_total,collaborator_request_id')
         .eq('source_system','collaborator').eq('status','pending')
         .order('updated_at',{ascending:false}).order('id').range(start,start+249);
       if(error){
@@ -429,6 +429,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       rows.push(...data.filter(o=>o.collaborator_request_id));
       if(data.length<250)return rows;
     }
+  }
+  function tourCashAmount(order){
+    if(order.source_system!=='collaborator')return Number(order.expected_total||0);
+    return order.status==='delivered'?Number(order.collected_amount||0):0;
+  }
+  function tourCashLabel(order){
+    if(order.source_system!=='collaborator')return euros(order.expected_total);
+    return order.status==='delivered'?'Déclaré et validé · '+euros(tourCashAmount(order)):'Hors caisse avant validation';
   }
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
@@ -467,7 +475,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const caliOptions=caliOrdersCache.filter(o=>['validated','assigned','not_delivered'].includes(o.workflow_status||'pending'))
       .map(o=>({value:`cali29:${o.id}`,label:`CALI29 · ${o.external_reference} · ${o.workflow_status==='validated'?'Validée · à affecter':o.workflow_status==='not_delivered'?'Non livrée · à réaffecter':'Affectée · à déplacer'} · ${caliAddress(o.delivery)||'Adresse non renseignée'} · ${euros(Number(o.total)*100)}`}));
     const collaboratorOptions=pendingCollaborators
-      .map(o=>({value:'collaborator:'+o.collaborator_request_id,label:`COLLABORATEUR · #${o.order_number} · À affecter · ${o.address} · ${euros(o.expected_total)}`}));
+      .map(o=>({value:'collaborator:'+o.collaborator_request_id,label:`COLLABORATEUR · #${o.order_number} · À affecter · ${o.address} · ${tourCashLabel(o)}`}));
     const options=[...collaboratorOptions,...tourneoOptions,...caliOptions];
     select.innerHTML=`<option value="" disabled selected>${options.length?'Choisir une commande':'Aucune commande à affecter'}</option>${options.map(o=>`<option value="${escape(o.value)}">${escape(o.label)}</option>`).join('')}`;
     if(options.some(o=>o.value===previous))select.value=previous;
@@ -1081,7 +1089,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const count=status=>orders.filter(o=>o.status===status).length;
       const delivered=count('delivered'),notDelivered=count('not_delivered'),cancelled=count('cancelled'),inDelivery=count('in_delivery'),assigned=count('assigned');
       const treated=delivered+notDelivered+cancelled,total=orders.length,progress=total?Math.round(treated*100/total):0,success=total?Math.round(delivered*100/total):0;
-      const planned=orders.reduce((sum,o)=>sum+Number(o.expected_total||0),0);
+      const planned=orders.reduce((sum,o)=>sum+tourCashAmount(o),0);
       const collected=cash.filter(e=>e.entry_type==='collection').reduce((sum,e)=>sum+Number(e.amount||0),0);
       const latest=[t.updated_at,...orders.map(o=>o.updated_at),...cash.map(e=>e.created_at)].filter(Boolean).sort().at(-1)||t.created_at;
       const state=t.status==='closed'?'Clôturée':t.status==='cancelled'?'Annulée':t.status==='submitted'?'Clôture soumise · à contrôler':treated===total&&total>0?'Terminée · à clôturer':t.status==='in_progress'?'En cours':'Prévue';
@@ -1101,7 +1109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const products=items.length?`<ul>${items.map(item=>{const unit=displayOrderUnit(item.unit);return `<li><span>${escape(displayOrderName(item.product_name))}</span><strong>${escape(item.quantity)}${unit?` ${escape(unit)}`:''}</strong></li>`;}).join('')}</ul>`:'<p class="tour-order-no-products">Aucun détail produit enregistré.</p>';
         const removeOrder=order.status==='assigned'?`<button class="text-btn admin-cancel tour-remove-order" type="button" data-remove-tour-order="${escape(order.id)}" data-order-number="${escape(order.order_number)}">Retirer de la tournée</button>`:'';
         const editStatus=order.source_system!=='collaborator'&&['planned','in_progress'].includes(t.status)&&['assigned','in_delivery','delivered','not_delivered','cancelled'].includes(order.status)?`<button class="secondary-btn tour-edit-order-status" type="button" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collected="${order.status==='delivered'?escape(order.collected_amount||0):''}" data-expected="${escape(order.expected_total||0)}">Modifier le statut</button>`:'';
-        return `<article class="tour-order-card" data-hold-order="${escape(order.id)}"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small><strong>Commande #${escape(order.order_number)}</strong></div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${euros(order.expected_total)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small>${removeOrder}${editStatus}</article>`;
+        return `<article class="tour-order-card" data-hold-order="${escape(order.id)}"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small><strong>Commande #${escape(order.order_number)}</strong></div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${tourCashLabel(order)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small>${removeOrder}${editStatus}</article>`;
       }).join(''):'<p class="admin-note">Aucune commande n’est actuellement affectée à cette tournée.</p>';
       return `<tr class="tour-summary-row" data-tour-row="${escape(t.id)}"><td><button class="tour-inspect-toggle" type="button" data-tour-expand="${escape(t.id)}" aria-haspopup="dialog" aria-label="${detailsExpanded?'Masquer':'Afficher'} les ${total} commande${total===1?'':'s'} de la tournée de ${escape(t.profiles?.full_name||'Livreur')}"><span class="tour-driver-name">${escape(t.profiles?.full_name||'Livreur')}</span><span class="tour-driver-date">Tournée du ${date(t.created_at)}</span><span class="tour-order-count">${total} commande${total===1?'':'s'}</span></button></td><td><span class="order-status ${ready?'status-delivered':t.status==='cancelled'?'status-cancelled':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small></td><td>${date(latest)}</td><td><div class="tour-row-actions">${actions}</div></td></tr><tr class="tour-orders-detail-row" data-tour-orders="${escape(t.id)}"${detailsExpanded?'':' hidden'}><td colspan="6"><div class="tour-orders-detail-panel"><h4>Commandes de la tournée · ${escape(t.profiles?.full_name||'Livreur')}</h4><div class="tour-orders-list">${orderCards}</div></div></td></tr>`;
     }).join('');
@@ -1142,7 +1150,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('orderTrackingTitle').textContent=`Commande #${order.order_number}`;
     const content=document.getElementById('orderTrackingContent');
     const details=row?.cells[1]?.cloneNode(true);
-    content.innerHTML=`<div class="mobile-order-summary"><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span><strong>${euros(order.expected_total)}</strong><small>${escape(order.source_system==='cali29'?'CALI29':'TOURNEO')} · ${date(order.created_at)}</small></div>`;
+    content.innerHTML=`<div class="mobile-order-summary"><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span><strong>${tourCashLabel(order)}</strong><small>${escape(order.source_system==='cali29'?'CALI29':'TOURNEO')} · ${date(order.created_at)}</small></div>`;
     if(details){const section=document.createElement('section');section.className='mobile-order-detail';section.append(...details.childNodes);content.append(section);}
     if(row){const actions=document.createElement('div');actions.className='tour-tracking-dialog-actions';actions.innerHTML=row.cells[5].innerHTML;content.append(actions);}
     const holdButton=document.createElement('button');holdButton.type='button';holdButton.className='secondary-btn';holdButton.textContent='Gérer la mise en attente';
@@ -1552,7 +1560,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       host.innerHTML=rows.length?`<ul class="dashboard-detail-list">${rows.map(o=>{
         const source=o.source_system==='cali29'?'CALI29 · '+(o.external_reference||'#'+o.order_number):'TOURNEO · #'+o.order_number;
         const stamp=o.status==='delivered'?o.delivered_at:o.created_at;
-        const amount=o.status==='delivered'?o.collected_amount:o.expected_total;
+        const amount=o.status==='delivered'?o.collected_amount:tourCashAmount(o);
         return `<li><div><strong>${escape(source)}</strong><small>${escape(o.address||'Adresse non renseignée')}</small><small>${date(stamp)} · ${escape(statusLabel(o.status))}</small></div><b>${euros(amount||0)}</b></li>`;
       }).join('')}</ul>`:'<p class="dashboard-detail-empty">Aucune commande dans cette catégorie.</p>';
     }
@@ -1590,7 +1598,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const content=document.getElementById('dashboardDetailContent');
     content.innerHTML=rows.length?`<ul class="dashboard-detail-list">${rows.map(order=>{
       const source=order.source_system==='cali29'?`CALI29 · ${order.external_reference||`#${order.order_number}`}`:`TOURNEO · #${order.order_number}`;
-      const amount=order.status==='delivered'?euros(order.collected_amount||0):euros(order.expected_total||0);
+      const amount=order.status==='delivered'?euros(order.collected_amount||0):tourCashLabel(order);
       const stamp=kind==='revenue'?order.delivered_at:order.created_at;
       return `<li><div><strong>${escape(source)}</strong><small>${escape(order.address||'Adresse non renseignée')}</small><small>${date(stamp)} · ${escape(statusLabel(order.status))}</small></div><b>${amount}</b></li>`;
     }).join('')}</ul>`:`<p class="dashboard-detail-empty">Aucune commande dans cette catégorie.</p>`;
