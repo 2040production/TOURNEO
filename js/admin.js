@@ -1108,7 +1108,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const source=order.source_system==='collaborator'?'COLLABORATEUR':order.source_system==='cali29'?'CALI29':'TOURNEO';
         const products=items.length?`<ul>${items.map(item=>{const unit=displayOrderUnit(item.unit);return `<li><span>${escape(displayOrderName(item.product_name))}</span><strong>${escape(item.quantity)}${unit?` ${escape(unit)}`:''}</strong></li>`;}).join('')}</ul>`:'<p class="tour-order-no-products">Aucun détail produit enregistré.</p>';
         const removeOrder=order.status==='assigned'?`<button class="text-btn admin-cancel tour-remove-order" type="button" data-remove-tour-order="${escape(order.id)}" data-order-number="${escape(order.order_number)}">Retirer de la tournée</button>`:'';
-        const editStatus=order.source_system!=='collaborator'&&['planned','in_progress'].includes(t.status)&&['assigned','in_delivery','delivered','not_delivered','cancelled'].includes(order.status)?`<button class="secondary-btn tour-edit-order-status" type="button" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collected="${order.status==='delivered'?escape(order.collected_amount||0):''}" data-expected="${escape(order.expected_total||0)}">Modifier le statut</button>`:'';
+        const editStatus=order.source_system==='collaborator' && ['assigned','in_delivery'].includes(order.status) && ['planned','in_progress'].includes(t.status)
+          ? `<button type="button" class="secondary-btn tour-edit-order-status" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-collab-tour="${escape(t.id)}" data-driver-id="${escape(t.driver_id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}">Marquer livrée et déclarer le montant</button>`
+          : order.source_system!=='collaborator'&&['planned','in_progress'].includes(t.status)&&['assigned','in_delivery','delivered','not_delivered','cancelled'].includes(order.status)?`<button class="secondary-btn tour-edit-order-status" type="button" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collected="${order.status==='delivered'?escape(order.collected_amount||0):''}" data-expected="${escape(order.expected_total||0)}">Modifier le statut</button>`:'';
         return `<article class="tour-order-card" data-hold-order="${escape(order.id)}"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small><strong>Commande #${escape(order.order_number)}</strong></div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${tourCashLabel(order)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small>${removeOrder}${editStatus}</article>`;
       }).join(''):'<p class="admin-note">Aucune commande n’est actuellement affectée à cette tournée.</p>';
       return `<tr class="tour-summary-row" data-tour-row="${escape(t.id)}"><td><button class="tour-inspect-toggle" type="button" data-tour-expand="${escape(t.id)}" aria-haspopup="dialog" aria-label="${detailsExpanded?'Masquer':'Afficher'} les ${total} commande${total===1?'':'s'} de la tournée de ${escape(t.profiles?.full_name||'Livreur')}"><span class="tour-driver-name">${escape(t.profiles?.full_name||'Livreur')}</span><span class="tour-driver-date">Tournée du ${date(t.created_at)}</span><span class="tour-order-count">${total} commande${total===1?'':'s'}</span></button></td><td><span class="order-status ${ready?'status-delivered':t.status==='cancelled'?'status-cancelled':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small></td><td>${date(latest)}</td><td><div class="tour-row-actions">${actions}</div></td></tr><tr class="tour-orders-detail-row" data-tour-orders="${escape(t.id)}"${detailsExpanded?'':' hidden'}><td colspan="6"><div class="tour-orders-detail-panel"><h4>Commandes de la tournée · ${escape(t.profiles?.full_name||'Livreur')}</h4><div class="tour-orders-list">${orderCards}</div></div></td></tr>`;
@@ -1214,6 +1216,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     const orderStatusButton=event.target.closest('[data-admin-order-status]');
+    if(orderStatusButton?.dataset.collabTour){
+      const b=orderStatusButton.dataset;
+      openAdminWorkflow({type:'manual_collab',id:b.adminOrderStatus,driver:b.driverId,tour:b.collabTour,
+        title:'Marquer livrée la commande #'+b.orderNumber,
+        description:'Seule la somme reçue du collaborateur sera ajoutée à la caisse de '+b.driver+'. Le prix de la commande est exclu.',
+        noteRequired:true,confirmLabel:'Valider la livraison et encaisser'});
+      return;
+    }
     if(orderStatusButton){
       openAdminWorkflow({type:'admin_order_status',id:orderStatusButton.dataset.adminOrderStatus,
         collected:orderStatusButton.dataset.collected,expected:orderStatusButton.dataset.expected,
@@ -2016,7 +2026,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('adminWorkflowTitle').textContent=details.title;
     document.getElementById('adminWorkflowDescription').textContent=details.description;
     const amountField=document.getElementById('adminWorkflowAmountField'),amountInput=amountField.querySelector('input');
-    amountField.hidden=!details.amount;amountInput.required=Boolean(details.amount);
+    amountField.hidden=!details.amount&&details.type!=='manual_collab';
+    amountInput.required=!amountField.hidden;
+    amountInput.min=details.type==='manual_collab'?'0.01':'0';
     amountInput.value=details.amount||'';
     const statusField=document.getElementById('adminWorkflowStatusField'),statusInput=statusField.querySelector('select');
     statusField.hidden=details.type!=='admin_order_status';statusInput.required=details.type==='admin_order_status';statusInput.value='';
@@ -2084,6 +2096,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     }else if(pendingAdminWorkflow.type==='archive_cali29'){
       if(!note){submit.disabled=false;return say('Indique un motif pour archiver cette commande.',true);}
       const result=await db.rpc('admin_archive_cali29_order',{p_order_id:pendingAdminWorkflow.id,p_reason:note});error=result.error;
+    }else if(pendingAdminWorkflow.type==='manual_collab'){
+      const w=pendingAdminWorkflow;
+      const cents=Math.round(Number(data.get('received_amount'))*100);
+      if(!Number.isSafeInteger(cents)||cents<=0||!note){
+        submit.disabled=false;return say('Indique le montant reçu et le motif.',true);
+      }
+      const result=await db.rpc('admin_deliver_collaborator_order',{
+        p_order:w.id,p_driver:w.driver,p_tour:w.tour,p_cents:cents,p_note:note
+      });
+      error=result.error;
+      if(!error)w.cents=cents;
     }else if(pendingAdminWorkflow.type==='admin_order_status'){
       const status=String(data.get('order_status')||'');
       const amount=status==='delivered'?Number(String(data.get('received_amount')).replace(',','.')):null;
@@ -2132,6 +2155,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       if(error.message?.includes('order_not_assigned'))return say('Cette commande n’est plus affectée à une tournée et ne peut pas être corrigée depuis ce panneau.',true);
       if(error.message?.includes('tour_not_editable'))return say('Cette tournée est déjà clôturée ou annulée. Son statut ne peut plus être corrigé ici.',true);
       if(pendingAdminWorkflow.type==='delete_chat')return say('La discussion n’a pas pu être supprimée. Vérifie que le pont CALI29 est déployé puis réessaie.',true);
+      if(pendingAdminWorkflow.type==='manual_collab'){
+        document.getElementById('adminWorkflowDescription').textContent='Validation impossible. '+error.message;
+        return;
+      }
       if(pendingAdminWorkflow.type==='admin_order_status')return say(`Correction refusée par Supabase : ${error.message||'erreur inconnue'}. Aucun changement n’a été enregistré.`,true);
       const message=pendingAdminWorkflow.type==='cancel_order'?'La commande n’a pas pu être annulée.':pendingAdminWorkflow.type==='set_tour_status'?'La tournée n’a pas pu être annulée. Vérifie son état actuel.':'La clôture n’a pas pu être traitée. Vérifie qu’elle est encore en attente.';
       return say(message,true);
@@ -2151,6 +2178,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       say('Commande retirée de la file active. Son motif reste dans l’historique.');
       await Promise.all([loadCaliOrders(),loadOrders()]);
       await syncCaliStatus();
+    }else if(completed.type==='manual_collab'){
+      say('Commande livrée. Caisse du livreur créditée de '+euros(completed.cents)+'.');
+      await Promise.all([loadOrders(),loadTours(),loadDrivers()]);
     }else if(completed.type==='admin_order_status'){
       say('Statut de la commande corrigé. Les mouvements de stock et de caisse sont tracés, et la synchronisation client est lancée.');
       await Promise.all([loadOrders(),loadCaliOrders(),loadTours()]);await syncCaliStatus();
