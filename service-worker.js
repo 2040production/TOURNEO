@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v123-driver-planner-announcement';
+const CACHE_NAME = 'tourneo-pwa-v124-route-optimize';
 
 const APP_FILES = [
   './css/driver-planner-announcement.css?v=1',
@@ -24,8 +24,8 @@ const APP_FILES = [
   './css/admin-bell.css?v=1',
   './js/admin-bell.js?v=2',
   './driver.html',
-  './css/route-planner.css?v=4',
-  './js/route-planner.js?v=4',
+  './css/route-planner.css?v=5',
+  './js/route-planner.js?v=5',
   './js/route-public.js?v=1',
   './assets/vendor/leaflet/leaflet.css',
   './assets/vendor/leaflet/leaflet.js',

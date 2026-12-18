@@ -12,14 +12,15 @@
     host.dataset.routeMounted = 'true';
     host.innerHTML = `<div class="route-planner">
       <div class="route-intro"><span class="route-kicker">OUTIL ROUTIER</span><h2>Planificateur de tournée</h2><p>Prépare les étapes et estime les heures d’arrivée.</p></div>
-      <div class="route-toolbar"><button type="button" class="route-primary" data-prepare>Préparer la tournée</button><button type="button" data-settings hidden>Réglages</button><button type="button" class="route-add" data-add aria-label="Ajouter une adresse" hidden>+</button></div>
+      <div class="route-toolbar"><button type="button" data-prepare>Préparer la tournée</button><button type="button" class="route-add" data-add aria-label="Ajouter une adresse" hidden>+</button><button type="button" data-settings hidden>Réglages</button><button type="button" class="route-primary" data-run>Optimiser la tournée</button></div>
+      <p class="route-help" aria-live="polite"></p>
       <p class="route-feedback" role="status" aria-live="polite"></p>
       <section class="route-map-panel"><div class="route-summary"><span>Distance <strong data-distance>—</strong></span><span>Durée avec attentes <strong data-duration>—</strong></span></div><div class="route-map" aria-label="Carte du trajet routier"></div><p class="route-credit">Trajet estimé sans trafic en direct · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p></section>
       <section class="route-list-panel"><h3>Adresses de la tournée</h3><p class="route-schedule"></p><ol class="route-legs"></ol><p class="route-empty">Aucune adresse pour le moment.</p></section>
       <dialog class="route-dialog" aria-label="Préparer la tournée"><div class="route-dialog-head"><h3 data-title>Préparer la tournée</h3><button type="button" data-close aria-label="Fermer">×</button></div>
         <form class="route-search"><label data-address-label>Adresse de départ<input type="text" autocomplete="off" maxlength="200" placeholder="Rue, ville"></label><div class="route-matches" aria-live="polite"></div><div class="route-confirm" hidden><p data-proposal></p><button type="button" data-accept>Valider cette adresse</button><button type="button" data-cancel>Annuler</button></div><button type="submit">Rechercher l’adresse</button></form>
         <div class="route-draft"></div><div class="route-settings"><label>Heure de départ<input type="time" data-time required></label><label>Attente par arrêt (min)<input type="number" data-wait min="0" max="1440" step="1" value="5"></label><label class="route-return"><input type="checkbox" data-return> Retour au départ</label></div>
-        <button type="button" class="route-primary" data-optimize>Optimiser la tournée</button><p class="route-dialog-status" role="status" aria-live="polite"></p></dialog>
+        <button type="button" class="route-primary" data-optimize>Optimiser la tournée</button><button type="button" data-save-settings>Valider les réglages</button><p class="route-dialog-status" role="status" aria-live="polite"></p></dialog>
     </div>`;
     const root = host.querySelector('.route-planner'), $ = s => root.querySelector(s);
     const dialog = $('.route-dialog'), input = $('.route-search input'), matches = $('.route-matches');
@@ -27,7 +28,7 @@
     const now = new Date(); $('[data-time]').value = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
     const endpoint = String(window.TOURNEO_CONFIG?.routingUrl || '').replace(/\/$/,'');
 
-    let stops = [], plan = null, editing = null, addOnly = false, busy = false, searchVersion = 0, timer, map, line, pins, proposal = null;
+    let addedIndex = -1, stops = [], plan = null, editing = null, addOnly = false, busy = false, searchVersion = 0, timer, map, line, pins, proposal = null;
     async function request(path, data) {
       return window.TourneoPublicRoute(path, data);
     }
@@ -65,9 +66,13 @@
       resetSearch(); editing=index; addOnly=mode==='add' || index!==null;
       $('[data-title]').textContent = index!==null ? 'Modifier l’adresse' : mode==='add' ? 'Ajouter une adresse' : stops.length ? 'Préparer la tournée' : 'Préparer la tournée';
       $('[data-address-label]').firstChild.textContent = !stops.length ? 'Adresse de départ' : 'Adresse de l’étape';
+      if (mode==='settings') $('[data-title]').textContent='Réglages de la tournée';
       if (index!==null) input.value=stops[index].label;
-      dialog.classList.toggle('route-add-only',addOnly); renderDraft();
-      status.textContent=''; if (!dialog.open) dialog.showModal(); input.focus();
+      dialog.classList.toggle('route-add-only',addOnly);
+      dialog.classList.toggle('route-settings-only',mode==='settings');
+      renderDraft();
+      status.textContent=''; if (!dialog.open) dialog.showModal();
+      (mode==='settings' ? $('[data-time]') : input).focus();
     }
     function renderDraft() {
       const draft=$('.route-draft'); draft.replaceChildren();
@@ -78,6 +83,8 @@
         remove.onclick=()=>{stops.splice(i,1); plan=null; render(); renderDraft();}; row.append(label,remove); draft.append(row);
       });
       $('[data-optimize]').disabled=busy || stops.length<2;
+      $('[data-run]').disabled=busy || stops.length<2;
+      $('.route-help').textContent=stops.length<2?'Ajoute un point de départ et au moins une étape pour optimiser.':'Les étapes seront réordonnées à partir du point de départ.';
     }
     function schedule() {
       const time=$('[data-time]').value, wait=Math.max(0,Math.min(1440,Math.round(Number($('[data-wait]').value)||0)));
@@ -89,9 +96,14 @@
       const list=$('.route-legs'); list.replaceChildren(); const times=schedule();
       stops.forEach((s,i)=>{
         const li=document.createElement('li');
+        if(i===addedIndex) {
+          li.classList.add('route-just-added');
+          li.addEventListener('animationend',()=>li.classList.remove('route-just-added'),{once:true});
+        }
         li.innerHTML=`<span class="route-pin ${i===0?'is-home':''}">${i===0?home:i}</span><div class="route-leg-text"><strong>${i===0?'Point de départ':`Étape ${i}`}</strong><span>${esc(s.label)}</span>${times[i]?`<small>${i===0?'Départ prévu':'Arrivée prévue'} · ${esc(times[i])}</small>`:''}</div>`;
         const edit=document.createElement('button'); edit.type='button'; edit.className='route-edit'; edit.textContent='Modifier'; edit.onclick=()=>open('edit',i); li.append(edit); list.append(li);
       });
+      addedIndex=-1;
       $('.route-empty').hidden=stops.length>0;
       const wait=Math.max(0,Math.min(1440,Math.round(Number($('[data-wait]').value)||0)));
       const waits=Math.max(0,stops.length-1)*wait*60;
@@ -100,7 +112,9 @@
       $('.route-schedule').textContent=plan?`Conduite ${duration(plan.duration)} · Attentes ${duration(waits)}`:'';
     }
     function render() {
-      $('[data-prepare]').textContent=plan?'Réoptimiser la tournée':'Préparer la tournée';
+      $('[data-prepare]').hidden=stops.length>0;
+      $('[data-run]').hidden=stops.length<2;
+      $('[data-run]').textContent=plan?'Réoptimiser la tournée':'Optimiser la tournée';
       $('[data-add]').hidden=!stops.length; $('[data-add]').disabled=stops.length>=25;
       $('[data-settings]').hidden=!stops.length;
       renderList(); drawMap(); renderDraft();
@@ -108,10 +122,11 @@
     function choose(point) {
       if (stops.some((s,i)=>i!==editing && s.lat===point.lat && s.lon===point.lon)) {status.textContent='Cette adresse est déjà présente.';return;}
       const wasEditing=editing!==null;
-      if (wasEditing) stops[editing]=point; else if(stops.length<25) stops.push(point);
-      plan=null; resetSearch(); render();
-      if (addOnly) { dialog.close(); feedback.textContent='Adresse enregistrée. Prépare ou réoptimise le trajet.'; }
-      else { status.textContent=wasEditing?'Adresse modifiée.':'Adresse ajoutée.'; input.focus(); }
+      if (wasEditing) { stops[editing]=point; addedIndex=editing; }
+      else if(stops.length<25) { stops.push(point); addedIndex=stops.length-1; }
+      else { status.textContent='La limite de 25 adresses est atteinte.'; return; }
+      plan=null; resetSearch(); render(); dialog.close();
+      feedback.textContent=wasEditing?'Adresse modifiée.':stops.length===1?'Point de départ enregistré. Ajoute une étape avec +.':'Adresse ajoutée. Tu peux optimiser la tournée.';
     }
     async function search() {
       const query=input.value.trim(), version=++searchVersion;
@@ -144,10 +159,10 @@
     dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});
     dialog.addEventListener('close',()=>resetSearch());
     $('[data-add]').onclick=()=>open('add');
-    $('[data-settings]').onclick=()=>open('prepare');
+    $('[data-settings]').onclick=()=>open('settings');
     async function optimize() {
       if(busy || stops.length<2) return;
-      busy=true; $('[data-prepare]').disabled=true; $('[data-optimize]').disabled=true; status.textContent=feedback.textContent='Calcul du trajet…';
+      busy=true; $('[data-prepare]').disabled=true; $('[data-run]').disabled=true; $('[data-optimize]').disabled=true; status.textContent=feedback.textContent='Calcul du trajet…';
       try {
         const roundtrip=$('[data-return]').checked;
         // The routing API keeps the departure first. Add the return leg only after ordering.
@@ -162,8 +177,10 @@
       } catch(e) { feedback.textContent=status.textContent=e.message; }
       finally {busy=false; $('[data-prepare]').disabled=false; renderDraft();}
     }
-    $('[data-prepare]').onclick=()=>{if(plan) void optimize(); else open('prepare');};
+    $('[data-prepare]').onclick=()=>open('prepare');
+    $('[data-run]').onclick=()=>void optimize();
     $('[data-optimize]').onclick=()=>void optimize();
+    $('[data-save-settings]').onclick=()=>{dialog.close(); renderList(); feedback.textContent='Réglages enregistrés.';};
     $('[data-time]').onchange=renderList; $('[data-wait]').onchange=renderList;
     $('[data-return]').onchange=()=>{if(plan){plan=null;render();status.textContent='Réoptimise pour appliquer le retour.';}};
     if(window.ResizeObserver) new ResizeObserver(()=>{if(map && $('.route-map').clientWidth) map.invalidateSize(); else if($('.route-map').clientWidth) drawMap();}).observe($('.route-map'));

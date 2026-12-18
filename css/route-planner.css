@@ -9,7 +9,10 @@
 .route-planner button{font:inherit;cursor:pointer;color:#e5edff;background:#1b2c44;border:1px solid #354c6d;border-radius:11px;padding:10px 14px;min-height:44px}
 .route-planner button:disabled{opacity:.55;cursor:not-allowed}
 .route-planner .route-primary,.route-planner .route-add{background:linear-gradient(135deg,#357fe4,#5256c9);border-color:#647aef;color:white;font-weight:700}
-.route-toolbar .route-primary{flex:1}
+.route-toolbar{flex-wrap:wrap;justify-content:flex-start}
+.route-toolbar .route-primary{flex:1 1 175px}
+.route-toolbar [data-prepare]{flex:1 1 145px}
+.route-help{margin:0;color:#afbed3;font-size:.85rem}
 .route-add{min-width:46px;font-size:1.35rem!important}
 .route-summary{justify-content:flex-start;flex-wrap:wrap;margin-bottom:12px;gap:12px}
 .route-summary span{display:grid;gap:3px;background:#101c2c;border:1px solid #30435f;border-radius:12px;padding:10px 14px;color:#afbed3;font-size:.8rem}
@@ -39,3 +42,19 @@
 
 .route-desktop-tab{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid #405679;border-radius:11px;color:#e5edff;text-decoration:none}
 @media(max-width:700px){.route-desktop-tab{display:none}}
+
+@media(max-width:600px){.route-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.route-toolbar [data-run]{grid-column:1/-1}.route-toolbar [data-settings]{grid-column:1/-1}.route-toolbar [data-add]{grid-column:2;grid-row:1}}
+
+.route-dialog [data-save-settings]{display:none}
+.route-dialog.route-settings-only .route-search,.route-dialog.route-settings-only .route-draft,.route-dialog.route-settings-only [data-optimize]{display:none}
+.route-dialog.route-settings-only [data-save-settings]{display:inline-flex}
+.route-dialog.route-add-only [data-save-settings]{display:none}
+.route-just-added{animation:route-address-in .45s ease-out}
+@keyframes route-address-in{from{opacity:0;transform:translateY(-8px);background:#254b74}to{opacity:1;transform:translateY(0)}}
+.route-toolbar{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+.route-toolbar [data-run]{flex:1 1 155px;order:1}
+.route-toolbar [data-add]{order:2;min-width:46px}
+.route-toolbar [data-settings]{order:3}
+.route-toolbar [data-prepare]{flex:1 1 100%;order:0}
+@media(max-width:600px){.route-toolbar{display:flex}.route-toolbar [data-run]{flex:1 1 0;grid-column:auto}.route-toolbar [data-settings]{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){.route-just-added{animation:none}}
