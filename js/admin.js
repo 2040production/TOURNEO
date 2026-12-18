@@ -414,6 +414,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     }).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
   }
 
+  let pendingCollaborators=[];
+  async function loadPendingCollaborators(){
+    const rows=[];
+    for(let start=0;;start+=250){
+      const {data,error}=await db.from('orders')
+        .select('id,order_number,address,expected_total,collaborator_request_id')
+        .eq('source_system','collaborator').eq('status','pending')
+        .order('updated_at',{ascending:false}).order('id').range(start,start+249);
+      if(error){
+        say('Liste des commandes collaborateurs incomplète. Actualise les commandes.',true);
+        return null;
+      }
+      rows.push(...data.filter(o=>o.collaborator_request_id));
+      if(data.length<250)return rows;
+    }
+  }
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
     const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,collected_amount,created_at,delivered_at,updated_at,cancellation_reason,non_delivery_reason,source_system,external_reference,collaborator_request_id,tour_id,assigned_driver_id,order_items(product_name,unit,quantity,unit_price)').in('source_system',['tourneo','cali29','collaborator']).order('created_at',{ascending:false}).limit(250);
@@ -429,6 +445,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       (events||[]).forEach(e=>{e.actor_name=actorMap.get(e.actor_id)||(e.actor_id?'Utilisateur':'Système');const rows=eventMap.get(e.order_id)||[];rows.push(e);eventMap.set(e.order_id,rows);});
       orders.forEach(o=>o.order_events=eventMap.get(o.id)||[]);
     }
+    pendingCollaborators=await loadPendingCollaborators() ??
+      orders.filter(o=>o.source_system==='collaborator'&&o.status==='pending'&&o.collaborator_request_id);
     ordersCache=orders;
     renderDashboardLists();
     const today = dashboardDetailDateKey(new Date());
@@ -448,9 +466,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       .map(o=>({value:o.id,label:`TOURNEO · #${o.order_number} · ${statusLabel(o.status)} · ${o.address}`}));
     const caliOptions=caliOrdersCache.filter(o=>['validated','assigned','not_delivered'].includes(o.workflow_status||'pending'))
       .map(o=>({value:`cali29:${o.id}`,label:`CALI29 · ${o.external_reference} · ${o.workflow_status==='validated'?'Validée · à affecter':o.workflow_status==='not_delivered'?'Non livrée · à réaffecter':'Affectée · à déplacer'} · ${caliAddress(o.delivery)||'Adresse non renseignée'} · ${euros(Number(o.total)*100)}`}));
-    const collaboratorOptions=ordersCache.filter(o=>o.source_system==='collaborator'&&o.status==='pending'&&o.collaborator_request_id)
+    const collaboratorOptions=pendingCollaborators
       .map(o=>({value:'collaborator:'+o.collaborator_request_id,label:`COLLABORATEUR · #${o.order_number} · À affecter · ${o.address} · ${euros(o.expected_total)}`}));
-    const options=[...tourneoOptions,...caliOptions,...collaboratorOptions];
+    const options=[...collaboratorOptions,...tourneoOptions,...caliOptions];
     select.innerHTML=`<option value="" disabled selected>${options.length?'Choisir une commande':'Aucune commande à affecter'}</option>${options.map(o=>`<option value="${escape(o.value)}">${escape(o.label)}</option>`).join('')}`;
     if(options.some(o=>o.value===previous))select.value=previous;
   }
@@ -1803,6 +1821,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if(error){
       console.error(error);
+      if(isCollaborator){
+        const messages={
+          invalid_tour:'Choisis une tournée prévue ou en cours pour ce livreur.',
+          active_driver_required:'Choisis un livreur actif.',
+          request_not_approved:'La demande collaborateur doit être validée.',
+          order_not_assignable:'Cette commande n’est plus en attente. Actualise les commandes.',
+          collaborator_delivery_locked:'La livraison est verrouillée. Vérifie les déclarations de livraison.'
+        };
+        return say(messages[error.message]||'Affectation collaborateur refusée ('+(error.code||'erreur inconnue')+').',true);
+      }
       const msg=error.message?.includes('insufficient_driver_stock')?'Stock disponible insuffisant pour cette affectation.':error.message?.includes('cali29_order_not_assignable')?'Cette commande CALI29 n’est plus disponible pour affectation. Actualise la file.':'Affectation refusée : vérifie le livreur, sa tournée et la commande.';
       return say(msg,true);
     }
@@ -2123,6 +2151,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }else if(completed.type==='remove_tour_order'){
       say('Commande retirée de la tournée et replacée dans la file à affecter.');
       await Promise.all([loadOrders(),loadCaliOrders(),loadTours()]);
+      const removed=pendingCollaborators.find(o=>o.id===completed.id);
+      if(removed){
+        assignmentDraftActive=false;
+        document.querySelector('[data-tab-target="orders"]')?.click();
+        document.getElementById('ordersTabAssign')?.click();
+        refreshAssignmentOrderOptions();
+        document.getElementById('assignOrder').value='collaborator:'+removed.collaborator_request_id;
+        document.getElementById('assignDriver').value='';
+        refreshTourOptions(true);
+        assignmentForm.scrollIntoView({block:'center'});
+        say('Commande collaborateur #'+removed.order_number+' retirée. Choisis un livreur et sa tournée pour la réaffecter.');
+      }
       await syncCaliStatus();
     }else if(completed.type==='set_tour_status'){
       say('Tournée annulée. Les commandes terminées restent consultables.');await loadTours();
