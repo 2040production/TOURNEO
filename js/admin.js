@@ -543,7 +543,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadCaliOrders() {
     const body = document.getElementById('caliOrdersTable');
     const { data, error } = await db.from('cali29_confirmed_orders')
-      .select('id,external_reference,customer_id,delivery,items,totals,total,status,workflow_status,refusal_reason,received_at,operational_order_id,linked_tourneo_order_id')
+      .select('id,external_reference,customer_id,customer_phone,delivery,items,totals,total,status,workflow_status,refusal_reason,received_at,operational_order_id,linked_tourneo_order_id')
       .is('archived_at',null).order('received_at', { ascending: false }).limit(300);
     if (error) {
       body.innerHTML = '<tr><td colspan="6">File CALI29 indisponible. Vérifie la migration 202612110004.</td></tr>';
@@ -601,6 +601,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const actions=[];
     if(!['delivered','cancelled','refused'].includes(status))actions.push('<button class="secondary-btn" type="button" data-cali-detail-action="hold">Gérer la mise en attente</button>');
     if(status==='pending'){
+      const phone=String(order.customer_phone||'').replace(/[\s().-]/g,'');
+      actions.push(/^\+?\d{8,15}$/.test(phone)
+        ? `<a class="secondary-btn" href="sms:${phone}">Contacter</a>`
+        : '<span class="admin-note">Numéro non renseigné ou invalide</span>');
       actions.push('<button class="primary-btn" type="button" data-cali-detail-action="validate">Valider la commande</button>');
       actions.push('<button class="secondary-btn cali-detail-danger" type="button" data-cali-detail-action="refuse">Refuser</button>');
     }
