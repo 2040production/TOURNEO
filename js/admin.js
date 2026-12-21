@@ -543,7 +543,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadCaliOrders() {
     const body = document.getElementById('caliOrdersTable');
     const { data, error } = await db.from('cali29_confirmed_orders')
-      .select('id,external_reference,customer_id,customer_phone,delivery,items,totals,total,status,workflow_status,refusal_reason,received_at,operational_order_id,linked_tourneo_order_id')
+      .select('id,external_reference,customer_id,delivery,items,totals,total,status,workflow_status,refusal_reason,received_at,operational_order_id,linked_tourneo_order_id')
       .is('archived_at',null).order('received_at', { ascending: false }).limit(300);
     if (error) {
       body.innerHTML = '<tr><td colspan="6">File CALI29 indisponible. Vérifie la migration 202612110004.</td></tr>';
@@ -601,10 +601,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const actions=[];
     if(!['delivered','cancelled','refused'].includes(status))actions.push('<button class="secondary-btn" type="button" data-cali-detail-action="hold">Gérer la mise en attente</button>');
     if(status==='pending'){
-      const phone=String(order.customer_phone||'').replace(/[\s().-]/g,'');
-      actions.push(/^\+?\d{8,15}$/.test(phone)
-        ? `<a class="secondary-btn" href="sms:${phone}">Contacter</a>`
-        : '<span class="admin-note">Numéro non renseigné ou invalide</span>');
+      actions.push('<button class="secondary-btn" type="button" data-cali-detail-action="contact">Contacter</button>');
       actions.push('<button class="primary-btn" type="button" data-cali-detail-action="validate">Valider la commande</button>');
       actions.push('<button class="secondary-btn cali-detail-danger" type="button" data-cali-detail-action="refuse">Refuser</button>');
     }
@@ -619,7 +616,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     caliOrderDialog.showModal();
   }
   caliOrderDialog.querySelectorAll('[data-close-cali-order]').forEach(button=>button.addEventListener('click',()=>caliOrderDialog.close()));
-  caliOrderDialog.addEventListener('click',event=>{
+  caliOrderDialog.addEventListener('click',async event=>{
     if(event.target===caliOrderDialog){caliOrderDialog.close();return;}
     if(event.target.closest('[data-close-cali-order]')){caliOrderDialog.close();return;}
     const button=event.target.closest('[data-cali-detail-action]');if(!button)return;
@@ -628,6 +625,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(!selected)return;
     const operationalOrder=ordersCache.find(candidate=>candidate.id===(selected.operational_order_id||selected.linked_tourneo_order_id));
     const action=button.dataset.caliDetailAction;caliOrderDialog.close();
+    if(action==='contact'){
+      button.disabled=true;
+      try {
+        await caliChatRequest({action:'open',tourneo_order_id:selected.id});
+        document.querySelector('[data-tab-target="chats"]')?.click();
+        document.querySelector('[data-chat-view-target="customer"]')?.click();
+        await showAdminChat(selected.id);
+        void loadCaliChats();
+      } catch(error) {
+        say(error.message?.includes('connected_customer_required')?'Cette commande nécessite un compte client pour le tchat.':'Impossible d’ouvrir le tchat de cette commande. Actualise la liste et réessaie.',true);
+      } finally { button.disabled=false; }
+      return;
+    }
     if(action==='hold')window.openOrderHold({order:operationalOrder?.id||null,reference:selected.external_reference,label:selected.external_reference});
 
     else if(action==='validate'||action==='refuse')openAdminWorkflow({type:'cali_decision',id:selected.id,decision:action==='validate'?'validated':'refused',title:action==='validate'?'Valider la commande CALI29':'Refuser la commande CALI29',description:action==='validate'?`Confirme la validation de ${selected.external_reference}. La commande pourra ensuite être affectée à une tournée.`:`Indique le motif du refus pour ${selected.external_reference}.`,noteHidden:action==='validate',noteRequired:action==='refuse',confirmLabel:action==='validate'?'Confirmer la validation':'Enregistrer le refus'});

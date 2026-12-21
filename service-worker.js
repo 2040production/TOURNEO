@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v127-contact';
+const CACHE_NAME = 'tourneo-pwa-v128-chat';
 
 const APP_FILES = [
   './css/driver-planner-announcement.css?v=1',
@@ -40,7 +40,7 @@ const APP_FILES = [
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=20261217-session-2',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261221-contact',
+  './js/admin.js?v=20261221-chat',
   './js/admin-tabs.js?v=20261215-driver-detail-2',
   './js/driver.js?v=20261217-session-1',
   './js/driver-ui.js?v=20261218-route-1',
