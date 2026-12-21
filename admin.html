@@ -9,7 +9,7 @@
   <title>Administration — TOURNEO</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin-bell.css?v=1">
-  <link rel="stylesheet" href="css/admin.css?v=20261216-receipts-1">
+  <link rel="stylesheet" href="css/admin.css?v=20261221-orders">
   <link rel="stylesheet" href="css/collaborators.css?v=20261216-review-visible-1">
   <link rel="stylesheet" href="css/workflows.css?v=20261212-admin-disclosures-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -20,9 +20,11 @@
   <script src="js/realtime-lifecycle.js?v=1" defer></script>
   <script src="js/feedback.js?v=20261213-styled-feedback-1" defer></script>
   <script src="js/admin-bell.js?v=4" defer></script>
-  <script src="js/admin.js?v=20261218-status-7" defer></script>
+  <link rel="stylesheet" href="css/collaborator-order-chat.css?v=3">
+  <script src="js/collab-order-chat.js?v=3" defer></script>
+  <script src="js/admin.js?v=20261221-orders" defer></script>
   <script src="js/collaborator-admin.js?v=20261218-tour-reassignment-2" defer></script>
-  <script src="js/admin-tabs.js?v=20261218-mobile-route-1" defer></script>
+  <script src="js/admin-tabs.js?v=20261221-orders" defer></script>
 <link rel="stylesheet" href="css/mobile-swipe.css?v=20261216-1"><script src="js/mobile-swipe.js?v=20261216-1" defer></script><link rel="stylesheet" href="css/chat-receipts.css?v=2"><script src="js/chat-receipts.js?v=2" defer></script><link rel="stylesheet" href="css/order-hold.css?v=3"><script src="js/order-hold.js?v=20261216-hold-4" defer></script><link rel="stylesheet" href="css/net-profit.css?v=2"><script src="js/web-push-config.js?v=1" defer></script><script src="js/web-push.js?v=4" defer></script><link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="css/route-planner.css?v=5"><script src="assets/vendor/leaflet/leaflet.js" defer></script><script src="js/route-public.js?v=1" defer></script><script src="js/route-planner.js?v=5" defer></script><script src="js/tour-recap-copy.js?v=1" defer></script></head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -76,7 +78,7 @@
           </button>
           <button class="workspace-tab" type="button" data-tab-target="chats" aria-pressed="false">
             <span class="tab-icon">08</span>
-            <span class="tab-copy"><strong>Discussions</strong><small>Chats CALI29</small></span>
+            <span class="tab-copy"><strong>Discussions</strong><small>Clients et équipe</small></span>
             <span class="tab-badge chat-unread-badge" data-chat-unread-badge hidden aria-label="Messages non lus">0</span>
           </button>
           <button class="workspace-tab" type="button" data-tab-target="catalogue" aria-pressed="false">
@@ -190,13 +192,12 @@
               </div>
 
               <div id="collabDeliveryReviews" class="collab-review-banner" aria-live="polite" hidden></div>
-              <label class="orders-mobile-select">Vue des commandes<select id="ordersMobileView"><option value="all">Toutes</option><option value="assign">Affectation</option><option value="create">Créer</option><option value="cali29">File CALI29</option><option value="collaborators">Commandes collaborateurs</option></select></label>
               <nav class="orders-workflow-tabs orders-main-tabs" aria-label="Vues des commandes" role="tablist">
                 <button id="ordersTabAll" class="orders-workflow-tab is-active" type="button" data-order-view-target="all" role="tab" aria-controls="ordersViewAll" aria-selected="true">Toutes</button>
                 <button id="ordersTabAssign" class="orders-workflow-tab" type="button" data-order-view-target="assign" role="tab" aria-controls="ordersViewAssign" aria-selected="false">Affectation</button>
                 <button id="ordersTabCreate" class="orders-workflow-tab" type="button" data-order-view-target="create" role="tab" aria-controls="ordersViewCreate" aria-selected="false">Créer</button>
                 <button id="ordersTabCali" class="orders-workflow-tab" type="button" data-order-view-target="cali29" role="tab" aria-controls="ordersViewCali" aria-selected="false">File CALI29 <span class="tab-badge cali-inbox-badge" id="caliPendingCount" data-notification-badge aria-live="polite" hidden>0</span></button>
-                <button class="orders-workflow-tab" type="button" data-order-view-target="collaborators" role="tab" aria-selected="false">Commandes collaborateurs <span id="collabPendingCount" class="tab-badge" hidden></span></button>
+                <button class="orders-workflow-tab" type="button" data-order-view-target="collaborators" role="tab" aria-selected="false">Collaborateurs <span id="collabPendingCount" class="tab-badge" hidden></span></button>
               </nav>
               <section class="orders-view" data-order-view="collaborators" role="tabpanel" hidden><h3>File des commandes collaborateurs</h3><div id="collabRequestsQueue" aria-live="polite"></div></section>
 
@@ -299,7 +300,7 @@
               </nav>
 
               <section id="chatViewCustomer" class="chat-view" data-chat-view="customer" role="tabpanel" aria-labelledby="chatTabCustomer">
-                <div class="panel-heading"><div><h3>Discussions clients CALI29</h3><p>Les échanges restent consultables après livraison ou annulation.</p></div><button class="secondary-btn" id="refreshChats" type="button">Actualiser</button></div>
+                <div class="panel-heading"><div><h3>Discussions clients</h3><p>Commandes clients et collaborateurs.</p></div><button class="secondary-btn" id="refreshChats" type="button">Actualiser</button></div>
                 <div class="chat-admin-layout">
                   <div class="chat-admin-list" id="adminChatList"><p>Chargement…</p></div>
                   <section class="chat-admin-thread" id="adminChatThread" aria-live="polite"><p class="empty-state">Choisis une discussion pour consulter son historique.</p></section>

@@ -191,7 +191,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function activateOrderView(name) {
     const target = orderViews.find(view => view.dataset.orderView === name);
     if (!target) return;
-    const mobile=document.getElementById('ordersMobileView');if(mobile)mobile.value=name;
     orderViews.forEach(view => {
       const active = view === target;
       if (!active) releasePanelFocus(view, null);
@@ -209,8 +208,15 @@ document.addEventListener('DOMContentLoaded', () => {
   orderViewButtons.forEach(button => {
     button.addEventListener('click', () => activateOrderView(button.dataset.orderViewTarget));
   });
-  document.getElementById('ordersMobileView')?.addEventListener('change',event=>{
-    orderViewButtons.find(b=>b.dataset.orderViewTarget===event.target.value)?.click();
+  orderViewButtons.forEach((button,index) => {
+    button.addEventListener('keydown', event => {
+      const last = orderViewButtons.length - 1;
+      const next = {ArrowRight:index===last?0:index+1,ArrowLeft:index===0?last:index-1,Home:0,End:last}[event.key];
+      if (!Number.isInteger(next)) return;
+      event.preventDefault();
+      orderViewButtons[next].focus();
+      orderViewButtons[next].click();
+    });
   });
   activateOrderView('all');
   function activateChatView(name) {

@@ -103,9 +103,32 @@ document.addEventListener('DOMContentLoaded', async () => {
     attachment_upload_failed: 'La photo n’a pas pu être stockée. Réessaie.'
   })[error.message] || 'La discussion CALI29 est indisponible. Vérifie le déploiement du pont Supabase.';
 
+  let clientListRevision = 0;
+  async function listCollaboratorOrders() {
+    const cutoff = new Date(Date.now() - 90 * 86400000).toISOString();
+    const { data, error } = await db.from('orders')
+      .select('id,order_number,customer_name,status,created_at')
+      .eq('source_system','collaborator').not('collaborator_request_id','is',null)
+      .or('status.in.(assigned,in_delivery),and(status.eq.delivered,delivered_at.gt.' + cutoff + ')')
+      .order('created_at',{ascending:false});
+    if (error) throw error;
+    return data || [];
+  }
+
+  document.getElementById('adminChatList').addEventListener('click', event => {
+    const button = event.target.closest('[data-collab-order]');
+    if (!button) return;
+    window.tourneoUserId = user.id;
+    window.openCollaboratorOrderChat(button.dataset.collabOrder, button.getAttribute('aria-label'));
+  });
+
   async function loadCaliChats() {
+    const revision = ++clientListRevision;
+    const collaborators = listCollaboratorOrders().catch(() => null);
+    const container = document.getElementById('adminChatList');
     try {
       const { chats = [] } = await caliChatRequest({ action: 'list' });
+      if (revision !== clientListRevision) return false;
       caliChats = chats;
       const unreadTotal = chats.reduce((total, chat) => total + Math.max(0, Number(chat.unread_count) || 0), 0);
       customerUnread=unreadTotal;renderMessageBadge();
@@ -123,9 +146,25 @@ document.addEventListener('DOMContentLoaded', async () => {
       }).join('') : '<p class="empty-state">Aucune discussion. Ouvre un chat depuis une commande CALI29.</p>';
       return true;
     } catch (error) {
+      if (revision !== clientListRevision) return false;
       console.error('Discussions CALI29:', error);
       document.getElementById('adminChatList').innerHTML = `<p class="chat-admin-error">${escape(chatErrorLabel(error))}</p>`;
       return false;
+    } finally {
+      const rows = await collaborators;
+      if (revision === clientListRevision) {
+        if (!rows) container.insertAdjacentHTML('beforeend','<p role="status">Discussions collaborateurs indisponibles.</p>');
+        else if (rows.length) {
+          container.querySelector('.empty-state')?.remove();
+          for (const order of [...rows.filter(o=>o.status!=='delivered').reverse(), ...rows.filter(o=>o.status==='delivered')]) {
+            const closed = order.status === 'delivered';
+            const name = escape(order.customer_name || 'Collaborateur');
+            const ref = escape(String(order.order_number || order.id.slice(0,8)));
+            const card = `<button type="button" class="chat-admin-item ${closed?'is-delivered':'is-open'}" data-collab-order="${escape(order.id)}" aria-label="Commande #${ref} · ${name}"><span class="chat-admin-item-heading"><strong>Commande #${ref}</strong><span class="chat-status-chip">${closed?'Livrée':'Ouverte'}</span></span><small>${name} · Collaborateur</small></button>`;
+            container.insertAdjacentHTML(closed?'beforeend':'afterbegin',card);
+          }
+        }
+      }
     }
   }
 
