@@ -1120,6 +1120,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  // Amounts are cents. Collaborator sales include the outstanding balance.
+  function estimatedTourProfit(tour,orders,cash,costs){
+    let result=0;
+    for(const order of orders){
+      const delivered=order.status==='delivered';
+      if(!delivered && (['closed','cancelled'].includes(tour.status) || !['assigned','in_delivery'].includes(order.status)))continue;
+      const revenue=delivered && order.source_system!=='collaborator'?order.collected_amount:order.expected_total;
+      if(revenue==null || !order.order_items?.length)return null;
+      result+=Number(revenue);
+      for(const item of order.order_items){
+        const snapshot=Array.isArray(item.order_item_costs)?item.order_item_costs[0]:item.order_item_costs;
+        const cost=snapshot?.purchase_cost_per_unit_cents??costs.get(item.product_id);
+        if(cost==null || item.quantity==null)return null;
+        result-=Math.round(Number(item.quantity)*Number(cost));
+      }
+    }
+    for(const entry of cash)if(entry.entry_type==='expense')result-=Math.abs(Number(entry.amount));
+    return Number.isSafeInteger(result)?result:null;
+  }
+
   async function loadTours(){
     const body=document.getElementById('toursTable');
     const {data,error}=await db.from('tours').select('id,driver_id,status,created_at,updated_at,profiles!tours_driver_id_fkey(full_name)').order('created_at',{ascending:false}).limit(300);
@@ -1127,18 +1147,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     toursCache=data||[];
     if(!toursCache.length){body.innerHTML='<tr><td colspan="6">Aucune tournée enregistrée.</td></tr>';renderMobileTourCards(body);await loadTourNotifications();refreshTourOptions();return;}
     const ids=toursCache.map(t=>t.id);
-    const [{data:tourOrders,error:ordersError},{data:cashRows,error:cashError}]=await Promise.all([
-      db.from('orders').select('id,order_number,tour_id,status,expected_total,collected_amount,updated_at,address,external_reference,source_system,order_items(product_name,unit,quantity)').in('tour_id',ids).limit(1000),
-      db.from('cash_entries').select('tour_id,entry_type,amount,created_at').in('tour_id',ids).limit(2000)
+    async function tourRows(table,fields){
+      const data=[];
+      let count;
+      do{
+        const page=await db.from(table).select(fields,{count:'exact'}).in('tour_id',ids)
+          .order('id').range(data.length,data.length+999);
+        if(page.error)return page;
+        count=page.count;
+        if(!page.data.length)break;
+        data.push(...page.data);
+      }while(data.length<count);
+      return {data,count};
+    }
+    const [{data:tourOrders,error:ordersError,count:orderCount},{data:cashRows,error:cashError,count:cashCount},{data:costRows}]=await Promise.all([
+      tourRows('orders','id,order_number,tour_id,status,expected_total,collected_amount,updated_at,address,external_reference,source_system,order_items(product_id,product_name,unit,quantity,order_item_costs(purchase_cost_per_unit_cents))'),
+      tourRows('cash_entries','tour_id,entry_type,amount,created_at'),
+      db.rpc('admin_list_product_costs')
     ]);
     if(ordersError||cashError){body.innerHTML='<tr><td colspan="6">Le suivi détaillé des tournées est indisponible.</td></tr>';throw ordersError||cashError;}
     const ordersByTour=new Map(ids.map(id=>[id,(tourOrders||[]).filter(o=>o.tour_id===id)]));
     tourOrdersCache=ordersByTour;
     const cashByTour=new Map(ids.map(id=>[id,(cashRows||[]).filter(e=>e.tour_id===id)]));
+    const costs=new Map((costRows||[]).map(row=>[row.product_id,row.purchase_cost_per_unit_cents]));
+    const truncated=orderCount>tourOrders.length || cashCount>cashRows.length;
     const expandedTourIds=new Set();
     body.innerHTML=toursCache.map(t=>{
       const orders=ordersByTour.get(t.id)||[],cash=cashByTour.get(t.id)||[];
       const detailsExpanded=expandedTourIds.has(t.id);
+      const profit=truncated?null:estimatedTourProfit(t,orders,cash,costs);
+      const profitLabel=truncated?'Données partielles':profit==null?'À compléter':euros(profit);
       const count=status=>orders.filter(o=>o.status===status).length;
       const delivered=count('delivered'),notDelivered=count('not_delivered'),cancelled=count('cancelled'),inDelivery=count('in_delivery'),assigned=count('assigned');
       const treated=delivered+notDelivered+cancelled,total=orders.length,progress=total?Math.round(treated*100/total):0,success=total?Math.round(delivered*100/total):0;
@@ -1166,7 +1204,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           : order.source_system!=='collaborator'&&['planned','in_progress'].includes(t.status)&&['assigned','in_delivery','delivered','not_delivered','cancelled'].includes(order.status)?`<button class="secondary-btn tour-edit-order-status" type="button" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collected="${order.status==='delivered'?escape(order.collected_amount||0):''}" data-expected="${escape(order.expected_total||0)}">Modifier le statut</button>`:'';
         return `<article class="tour-order-card" data-hold-order="${escape(order.id)}"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small><strong>Commande #${escape(order.order_number)}</strong></div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${tourCashLabel(order)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small>${removeOrder}${editStatus}</article>`;
       }).join(''):'<p class="admin-note">Aucune commande n’est actuellement affectée à cette tournée.</p>';
-      return `<tr class="tour-summary-row" data-tour-row="${escape(t.id)}"><td><button class="tour-inspect-toggle" type="button" data-tour-expand="${escape(t.id)}" aria-haspopup="dialog" aria-label="${detailsExpanded?'Masquer':'Afficher'} les ${total} commande${total===1?'':'s'} de la tournée de ${escape(t.profiles?.full_name||'Livreur')}"><span class="tour-driver-name">${escape(t.profiles?.full_name||'Livreur')}</span><span class="tour-driver-date">Tournée du ${date(t.created_at)}</span><span class="tour-order-count">${total} commande${total===1?'':'s'}</span></button></td><td><span class="order-status ${ready?'status-delivered':t.status==='cancelled'?'status-cancelled':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small></td><td>${date(latest)}</td><td><div class="tour-row-actions">${actions}</div></td></tr><tr class="tour-orders-detail-row" data-tour-orders="${escape(t.id)}"${detailsExpanded?'':' hidden'}><td colspan="6"><div class="tour-orders-detail-panel"><h4>Commandes de la tournée · ${escape(t.profiles?.full_name||'Livreur')}</h4><div class="tour-orders-list">${orderCards}</div></div></td></tr>`;
+      return `<tr class="tour-summary-row" data-tour-row="${escape(t.id)}"><td><button class="tour-inspect-toggle" type="button" data-tour-expand="${escape(t.id)}" aria-haspopup="dialog" aria-label="${detailsExpanded?'Masquer':'Afficher'} les ${total} commande${total===1?'':'s'} de la tournée de ${escape(t.profiles?.full_name||'Livreur')}"><span class="tour-driver-name">${escape(t.profiles?.full_name||'Livreur')}</span><span class="tour-driver-date">Tournée du ${date(t.created_at)}</span><span class="tour-order-count">${total} commande${total===1?'':'s'}</span></button></td><td><span class="order-status ${ready?'status-delivered':t.status==='cancelled'?'status-cancelled':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small><small>Bénéfice estimé</small><strong class="tour-profit">${profitLabel}</strong></td><td>${date(latest)}</td><td><div class="tour-row-actions">${actions}</div></td></tr><tr class="tour-orders-detail-row" data-tour-orders="${escape(t.id)}"${detailsExpanded?'':' hidden'}><td colspan="6"><div class="tour-orders-detail-panel"><h4>Commandes de la tournée · ${escape(t.profiles?.full_name||'Livreur')}</h4><div class="tour-orders-list">${orderCards}</div></div></td></tr>`;
     }).join('');
     renderMobileTourCards(body);
     await loadTourNotifications();
@@ -1261,7 +1299,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       const actions=document.createElement('div');actions.className='tour-tracking-dialog-actions';
       const originalActions=summary.querySelector('.tour-row-actions');
       if(originalActions)actions.innerHTML=originalActions.innerHTML;
-      host.replaceChildren(metrics);
+      const note=document.createElement('p');
+      note.className='admin-note';
+      note.textContent='Bénéfice estimé sur les ventes livrées et prévues, crédits collaborateurs inclus, après achats et dépenses de la tournée. Hors salaires et primes.';
+      host.replaceChildren(metrics,note);
       if(actions.children.length)host.append(actions);
       const orders=detail.querySelector('.tour-orders-detail-panel');
       if(orders)host.append(orders.cloneNode(true));
@@ -1990,7 +2031,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const {error}=await db.rpc('admin_set_product_purchase_cost',{p_product_id:productId,p_purchase_cost_per_unit_cents:amount});
       saveButton.disabled=false;
       if(error){console.error('Enregistrement du prix d’achat impossible :',error);return say('Prix non enregistré. Vérifie la migration et tes droits administrateur.',true);}
-      await Promise.all([loadProducts(),loadSalesChart()]);
+      await Promise.all([loadProducts(),loadSalesChart(),loadTours()]);
       return say('Prix d’achat enregistré. Le bénéfice des périodes affichées sera recalculé.');
     }
     const button=event.target.closest('[data-restock-product]');
