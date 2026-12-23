@@ -2236,8 +2236,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const noteField=document.getElementById('adminWorkflowNoteField'),noteInput=noteField.querySelector('textarea');
     noteField.hidden=details.noteHidden||false;noteInput.required=Boolean(details.noteRequired);noteInput.value='';
     noteInput.placeholder=details.type==='admin_order_status'?'Ex. confirmation téléphonique du livreur, erreur de statut…':'Saisir une note';
+    const expected=String(details.confirmReference||'');
+    const digits=expected.match(/^(?:CALI-)?([0-9]+)$/i)?.[1]?.replace(/^0+(?=[0-9])/,'');
     const referenceField=document.getElementById('adminWorkflowConfirmReferenceField'),referenceInput=referenceField.querySelector('input');
-    referenceField.hidden=details.type!=='hard_delete_order';referenceInput.required=details.type==='hard_delete_order';referenceInput.value='';referenceInput.placeholder=details.confirmReference||'';
+    referenceField.hidden=details.type!=='hard_delete_order';referenceInput.required=details.type==='hard_delete_order';referenceInput.value='';referenceInput.placeholder=digits||expected;
+    referenceInput.inputMode=digits?'numeric':'text';
+    referenceField.querySelector('span').textContent=digits?'Commande '+expected+' · Saisis '+digits+' pour confirmer':'Recopie la référence '+expected;
+    const warning=document.getElementById('deleteReferenceWarning');
+    warning.textContent='';
+    referenceInput.oninput=()=>{warning.textContent='';};
     const confirmButton=workflowForm.querySelector('[type="submit"]');if(confirmButton)confirmButton.textContent=details.confirmLabel||'Confirmer';
     workflowDialog.showModal();
   };
@@ -2286,8 +2293,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       try{await caliChatRequest({action:'delete',tourneo_order_id:pendingAdminWorkflow.id});}
       catch(requestError){error=requestError;}
     }else if(pendingAdminWorkflow.type==='hard_delete_order'){
-      const confirmation=String(data.get('confirm_reference')||'').trim();
-      if(confirmation!==pendingAdminWorkflow.confirmReference){submit.disabled=false;return say('La référence recopiée ne correspond pas. Rien n’a été supprimé.',true);}
+      const confirmation=String(pendingAdminWorkflow.confirmReference||'');
+      const field=workflowForm.elements.confirm_reference;
+      if(!matchesDeletionReference(field.value,confirmation)){
+        submit.disabled=false;
+        document.getElementById('deleteReferenceWarning').textContent='Numéro incorrect pour '+confirmation+'. Rien n’a été supprimé.';
+        field.focus();field.select();return;
+      }
       if(!note){submit.disabled=false;return say('Indique le motif de suppression.',true);}
       const result=await db.rpc('admin_delete_order',{p_order_id:pendingAdminWorkflow.id||null,p_cali29_order_id:pendingAdminWorkflow.caliId||null,p_confirm_reference:confirmation,p_reason:note});error=result.error;
     }else if(pendingAdminWorkflow.type==='cali_decision'){
@@ -2476,3 +2488,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   window.setInterval(()=>{ if(document.visibilityState==='visible')void refresh(); },30000);
 });
+
+function matchesDeletionReference(input,expected){
+  const value=input.trim();
+  if(!value||!expected)return false;
+  if(value===expected)return true;
+  if(!/^CALI-[0-9]+$/i.test(expected))return false;
+  const match=value.match(/^(?:CALI\s*[-‐‑–—]?\s*|#\s*)?([0-9]+)$/i);
+  return !!match&&match[1].replace(/^0+(?=[0-9])/,'')===expected.slice(5).replace(/^0+(?=[0-9])/,'');
+}
