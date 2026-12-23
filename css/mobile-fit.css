@@ -33,3 +33,18 @@
 #stockSheet article,#stockSheet summary{padding:14px 0;border-top:1px solid #354258;line-height:1.55}
 #stockSheet summary{cursor:pointer;margin-top:14px}
 #stockSheet [role=alert]{color:#ffcb86}
+
+.admin-alert.floating-feedback:not([hidden]){position:fixed!important;inset:auto 12px auto auto;z-index:2147483647!important;display:flex!important;box-sizing:border-box;width:min(460px,calc(100vw - 24px));margin:0!important;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;line-height:1.5;font-size:16px;animation:none;transform:none;background:#102e32;color:#fff;box-shadow:0 10px 32px #0008}
+.admin-alert.floating-feedback.is-error{background:#401c32;border-color:#ff93a8}
+.floating-feedback button.admin-alert-close{min-width:44px;min-height:44px;position:sticky;top:0;color:white}
+#driverDetail summary,#stockSheet summary{cursor:pointer;min-height:44px;box-sizing:border-box;padding-block:12px}
+#driverDetail :is(button,input,select),#stockSheet button{min-height:44px}
+#driverDetailName{scroll-margin-top:80px}
+#driverDetail :is(button,input,select,summary),#stockSheet :focus{scroll-margin-block:90px 125px}
+:is(#driverDetail,#stockSheet,.floating-feedback) :focus-visible{outline:3px solid #a2dcff;outline-offset:3px}
+#driverInventory,.driver-account-tools{margin-block:12px;padding:12px;border:1px solid #344760;border-radius:16px;min-width:0;background:#101b2c}
+#driverInventory .stock-line{font-size:15px;line-height:1.4;background:#16263b}
+#driverInventory .stock-line small{font-size:13px}
+#driverInventory .stock-line b{white-space:nowrap}
+#stockSheet form{position:sticky;top:0;background:#101b2c}
+@media(min-width:700px){#driverDetailStock{grid-template-columns:repeat(2,minmax(0,1fr))}}

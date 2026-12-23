@@ -435,7 +435,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const reason=selectedReason==='Autre'?comment:comment?`${selectedReason} — ${comment}`:selectedReason;
     const amount=pendingOrderAction.status==='delivered'?Number(String(data.get('amount')).replace(',','.')):null;
     const feedback=document.getElementById('driverActionFeedback');
-    const formError=message=>{feedback.textContent=message;feedback.hidden=false;};
+    const formError=message=>{feedback.textContent=message;feedback.hidden=false;
+    feedback.tabIndex=-1;feedback.focus({preventScroll:true});feedback.scrollIntoView({block:'center',behavior:'instant'});};
     if(amount!==null&&(!Number.isFinite(amount)||amount<0))return formError('Saisis un montant encaissé valide.');
     const isCollaborator=pendingOrderAction.source==='collaborator'&&pendingOrderAction.status==='delivered';
     const submit=actionForm.querySelector('[type=submit]');submit.disabled=true;

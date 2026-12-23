@@ -850,6 +850,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       }).join('')||'Aucune commande ouverte.';
       if(!orders.error&&Math.abs(total-Number(r.quantity_reserved))>0.0005)section.innerHTML+='<p role="alert">Écart à vérifier · commandes ouvertes '+fmt(r,total)+'</p>';
       const labels={sale:'Vente',return:'Retour',replenishment:'Réassort',release:'Libération',adjustment:'Correction',reservation:'Réservation'};
+      if(section.isConnected&&modal.open){
+        if(orders.error)say('Vérification des réservations indisponible.',true);
+        else if(section.querySelector('[role=alert]')){
+          section.querySelector('[role=alert]').removeAttribute('role');
+          say('Écart de réservation · '+r.products.name+' · '+fmt(r,r.quantity_reserved)+' réservés pour '+fmt(r,total)+' en commandes ouvertes.',true);
+        }
+      }
       history.innerHTML=moves.error?'Historique indisponible.':moves.data.filter(x=>x.product===id).map(x=>`<article>${date(x.at)} · ${escape(labels[x.kind]||x.kind)} ${x.order?'#'+escape(x.order):''} · ${fmt(r,x.qty)}<br><small>${escape(x.note||'')}</small></article>`).join('')||'Aucun mouvement.';
     };
   }
@@ -1103,7 +1110,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('driversList').addEventListener('click',event=>{
     const b=event.target.closest('[data-driver-detail]');
-    if(b)loadDriverDetail(b.dataset.driverDetail);
+    if(b){
+      loadDriverDetail(b.dataset.driverDetail);
+      document.getElementById('driverInventory').open=true;
+      const title=document.getElementById('driverDetailName');
+      title.focus({preventScroll:true});title.scrollIntoView({block:'start',behavior:'instant'});
+    }
   });
 
   document.getElementById('closeDriverDetail').addEventListener('click',()=>{
