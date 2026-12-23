@@ -21,3 +21,15 @@
  .admin-shell .orders-main-tabs button:nth-last-child(-n+2){grid-column:span 3}
  .admin-shell :is(.tour-workflows-grid,.tour-workflow-card,#assignOrder,#ordersViewAssign,.orders-view){min-width:0;max-width:100%;box-sizing:border-box}
 }
+
+#driverDetailStock{display:grid;gap:6px;margin-bottom:12px}
+.stock-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;text-align:left;background:#101e31;color:#f1f5ff;border:1px solid #30445e;border-radius:12px;padding:10px 12px;min-height:48px;cursor:pointer;font:inherit;font-size:14px;overflow-wrap:anywhere}
+.stock-line small{display:block;color:#ffcf89;margin-top:3px}
+.stock-line b,#stockSheet b{color:#a7d6ff}
+#stockSheet{box-sizing:border-box;width:min(92vw,460px);max-height:82dvh;background:#101b2c;color:#f1f5ff;border:1px solid #435877;border-radius:18px;padding:18px;overflow:auto;overflow-wrap:anywhere}
+#stockSheet::backdrop{background:#030813cc}
+#stockSheet form{float:right}
+#stockSheet h2{clear:both;font-size:20px;padding-top:12px}
+#stockSheet article,#stockSheet summary{padding:14px 0;border-top:1px solid #354258;line-height:1.55}
+#stockSheet summary{cursor:pointer;margin-top:14px}
+#stockSheet [role=alert]{color:#ffcb86}

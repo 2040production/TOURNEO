@@ -1,5 +1,5 @@
 (()=>{
-  for(const body of document.querySelectorAll('#centralStock,#driverDetailStock,#driverDetailPayroll,#driverDetailClosures,#closuresTable,#myPayrollEntries')){
+  for(const body of document.querySelectorAll('#centralStock,#driverDetailPayroll,#driverDetailClosures,#closuresTable,#myPayrollEntries')){
     const table=body.closest('table');
     table.classList.add('stack-records');
     const labels=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());

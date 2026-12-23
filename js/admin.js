@@ -821,6 +821,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     return `${amount>0?'+':''}${euros(amount)}`;
   };
 
+  function renderDriverStock(host,stock,driver){
+    const modal=document.getElementById('stockSheet');
+    const fmt=(r,n)=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:3})+' '+escape(displayOrderUnit(r.products?.unit||''));
+    const available=r=>Number(r.quantity_on_hand)-Number(r.quantity_reserved);
+    host.innerHTML=stock.map((r,i)=>`<button type="button" class="stock-line" data-index="${i}" aria-haspopup="dialog"><span>${escape(r.products?.name||'Produit')}${Number(r.quantity_reserved)?`<small>Réservé · ${fmt(r,r.quantity_reserved)}</small>`:''}</span><b>${fmt(r,available(r))}</b> ›</button>`).join('')||'Aucun stock attribué.';
+    host.onclick=async event=>{
+      const btn=event.target.closest('.stock-line');
+      if(!btn||driver!==selectedDriverId)return;
+      const r=stock[btn.dataset.index];
+      const id=r.product_id;
+      modal.innerHTML=`<form method="dialog"><button class="secondary-btn">Fermer</button></form><small>${escape(document.getElementById('driverDetailName').textContent)}</small><h2 id="sheetTitle">${escape(r.products?.name)}</h2>
+      <p>En main <b>${fmt(r,r.quantity_on_hand)}</b> · Réservé <b>${fmt(r,r.quantity_reserved)}</b></p>
+      <p>Disponible <b>${fmt(r,available(r))}</b></p>
+      <h3>Commandes ouvertes</h3><section>Chargement…</section>
+      <details><summary>Historique du produit</summary><div>Chargement…</div></details>`;
+      const section=modal.querySelector('section'),history=modal.querySelector('details div');
+      modal.showModal();
+      const [orders,moves]=await Promise.all([
+        db.from('orders').select('order_number,external_reference,status,order_items!inner(product_id,quantity)').eq('assigned_driver_id',driver).eq('order_items.product_id',id).in('source_system',['tourneo','cali29']).in('status',['assigned','in_delivery']),
+        db.rpc('admin_restock_history',{p_driver:driver})
+      ]);
+      let total=0;
+      section.innerHTML=orders.error?'Vérification indisponible.':(orders.data||[]).map(o=>{
+        const qty=o.order_items.reduce((n,x)=>n+Number(x.quantity),0);
+        total+=qty;
+        return `<article><b>${escape(o.external_reference||'TOURNEO')} · #${escape(o.order_number)}</b><br>${o.status==='assigned'?'Affectée':'En livraison'} · ${fmt(r,qty)}</article>`;
+      }).join('')||'Aucune commande ouverte.';
+      if(!orders.error&&Math.abs(total-Number(r.quantity_reserved))>0.0005)section.innerHTML+='<p role="alert">Écart à vérifier · commandes ouvertes '+fmt(r,total)+'</p>';
+      const labels={sale:'Vente',return:'Retour',replenishment:'Réassort',release:'Libération',adjustment:'Correction',reservation:'Réservation'};
+      history.innerHTML=moves.error?'Historique indisponible.':moves.data.filter(x=>x.product===id).map(x=>`<article>${date(x.at)} · ${escape(labels[x.kind]||x.kind)} ${x.order?'#'+escape(x.order):''} · ${fmt(r,x.qty)}<br><small>${escape(x.note||'')}</small></article>`).join('')||'Aucun mouvement.';
+    };
+  }
   let stockRevision=0;
   async function stockHistory(driver){
     const revision=++stockRevision,box=document.getElementById('restockLog');
@@ -890,7 +922,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const cashBody=document.getElementById('driverDetailCash');
     const closuresBody=document.getElementById('driverDetailClosures');
 
-    stockBody.innerHTML='<tr><td colspan="4">Chargement…</td></tr>';
+    stockBody.textContent='Chargement…';
     cashBody.innerHTML='<p class="admin-note">Chargement…</p>';
     document.getElementById('driverCashSidebarBalance').textContent='—';
     closuresBody.innerHTML='<tr><td colspan="5">Chargement…</td></tr>';
@@ -924,7 +956,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if(stockAdjustmentProduct.options.length>1)stockAdjustmentProduct.selectedIndex=1;
     }
 
-    stockBody.innerHTML=stock.length?stock.map(r=>`<tr><td>${escape(r.products?.name||'Produit')} ${escape(r.products?.unit||'')}</td><td>${escape(r.quantity_on_hand)}</td><td>${escape(r.quantity_reserved)}</td><td>${escape(Number(r.quantity_on_hand)-Number(r.quantity_reserved))}</td></tr>`).join(''):'<tr><td colspan="4">Aucun stock attribué.</td></tr>';
+    renderDriverStock(stockBody,stock,driverId);
 
     document.getElementById('driverCashTotal').textContent=euros(cashSnapshotRes.data?.balance_cents);
     document.getElementById('driverCashSidebarBalance').textContent=euros(cashSnapshotRes.data?.balance_cents);
