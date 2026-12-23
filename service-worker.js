@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v129-orders';
+const CACHE_NAME = 'tourneo-pwa-v130-status';
 
 const APP_FILES = [
   './css/driver-planner-announcement.css?v=1',
@@ -12,7 +12,8 @@ const APP_FILES = [
   './css/style.css?v=20261207-mobile',
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
-  './js/order-filter.js?v=20261223-global',
+  './js/order-filter.js?v=2',
+  './css/order-filter.css?v=2',
   './js/mobile-fit.js?v=5',
   './css/mobile-fit.css?v=5',
   './css/net-profit.css?v=2',

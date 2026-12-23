@@ -25,11 +25,12 @@
   <script src="js/admin.js?v=20261223-global" defer></script>
   <script src="js/collaborator-admin.js?v=20261223-global" defer></script>
   <script src="js/admin-tabs.js?v=20261221-orders" defer></script>
-<link rel="stylesheet" href="css/mobile-swipe.css?v=20261216-1"><script src="js/mobile-swipe.js?v=20261223-grid" defer></script><link rel="stylesheet" href="css/chat-receipts.css?v=2"><script src="js/chat-receipts.js?v=2" defer></script><link rel="stylesheet" href="css/order-hold.css?v=3"><script src="js/order-hold.js?v=20261216-hold-4" defer></script><link rel="stylesheet" href="css/net-profit.css?v=2"><script src="js/web-push-config.js?v=1" defer></script><script src="js/web-push.js?v=4" defer></script><link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="css/route-planner.css?v=5"><script src="assets/vendor/leaflet/leaflet.js" defer></script><script src="js/route-public.js?v=1" defer></script><script src="js/route-planner.js?v=5" defer></script><script src="js/tour-recap-copy.js?v=1" defer></script><link rel="stylesheet" href="css/mobile-fit.css?v=5"><script src="js/mobile-fit.js?v=5" defer></script>  <script src="js/order-filter.js?v=20261223-global" defer></script>
+<link rel="stylesheet" href="css/mobile-swipe.css?v=20261216-1"><script src="js/mobile-swipe.js?v=20261223-grid" defer></script><link rel="stylesheet" href="css/chat-receipts.css?v=2"><script src="js/chat-receipts.js?v=2" defer></script><link rel="stylesheet" href="css/order-hold.css?v=3"><script src="js/order-hold.js?v=20261216-hold-4" defer></script><link rel="stylesheet" href="css/net-profit.css?v=2"><script src="js/web-push-config.js?v=1" defer></script><script src="js/web-push.js?v=4" defer></script><link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="css/route-planner.css?v=5"><script src="assets/vendor/leaflet/leaflet.js" defer></script><script src="js/route-public.js?v=1" defer></script><script src="js/route-planner.js?v=5" defer></script><script src="js/tour-recap-copy.js?v=1" defer></script><link rel="stylesheet" href="css/mobile-fit.css?v=5"><script src="js/mobile-fit.js?v=5" defer></script>  <script src="js/order-filter.js?v=2" defer></script>
   <style>
     #orderFilterBar[hidden], [data-order-view] .filtered-out {display:none!important}
     #incomingOrders button {width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
   </style>
+  <link rel="stylesheet" href="css/order-filter.css?v=2">
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -204,19 +205,24 @@
                 <button id="ordersTabCali" class="orders-workflow-tab" type="button" data-order-view-target="cali29" role="tab" aria-controls="ordersViewCali" aria-selected="false">File CALI29 <span class="tab-badge cali-inbox-badge" id="caliPendingCount" data-notification-badge aria-live="polite" hidden>0</span></button>
                 <button class="orders-workflow-tab" type="button" data-order-view-target="collaborators" role="tab" aria-selected="false">Collaborateurs <span id="collabPendingCount" class="tab-badge" hidden></span></button>
               </nav>
-                <div id="orderFilterBar" style="display:grid;gap:8px;margin-block:12px;min-width:0">
-                  <label for="orderStatusFilter">Statut des commandes</label>
-                  <select id="orderStatusFilter" style="width:100%;min-width:0;min-height:48px;font-size:16px">
-                    <option value="">Toutes les commandes</option>
-                    <option value="pending">À valider</option>
-                    <option value="validated">À affecter</option>
-                    <option value="assigned">Affectées</option>
-                    <option value="in_delivery">En livraison</option>
-                    <option value="delivered">Livrées</option>
-                    <option value="not_delivered">Non livrées</option>
-                    <option value="cancelled">Annulées</option>
-                    <option value="refused">Refusées</option>
-                  </select>
+                <div id="orderFilterBar" role="group" aria-label="Filtrer par statut">
+                  <div class="filter-heading">
+                    <strong>Statut</strong>
+                    <button type="button" id="moreStatuses" aria-expanded="false" aria-controls="extraStatuses">Autres statuts</button>
+                  </div>
+                  <div class="status-grid">
+                    <button type="button" data-status-key="" aria-pressed="true">Toutes</button>
+                    <button type="button" data-status-key="pending">À valider</button>
+                    <button type="button" data-status-key="in_delivery">En livraison</button>
+                    <button type="button" data-status-key="delivered">Livrées</button>
+                  </div>
+                  <div class="status-grid" id="extraStatuses" hidden>
+                    <button type="button" data-status-key="validated">À affecter</button>
+                    <button type="button" data-status-key="assigned">Affectées</button>
+                    <button type="button" data-status-key="not_delivered">Non livrées</button>
+                    <button type="button" data-status-key="cancelled">Annulées</button>
+                    <button type="button" data-status-key="refused">Refusées</button>
+                  </div>
                   <small id="orderFilterCount" role="status"></small>
                 </div>
               <section class="orders-view" data-order-view="collaborators" role="tabpanel" hidden><h3>File des commandes collaborateurs</h3><div id="collabRequestsQueue" aria-live="polite"></div></section>

@@ -1,9 +1,24 @@
 (()=>{
   const byId=id=>document.getElementById(id);
-  const filter=byId('orderStatusFilter');
+  let selected='';
   const bar=byId('orderFilterBar');
   const incoming=byId('incomingOrders');
-  const labels=Array.from(filter.options,o=>o.text);
+  const more=byId('moreStatuses'), extra=byId('extraStatuses');
+  const buttons=[...bar.querySelectorAll('[data-status-key]')];
+  for(const button of buttons){
+    const label=document.createElement('span');
+    label.textContent=button.textContent;
+    button.replaceChildren(label,document.createElement('b'));
+    button.addEventListener('click',()=>{
+      selected=button.dataset.statusKey;
+      update();
+    });
+  }
+  more.addEventListener('click',()=>{
+    extra.hidden=!extra.hidden;
+    more.setAttribute('aria-expanded',String(!extra.hidden));
+    update();
+  });
   const panels=[...document.querySelectorAll('[data-order-view]')];
   const rows=id=>[...byId(id).querySelectorAll('[data-filter-status]')];
   function update(){
@@ -18,18 +33,22 @@
       ...collab.filter(o=>!requests.has(o.dataset.collabRequest))
     ];
     const list=view==='all'?[...orders,...extras]:view==='cali29'?cali:collab;
-    const matches=row=>!filter.value||row.dataset.filterStatus===filter.value;
+    const matches=row=>!selected||row.dataset.filterStatus===selected;
     const counts=new Map();
     for(const row of list){
       const key=row.dataset.filterStatus;
       counts.set(key,(counts.get(key)||0)+1);
     }
-    Array.from(filter.options).forEach((opt,i)=>{
-      const text=labels[i]+' ('+(opt.value?counts.get(opt.value)||0:list.length)+')';
-      if(opt.text!==text)opt.text=text;
-    });
+    const active=bar.querySelector('[data-status-key="'+selected+'"]');
+    for(const button of bar.querySelectorAll('[data-status-key]')){
+      const key=button.dataset.statusKey;
+      button.setAttribute('aria-pressed',String(key===selected));
+      button.lastElementChild.textContent=key?(counts.get(key)||0):list.length;
+    }
+    more.textContent=extra.hidden?(extra.contains(active)?active.firstChild.textContent:'Autres statuts'):'Réduire';
     const count=list.filter(matches).length;
-    const message=count?count+' sur '+list.length+' commandes chargées':'Aucune commande pour ce filtre';
+    const message=active.firstChild.textContent+' · '+(count?count+' sur '+list.length:'Aucune commande');
+    byId('orderFilterCount').classList.toggle('has-results',count>0);
     if(byId('orderFilterCount').textContent!==message)byId('orderFilterCount').textContent=message;
     for(const row of [...orders,...cali,...collab])row.classList.toggle('filtered-out',!matches(row));
     function syncCards(host,records,key,attr){
@@ -66,7 +85,7 @@
     }
     incoming.replaceChildren(...buttons);
   }
-  filter.addEventListener('change',update);
+
   const observer=new MutationObserver(update);
   for(const panel of panels)observer.observe(panel,{attributes:true,attributeFilter:['hidden']});
   for(const id of ['ordersTable','ordersMobileCards','caliOrdersTable','caliMobileCards','collabRequestsQueue']){
