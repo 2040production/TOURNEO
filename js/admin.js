@@ -585,6 +585,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   const caliOrderDialog=document.getElementById('caliOrderDialog');
+  function deleteCancelled(order){
+    openAdminWorkflow({type:'hard_delete_order',caliId:order.id,title:'Supprimer définitivement la commande annulée',
+      confirmReference:order.external_reference,description:'Référence à recopier · '+order.external_reference+' · '+euros(Math.round(Number(order.total)*100))+' · '+date(order.received_at)+'. Suppression irréversible de la file V3 et de toute commande liée. Les mouvements de caisse et de stock restent conservés.',
+      noteRequired:true,confirmLabel:'Supprimer définitivement'});
+  }
+  const archive=document.getElementById('cancelArchive');
+  async function loadCancelled(){
+    if(!archive.open)return;
+    const list=document.getElementById('cancelList');
+    list.textContent='Chargement…';
+    const {data,error}=await db.from('cali29_confirmed_orders').select('id,external_reference,total,received_at')
+      .eq('workflow_status','cancelled').not('archived_at','is',null).order('received_at',{ascending:false});
+    list.textContent=error?'Archives indisponibles.':data.length?'':'Aucune annulation archivée.';
+    for(const order of data||[]){
+      const row=document.createElement('article');
+      row.textContent=order.external_reference+' · '+date(order.received_at)+' · '+euros(Math.round(Number(order.total)*100));
+      const button=document.createElement('button');
+      button.type='button';button.className='secondary-btn';button.textContent='Supprimer définitivement';
+      button.onclick=()=>deleteCancelled(order);
+      row.append(button);list.append(row);
+    }
+  }
+  archive.addEventListener('toggle',loadCancelled);
   function openCaliOrderDetail(orderId){
     const order=caliOrdersCache.find(row=>row.id===orderId);if(!order)return;
     const workflowLabel={pending:'En attente de validation',validated:'Validée · à affecter',refused:'Refusée',assigned:'Affectée à une tournée',in_delivery:'En livraison',delivered:'Livrée',not_delivered:'Non livrée',cancelled:'Annulée'};
@@ -609,6 +632,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(operationalOrder&&!['cancelled'].includes(operationalOrder.status))actions.push('<button class="secondary-btn" type="button" data-cali-detail-action="status">Modifier le statut</button>');
     const canArchive=['pending','validated','refused','cancelled'].includes(status)
       &&(!operationalOrder||(status==='cancelled'&&operationalOrder.status==='cancelled'));
+    if(status==='cancelled')actions.push('<button class="secondary-btn cali-detail-danger" type="button" data-cali-detail-action="delete">Supprimer définitivement</button>');
     if(canArchive)actions.push('<button class="secondary-btn cali-detail-danger" type="button" data-cali-detail-action="archive">Supprimer de la file</button>');
     actions.push('<button class="secondary-btn" type="button" data-close-cali-order>Fermer la fiche</button>');
     document.getElementById('caliOrderDialogActions').innerHTML=actions.join('');
@@ -638,6 +662,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       } finally { button.disabled=false; }
       return;
     }
+    if(action==='delete')return deleteCancelled(selected);
     if(action==='hold')window.openOrderHold({order:operationalOrder?.id||null,reference:selected.external_reference,label:selected.external_reference});
 
     else if(action==='validate'||action==='refuse')openAdminWorkflow({type:'cali_decision',id:selected.id,decision:action==='validate'?'validated':'refused',title:action==='validate'?'Valider la commande CALI29':'Refuser la commande CALI29',description:action==='validate'?`Confirme la validation de ${selected.external_reference}. La commande pourra ensuite être affectée à une tournée.`:`Indique le motif du refus pour ${selected.external_reference}.`,noteHidden:action==='validate',noteRequired:action==='refuse',confirmLabel:action==='validate'?'Confirmer la validation':'Enregistrer le refus'});
@@ -2345,6 +2370,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if(selectedCaliChatOrder===completed.id){selectedCaliChatOrder=null;selectedCaliChatStatus=null;document.getElementById('adminChatThread').innerHTML='<p class="empty-state">Discussion supprimée. La commande reste intacte.</p>';}
       say('Discussion supprimée de la liste. La commande est conservée.');await loadCaliChats();
     }else if(completed.type==='hard_delete_order'){
+      void loadCancelled();
       say('Commande supprimée définitivement. Les mouvements de stock et de caisse restent traçables.');
       await Promise.all([loadOrders(),loadCaliOrders(),loadTours(),loadClosures()]);
     }else if(completed.type==='cali_decision'){

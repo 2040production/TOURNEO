@@ -1,0 +1,16 @@
+#cancelList article{display:grid;gap:12px;padding:14px;overflow-wrap:anywhere;border-top:1px solid #354258}
+#cancelList button{min-height:44px;white-space:normal}
+@media(max-width:800px){
+ .admin-shell .admin-table-wrap:has(.stack-records){min-width:0!important;max-width:100%;margin-inline:0!important;box-sizing:border-box}
+ .admin-shell table.stack-records,.admin-shell table.stack-records tbody,.admin-shell table.stack-records tr{display:grid!important;grid-template-columns:minmax(0,1fr);width:100%!important;min-width:0!important;box-sizing:border-box;gap:10px}
+ .admin-shell table.stack-records thead{display:none!important}
+ .admin-shell table.stack-records tbody tr{padding:12px;background:#111e31;border:1px solid #30445e;border-radius:14px;gap:0}
+ .admin-shell table.stack-records tbody tr td{display:grid!important;grid-template-columns:minmax(0,1fr);gap:4px;padding:8px 0!important;min-width:0!important;width:auto!important;white-space:normal!important;text-align:left!important;overflow-wrap:anywhere}
+ .admin-shell table.stack-records td[data-heading]:not([data-heading=""])::before{content:attr(data-heading);color:#aebfd8;font-size:12px;font-weight:600}
+ .admin-shell table.stack-records td button,#cancelList button{max-width:100%;white-space:normal;min-height:44px}
+ .admin-shell :is(.admin-form,.admin-form label,.admin-form input,.admin-form select,.admin-form textarea,.collab-supply-card,.collab-supply-card li span,#restockLog){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+ .admin-shell .collab-supply-card :is(header,li){flex-wrap:wrap;gap:8px}
+ .admin-shell .collab-supply-card button{min-height:44px;white-space:normal}
+ .admin-shell .admin-form :is(input,select,textarea){font-size:16px}
+ .admin-shell #driverStock td{min-width:0;overflow-wrap:anywhere}
+}
