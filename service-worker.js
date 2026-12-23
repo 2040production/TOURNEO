@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v128-chat';
+const CACHE_NAME = 'tourneo-pwa-v129-orders';
 
 const APP_FILES = [
   './css/driver-planner-announcement.css?v=1',
@@ -12,13 +12,16 @@ const APP_FILES = [
   './css/style.css?v=20261207-mobile',
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
+  './js/order-filter.js?v=20261223-global',
+  './js/mobile-fit.js?v=5',
+  './css/mobile-fit.css?v=5',
   './css/net-profit.css?v=2',
   './js/order-hold.js?v=20261216-hold-4',
   './css/order-hold.css?v=3',
   './css/chat-receipts.css?v=2',
   './js/chat-receipts.js?v=2',
   './css/mobile-swipe.css?v=20261216-1',
-  './js/mobile-swipe.js?v=20261216-1',
+  './js/mobile-swipe.js?v=20261223-grid',
   './js/role-bell.js?v=1',
   './css/role-bell.css?v=1',
   './css/admin-bell.css?v=1',
@@ -33,15 +36,15 @@ const APP_FILES = [
   './collaborator.html',
   './css/collaborators.css?v=20261216-request-summary-1',
   './js/collaborator.js?v=20261216-request-summary-1',
-  './js/collaborator-admin.js?v=20261215-collab-list-1',
-  './css/admin.css?v=20261215-driver-cash-visible-2',
+  './js/collaborator-admin.js?v=20261223-global',
+  './css/admin.css?v=20261221-orders',
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=20261217-session-2',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261221-chat',
-  './js/admin-tabs.js?v=20261215-driver-detail-2',
+  './js/admin.js?v=20261223-global',
+  './js/admin-tabs.js?v=20261221-orders',
   './js/driver.js?v=20261217-session-1',
   './js/driver-ui.js?v=20261218-route-1',
   './js/auth.js?v=20261217-session-1',
@@ -57,7 +60,7 @@ const APP_FILES = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_FILES))
+      .then(cache => cache.addAll(APP_FILES.map(path => new Request(new URL(path, self.location.href), {cache: 'reload'}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -101,7 +104,7 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, url.pathname.endsWith('/admin.html') ? {cache: 'no-cache'} : {})
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();
