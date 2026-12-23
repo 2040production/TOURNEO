@@ -34,7 +34,7 @@
   }
   function initSubmenus() {
     document.querySelectorAll('.orders-workflow-tabs, .driver-command-tabs, .request-tabs, .collab-tool-tabs').forEach(nav => {
-      if (nav.matches('.orders-main-tabs') || nav.children.length < 3) return;
+      if (nav.matches('.orders-main-tabs,[data-subview-tabs=dashboard]') || nav.children.length < 3) return;
       const hint = document.createElement('span');
       hint.className = 'tourneo-subnav-hint';
       hint.textContent = 'Glisser pour voir la suite ›';

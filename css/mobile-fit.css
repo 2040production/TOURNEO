@@ -48,3 +48,34 @@
 #driverInventory .stock-line b{white-space:nowrap}
 #stockSheet form{position:sticky;top:0;background:#101b2c}
 @media(min-width:700px){#driverDetailStock{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#driverDetail .history-more{display:none}
+@media(max-width:850px){
+ #driverDetail .history-more:not([hidden]){display:block;width:100%;margin-top:10px}
+ #driverDetail .history-later{display:none!important}
+ #driverDetail :is(.driver-cash-entries,.driver-cash-sidebar,.admin-table-wrap,.driver-detail-layout,.driver-detail-main,#restockLog,#restockLog p[aria-live]+div){
+   overflow:visible!important;max-height:none!important;height:auto!important;overscroll-behavior:auto!important;min-width:0;touch-action:pan-y pinch-zoom}
+ #driverDetail .driver-detail-actions,#driverDetailStock{display:grid!important;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;gap:7px;margin:0}
+ #driverDetail .driver-detail-actions button,#driverDetail .stock-line{width:100%;height:100%;min-height:48px;box-sizing:border-box;font-size:15px;line-height:1.35;white-space:normal;margin:0}
+ #driverDetail .stock-line{min-height:58px;padding:8px 10px}
+ #driverDetail .driver-detail-heading{align-items:center;margin-bottom:12px}
+ #driverDetail :is(.driver-account-tools,#driverInventory,.driver-cash-sidebar,.driver-detail-disclosure){padding:12px;border:1px solid #354760;border-radius:14px;background:#101b2c;box-sizing:border-box;width:100%;margin:0 0 12px}
+ #driverDetail .driver-detail-layout,#driverDetail .driver-detail-main{display:block}
+ #driverDetail .driver-detail-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+ #driverDetail .driver-detail-stats article{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;padding:10px;overflow-wrap:anywhere}
+ #driverDetail .driver-detail-stats article:first-child:nth-last-child(odd){grid-column:1/-1}
+ #driverDetail .driver-detail-stats strong{font-size:18px}
+ #driverDetail .driver-cash-sidebar-balance,#driverDetail .driver-cash-sidebar-heading{display:none}
+ #driverDetail .cash-log summary{font-weight:650;color:#a8d6ff}
+ #driverDetail .cash-log summary::after{content:' de caisse'}
+ #driverDetail .driver-cash-entry{grid-template-columns:minmax(0,1fr) auto;overflow-wrap:anywhere}
+ .admin-shell [data-subview-tabs=dashboard],.admin-shell [data-subview-tabs=drivers]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:6px;width:100%;padding:5px;box-sizing:border-box}
+ .admin-shell :is([data-subview-tabs=dashboard],[data-subview-tabs=drivers]) button{width:100%;min-width:0;min-height:46px;white-space:normal;line-height:1.25;padding:6px;font-size:14px}
+ .admin-shell .net-profit-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .admin-shell .net-profit-filters,.admin-shell .net-profit-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;width:100%}
+ .admin-shell .net-profit-filters :is(input,select,label){min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+ .admin-shell .net-profit-filters :is(input,select){min-height:44px;font-size:16px}
+ .admin-shell .net-profit-values>div,.admin-shell .admin-stats>article{display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow-wrap:anywhere;gap:8px}
+ .admin-shell .net-profit-values strong{margin-top:auto;font-size:clamp(16px,4.6vw,21px)}
+}
+@media(max-width:400px){.admin-shell .net-profit-filters{grid-template-columns:minmax(0,1fr)}}
