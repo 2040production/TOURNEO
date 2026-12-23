@@ -561,6 +561,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(knownCaliOrderReferences){const incoming=newPending.filter(reference=>!knownCaliOrderReferences.has(reference));if(incoming.length)say(`Nouvelle commande CALI29 reçue${incoming.length>1?'s':''} : ${incoming.join(', ')}.`);}
     knownCaliOrderReferences=new Set((data||[]).map(order=>order.external_reference));
     renderOrderRows();
+    renderCaliQueue();
+  }
+
+  const caliFilter=document.getElementById('caliStatusFilter');
+  caliFilter.addEventListener('change',renderCaliQueue);
+  function renderCaliQueue(){
+    const body=document.getElementById('caliOrdersTable');
+    const statusOf=order=>order.workflow_status||'pending';
+    const data=caliOrdersCache.filter(order=>!caliFilter.value||statusOf(order)===caliFilter.value);
+    for(const option of caliFilter.options){
+      const count=option.value?caliOrdersCache.filter(order=>statusOf(order)===option.value).length:caliOrdersCache.length;
+      option.dataset.title ||= option.textContent;
+      option.textContent=option.dataset.title+' ('+count+')';
+    }
+    document.getElementById('caliFilterCount').textContent=data.length+' sur '+caliOrdersCache.length+
+      (caliOrdersCache.length===300?' · 300 dernières commandes non archivées':'');
     const workflowLabel = {pending:'En attente de validation',validated:'Validée · à affecter',refused:'Refusée',assigned:'Affectée à une tournée',in_delivery:'En livraison',delivered:'Livrée',not_delivered:'Non livrée',cancelled:'Annulée'};
     body.innerHTML = data?.length ? data.map(order => {
       const status = order.workflow_status || 'pending';
@@ -576,12 +592,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       const amount=euros(Number(order.total)*100);
       const address=caliAddress(order.delivery)||'Adresse non renseignée';
       return `<tr data-hold-ref="${escape(order.external_reference)}" class="cali-inbox-row status-${escape(status)}" data-cali-order-row="${escape(order.id)}"><td><div class="cali-order-row-actions"><button class="cali-order-open" type="button" data-open-cali-order="${escape(order.id)}"><span class="cali-order-open-head"><strong>${escape(order.external_reference)}</strong><span class="order-status status-${escape(status)}">${escape(statusText)}</span></span><small>Reçue le ${date(order.received_at)}</small><span class="cali-order-open-mobile"><strong>${amount}</strong><small>${escape(address)}</small></span><small class="cali-order-open-hint">Ouvrir la fiche</small></button><button class="text-btn admin-delete-order" type="button" data-delete-cali-order="${escape(order.id)}" data-confirm-reference="${escape(order.external_reference)}" aria-label="Supprimer définitivement la commande CALI29 ${escape(order.external_reference)}" title="Supprimer définitivement">×</button></div></td><td><small>${escape(address)}</small>${order.delivery?.heureSouhaitee ? `<small style="display:block">Souhait : ${escape(order.delivery.heureSouhaitee)}</small>` : ''}${order.delivery?.instructions ? `<small style="display:block">${escape(order.delivery.instructions)}</small>` : ''}</td><td><small>${(order.items||[]).map(item=>`${escape(caliStockQuantity(item))} G × ${escape(displayOrderName(item.name))}`).join('<br>')||'—'}</small></td><td><strong>${amount}</strong></td><td><span class="order-status status-${escape(status)}">${escape(statusText)}</span></td><td>${assignment}${canArchive?'<small>Ouvre la fiche pour traiter ou archiver.</small>':''}</td></tr>`;
-    }).join('') : '<tr><td colspan="6">Aucune commande CALI29 reçue.</td></tr>';
+    }).join('') : '<tr><td colspan="6">Aucune commande pour ce filtre.</td></tr>';
     const mobileHost=document.getElementById('caliMobileCards');
     mobileHost.innerHTML=body.querySelectorAll('[data-cali-order-row]').length?[...body.querySelectorAll('[data-cali-order-row]')].map(row=>{
       const button=row.querySelector('[data-open-cali-order]');
       return `<button type="button" class="mobile-record-card" data-hold-ref="${escape(caliOrdersCache.find(c=>c.id===row.dataset.caliOrderRow)?.external_reference||'')}" data-open-cali-order="${escape(row.dataset.caliOrderRow)}" aria-haspopup="dialog">${button.querySelector('.cali-order-open-head').outerHTML}${button.querySelector('small').outerHTML}${button.querySelector('.cali-order-open-mobile').outerHTML}</button>`;
-    }).join(''):'<p class="admin-note">Aucune commande CALI29 reçue.</p>';
+    }).join(''):'<p class="admin-note">Aucune commande pour ce filtre.</p>';
   }
 
   const caliOrderDialog=document.getElementById('caliOrderDialog');
