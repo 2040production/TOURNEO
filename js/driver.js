@@ -204,7 +204,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   try{previousOrderStatuses=JSON.parse(localStorage.getItem(orderStatusStorageKey)||'{}')||{};}catch{}
   document.getElementById('driverLogout').addEventListener('click',async()=>{await window.tourneoPush?.disable().catch(()=>{});await db.auth.signOut({scope:'local'});location.replace('index.html');});
 
-  const payrollTypeLabel={salary:'Salaire acquis',bonus:'Prime exceptionnelle',payment:'Paiement versé'};
+  const payrollTypeLabel={deduction:'Régularisation',salary:'Salaire acquis',bonus:'Prime exceptionnelle',payment:'Paiement versé'};
   const payrollPeriodLabel=(start,end)=>start&&end?`${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${start}T12:00:00`))} → ${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${end}T12:00:00`))}`:'—';
   function renderDriverPayrollProgress(data){
     const period=document.getElementById('driverPayrollProgressPeriod'),paidValue=document.getElementById('driverPayrollPaidValue'),dueValue=document.getElementById('driverPayrollDueValue'),caption=document.getElementById('driverPayrollProgressCaption'),track=document.getElementById('driverPayrollProgressTrack');
@@ -248,7 +248,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     document.getElementById('myPayrollTotalPaid').textContent=euros(data.total_paid_cents);
     document.getElementById('myPayrollTotalDue').textContent=euros(data.total_due_cents);
     document.getElementById('myPayrollPeriod').textContent=payrollPeriodLabel(data.current_period_start,data.current_period_end);
-    body.innerHTML=data.entries?.length?data.entries.map(entry=>{const label=entry.entry_type==='payment'&&entry.payment_source==='cash'?'Paiement depuis la caisse':entry.entry_type==='payment'&&entry.payment_source==='external'?'Paiement externe':entry.entry_type==='payment'&&entry.payment_source==='historical'?'Paiement antérieur':payrollTypeLabel[entry.entry_type]||entry.entry_type;return `<tr><td>${date(entry.created_at)}</td><td>${escape(label)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${entry.entry_type==='payment'?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`;}).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération enregistré.</td></tr>';
+    body.innerHTML=data.entries?.length?data.entries.map(entry=>{const label=entry.entry_type==='payment'&&entry.payment_source==='cash'?'Paiement depuis la caisse':entry.entry_type==='payment'&&entry.payment_source==='external'?'Paiement externe':entry.entry_type==='payment'&&entry.payment_source==='historical'?'Paiement antérieur':payrollTypeLabel[entry.entry_type]||entry.entry_type;return `<tr><td>${date(entry.created_at)}</td><td>${escape(label)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${['payment','deduction'].includes(entry.entry_type)?'−':'+'}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`;}).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération enregistré.</td></tr>';
   }
 
   function driverAmountLabel(o){

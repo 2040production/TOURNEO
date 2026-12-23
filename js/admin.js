@@ -773,7 +773,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let selectedDriverId=null;
   const driverDetail=document.getElementById('driverDetail');
   const cashTypeLabel={collection:'Encaissement',opening_balance:'Solde initial',remittance:'Remise reçue',expense:'Dépense',adjustment:'Correction de caisse',refund:'Remboursement',payout:'Paiement depuis la caisse'};
-  const payrollTypeLabel={salary:'Salaire acquis',bonus:'Prime exceptionnelle',payment:'Paiement versé'};
+  const payrollTypeLabel={deduction:'Régularisation',salary:'Salaire acquis',bonus:'Prime exceptionnelle',payment:'Paiement versé'};
   const payrollPeriodLabel=(start,end)=>start&&end?`${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${start}T12:00:00`))} → ${new Intl.DateTimeFormat('fr-FR',{dateStyle:'short'}).format(new Date(`${end}T12:00:00`))}`:'—';
   async function loadAllCashEntries(driverId){
     const rows=[];let offset=0;const pageSize=1000;
@@ -891,7 +891,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         : 'Le salaire est acquis par cycle mensuel. La date de début reste modifiable jusqu’à la première période.';
       payrollBody.innerHTML=payroll.entries?.length?payroll.entries.map(entry=>{
         const label=entry.entry_type==='payment'&&entry.payment_source==='cash'?'Paiement depuis la caisse':entry.entry_type==='payment'&&entry.payment_source==='external'?'Paiement externe':entry.entry_type==='payment'&&entry.payment_source==='historical'?'Paiement antérieur':entry.entry_type==='bonus'&&entry.bonus_source==='cash'?'Prime depuis la caisse':entry.entry_type==='bonus'&&entry.bonus_source==='external'?'Prime versée à l’extérieur':payrollTypeLabel[entry.entry_type]||entry.entry_type;
-        const amountPrefix=entry.entry_type==='payment'?'−':entry.entry_type==='salary'?'+':'';
+        const amountPrefix=['payment','deduction'].includes(entry.entry_type)?'−':entry.entry_type==='salary'?'+':'';
         return `<tr><td>${date(entry.created_at)}</td><td>${escape(label)}</td><td>${escape(payrollPeriodLabel(entry.period_start,entry.period_end))}</td><td>${amountPrefix}${euros(entry.amount_cents)}</td><td>${escape(entry.note||'—')}</td></tr>`;
       }).join(''):'<tr><td colspan="5">Aucun mouvement de rémunération.</td></tr>';
     }
@@ -917,6 +917,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const form=event.currentTarget,values=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type="submit"]');
     button.disabled=true;
     try{
+    if(values.entry_type==='deduction'){
+      if(!values.note.trim())return say('Indique le motif de la régularisation.',true);
+      if(!confirm('Déduire '+euros(Math.round(Number(values.amount)*100))+' de la période en cours sans mouvement de caisse ?\n'+values.note.trim()))return;
+    }
     if(values.entry_type==='payment'||(values.entry_type==='bonus'&&values.paid_from_cash==='true')){
       const {data:openTours,error:openToursError}=await db.from('tours').select('id,status')
         .eq('driver_id',selectedDriverId).in('status',['planned','in_progress','submitted']).limit(1);
@@ -940,6 +944,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     form.reset();
     form.elements.entry_type.dispatchEvent(new Event('change'));
     await loadDriverDetail(selectedDriverId);
+    if(values.entry_type==='deduction'){
+      say('Régularisation déduite de la période en cours.');
+      await loadNetProfit();
+      return;
+    }
     say(values.entry_type==='bonus'?(values.paid_from_cash==='true'?'Prime enregistrée séparément du salaire et débitée de la caisse.':'Prime enregistrée séparément du salaire, en versement externe.'):(values.paid_from_cash==='true'?'Paiement enregistré, réparti sur les périodes les plus anciennes et déduit de la caisse.':'Paiement externe enregistré et réparti sur les périodes les plus anciennes.'));
     }catch(error){console.error(error);say('Mouvement de rémunération non enregistré : connexion indisponible.',true);}
     finally{button.disabled=false;}
@@ -947,6 +956,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('driverPayrollMovementForm').elements.entry_type.addEventListener('change',event=>{
     const select=document.getElementById('driverPayrollPaymentSource');
+    const deduction=event.currentTarget.value==='deduction';
+    const form=event.currentTarget.form;
+    delete form.dataset.actionId;
+    select.disabled=deduction;
+    select.closest('label').style.display=deduction?'none':'';
+    form.elements.note.required=deduction;
+    form.elements.note.placeholder=deduction?'Motif obligatoire · visible par le livreur':'Ex. prime exceptionnelle';
+    if(deduction){
+      document.getElementById('driverPayrollMovementHelp').textContent='Déduction unique sur la période en cours. Motif obligatoire et visible par le livreur. La caisse et le salaire mensuel restent inchangés.';
+      return;
+    }
     const isBonus=event.currentTarget.value==='bonus';
     select.closest('label').querySelector('span').textContent=isBonus?'Mode de versement de la prime':'Origine du paiement';
     document.getElementById('driverPayrollMovementHelp').textContent=isBonus
