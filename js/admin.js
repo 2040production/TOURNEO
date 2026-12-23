@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               ? { label: 'Annulée', className: 'is-cancelled' }
               : { label: 'Clôturée', className: 'is-closed' };
         const orderRef = chat.orders?.order_number || chat.tourneo_order_reference || 'CALI29';
-        return `<div class="chat-admin-row"><button type="button" class="chat-admin-item ${status.className}${chat.tourneo_order_id === selectedCaliChatOrder ? ' is-selected' : ''}" data-chat-order="${escape(chat.tourneo_order_id)}"><span class="chat-admin-item-heading"><strong>Commande #${escape(orderRef)}</strong><span class="chat-status-chip ${status.className}">${status.label}</span></span><small>${escape(chat.orders?.customer_name || 'Client connecté')}</small></button><button type="button" class="chat-admin-delete" data-chat-delete="${escape(chat.tourneo_order_id)}" aria-label="Supprimer la discussion de la commande ${escape(orderRef)}" title="Supprimer la discussion">×</button></div>`;
+        return `<div class="chat-admin-row"><button type="button" class="chat-admin-item ${status.className}${chat.tourneo_order_id === selectedCaliChatOrder ? ' is-selected' : ''}" data-chat-order="${escape(chat.tourneo_order_id)}"><span class="chat-admin-item-heading"><strong>Commande #${escape(orderRef)}</strong><span class="chat-status-chip ${status.className}">${status.label}</span></span><small>${escape(chat.orders?.customer_name || 'Client connecté')}</small></button>${recapLink(chat.tourneo_order_id,"Fiche")}<button type="button" class="chat-admin-delete" data-chat-delete="${escape(chat.tourneo_order_id)}" aria-label="Supprimer la discussion de la commande ${escape(orderRef)}" title="Supprimer la discussion">×</button></div>`;
       }).join('') : '<p class="empty-state">Aucune discussion. Ouvre un chat depuis une commande CALI29.</p>';
       return true;
     } catch (error) {
@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const closed = order.status === 'delivered';
             const name = escape(order.customer_name || 'Collaborateur');
             const ref = escape(String(order.order_number || order.id.slice(0,8)));
-            const card = `<button type="button" class="chat-admin-item ${closed?'is-delivered':'is-open'}" data-collab-order="${escape(order.id)}" aria-label="Commande #${ref} · ${name}"><span class="chat-admin-item-heading"><strong>Commande #${ref}</strong><span class="chat-status-chip">${closed?'Livrée':'Ouverte'}</span></span><small>${name} · Collaborateur</small></button>`;
+            const card = `<div class="chat-admin-row recap-collab"><button type="button" class="chat-admin-item ${closed?'is-delivered':'is-open'}" data-collab-order="${escape(order.id)}" aria-label="Commande #${ref} · ${name}"><span class="chat-admin-item-heading"><strong>Commande #${ref}</strong><span class="chat-status-chip">${closed?'Livrée':'Ouverte'}</span></span><small>${name} · Collaborateur</small></button>${recapLink(order.id,"Fiche")}</div>`;
             container.insertAdjacentHTML(closed?'beforeend':'afterbegin',card);
           }
         }
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           : chat.close_reason === 'cancelled'
             ? { label: 'Commande annulée', className: 'is-cancelled' }
             : { label: 'Discussion clôturée', className: 'is-closed' };
-      thread.innerHTML = `<header class="chat-admin-thread-head"><div><strong>Commande #${escape(chat.tourneo_order_reference || '')}</strong><span class="chat-status-chip ${state.className}">${state.label}</span></div></header><div class="chat-admin-messages">${messages.length ? messages.map(message => `<article class="chat-admin-message ${message.sender_role === 'admin' ? 'is-own' : ''}" data-chat-message-id="${escape(message.id)}"><strong>${escape(message.sender_name || message.sender_role)}</strong><small>${date(message.created_at)}</small>${message.attachment_url ? `<a class="chat-image-link" href="${escape(message.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(message.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>` : ''}<p>${escape(message.body)}</p>${message.sender_role===('admin')?window.chatReceipt?.('cali-bridge',message.id,message.read_at)||'':''}</article>`).join('') : '<p class="empty-state">Aucun message pour le moment.</p>'}</div>${chat.status === 'open' ? '<form class="chat-admin-form" id="adminChatForm"><textarea name="message" maxlength="500" placeholder="Écrire au client et au livreur…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>' : ''}`;
+      thread.innerHTML = `<header class="chat-admin-thread-head"><div>${recapLink(orderId,'Commande #'+(chat.orders?.order_number||chat.tourneo_order_reference||''))}<span class="chat-status-chip ${state.className}">${state.label}</span></div></header><div class="chat-admin-messages">${messages.length ? messages.map(message => `<article class="chat-admin-message ${message.sender_role === 'admin' ? 'is-own' : ''}" data-chat-message-id="${escape(message.id)}"><strong>${escape(message.sender_name || message.sender_role)}</strong><small>${date(message.created_at)}</small>${message.attachment_url ? `<a class="chat-image-link" href="${escape(message.attachment_url)}" target="_blank" rel="noopener"><img class="chat-attachment" src="${escape(message.attachment_url)}" alt="Photo envoyée dans la discussion" loading="lazy"></a>` : ''}<p>${escape(message.body)}</p>${message.sender_role===('admin')?window.chatReceipt?.('cali-bridge',message.id,message.read_at)||'':''}</article>`).join('') : '<p class="empty-state">Aucun message pour le moment.</p>'}</div>${chat.status === 'open' ? '<form class="chat-admin-form" id="adminChatForm"><textarea name="message" maxlength="500" placeholder="Écrire au client et au livreur…"></textarea><label class="chat-attachment-picker">Ajouter une photo<input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button class="primary-btn" type="submit">Envoyer</button></form>' : ''}`;
       const messageBox = thread.querySelector('.chat-admin-messages');
       if (messageBox) messageBox.scrollTop = messageBox.scrollHeight;
       document.getElementById('adminChatForm')?.addEventListener('submit', async event => {
@@ -449,7 +449,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const isCaliOrder=o.source_system==='cali29'||linkedCaliOrder;
       const chatAction=isCaliOrder&&chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>` : '';
       const sourceLabel=o.source_system==='collaborator'?'Collaborateur':isCaliOrder?'Commande CALI29':'Saisie TOURNEO';
-      return `<tr data-filter-status="${o.status==='pending'?'validated':escape(o.status)}" data-request-key="${escape(o.collaborator_request_id||'')}" data-hold-order="${escape(o.id)}"><td><strong>#${escape(o.order_number)}</strong><small class="order-source-badge ${isCaliOrder?'is-cali29':'is-tourneo'}">${sourceLabel}</small>${isCaliOrder&&o.external_reference?`<small>Réf. ${escape(o.external_reference)}</small>`:''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${tourCashLabel(o)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td class="order-row-actions">${chatAction}${!['delivered','cancelled'].includes(o.status)?`<button class="text-btn" type="button" data-hold-action="${escape(o.id)}">Attente</button>`:''}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}<button class="text-btn admin-delete-order" type="button" data-delete-order="${escape(o.id)}" data-confirm-reference="${escape(o.order_number)}" aria-label="Supprimer définitivement la commande ${escape(o.order_number)}" title="Supprimer définitivement">×</button></td></tr>`;
+      return `<tr data-recap-row data-filter-status="${o.status==='pending'?'validated':escape(o.status)}" data-request-key="${escape(o.collaborator_request_id||'')}" data-hold-order="${escape(o.id)}"><td>${recapLink(o.id,"#"+o.order_number)}<small class="order-source-badge ${isCaliOrder?'is-cali29':'is-tourneo'}">${sourceLabel}</small>${isCaliOrder&&o.external_reference?`<small>Réf. ${escape(o.external_reference)}</small>`:''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${tourCashLabel(o)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td class="order-row-actions">${chatAction}${!['delivered','cancelled'].includes(o.status)?`<button class="text-btn" type="button" data-hold-action="${escape(o.id)}">Attente</button>`:''}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}<button class="text-btn admin-delete-order" type="button" data-delete-order="${escape(o.id)}" data-confirm-reference="${escape(o.order_number)}" aria-label="Supprimer définitivement la commande ${escape(o.order_number)}" title="Supprimer définitivement">×</button></td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
   }
 
@@ -619,7 +619,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return `<li><div><strong>${escape(quantity)} G × ${escape(displayOrderName(item.name))}</strong><small>${euros(price)} / G</small></div><b>${euros(total)}</b></li>`;
     }).join('');
     const address=caliAddress(order.delivery)||'Adresse non renseignée';
-    const linkedInfo=operationalOrder?`<section class="cali-detail-section"><h3>Suivi TOURNEO</h3><div class="cali-detail-status"><span>Commande #${escape(operationalOrder.order_number)}</span><span class="order-status status-${escape(operationalOrder.status)}">${escape(statusLabel(operationalOrder.status))}</span></div><p>${escape(assignedTour?.profiles?.full_name||'Livreur non renseigné')} · ${escape(assignedTour?.status==='in_progress'?'Tournée en cours':assignedTour?.status==='closed'?'Tournée clôturée':assignedTour?.status==='cancelled'?'Tournée annulée':'Tournée prévue')}</p></section>`:'';
+    const linkedInfo=operationalOrder?`<section class="cali-detail-section"><h3>Suivi TOURNEO</h3><div class="cali-detail-status">${recapLink(operationalOrder.id,"Commande #"+operationalOrder.order_number)}<span class="order-status status-${escape(operationalOrder.status)}">${escape(statusLabel(operationalOrder.status))}</span></div><p>${escape(assignedTour?.profiles?.full_name||'Livreur non renseigné')} · ${escape(assignedTour?.status==='in_progress'?'Tournée en cours':assignedTour?.status==='closed'?'Tournée clôturée':assignedTour?.status==='cancelled'?'Tournée annulée':'Tournée prévue')}</p></section>`:'';
     document.getElementById('caliOrderDialogBody').innerHTML=`<div class="cali-detail-title"><h2 id="caliOrderDialogTitle">Commande ${escape(order.external_reference)}</h2><span class="order-status status-${escape(status)}">${escape(workflowLabel[status]||'État à vérifier')}</span></div><p class="cali-detail-date">Reçue le ${date(order.received_at)}</p><section class="cali-detail-section"><h3>Livraison</h3><p><strong>${escape(address)}</strong></p>${order.delivery?.heureSouhaitee?`<p>Heure souhaitée : ${escape(order.delivery.heureSouhaitee)}</p>`:''}${order.delivery?.instructions?`<p>Consigne : ${escape(order.delivery.instructions)}</p>`:''}</section><section class="cali-detail-section"><h3>Articles</h3><ul class="cali-detail-items">${lines||'<li>Détail des articles indisponible.</li>'}</ul></section><div class="cali-detail-total"><span>Total de la commande</span><strong>${euros(Number(order.total)*100)}</strong></div>${linkedInfo}${order.refusal_reason?`<section class="cali-detail-section"><h3>Motif enregistré</h3><p>${escape(order.refusal_reason)}</p></section>`:''}`;
     const actions=[];
     if(!['delivered','cancelled','refused'].includes(status))actions.push('<button class="secondary-btn" type="button" data-cali-detail-action="hold">Gérer la mise en attente</button>');
@@ -805,7 +805,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadAllCashEntries(driverId){
     const rows=[];let offset=0;const pageSize=1000;
     while(true){
-      const {data,error}=await db.from('cash_entries').select('id,entry_type,amount,note,created_at')
+      const {data,error}=await db.from('cash_entries').select('id,order_id,entry_type,amount,note,created_at')
         .eq('driver_id',driverId).order('created_at',{ascending:false}).order('id',{ascending:false})
         .range(offset,offset+pageSize-1);
       if(error)return {data:null,error};
@@ -839,14 +839,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const section=modal.querySelector('section'),history=modal.querySelector('details div');
       modal.showModal();
       const [orders,moves]=await Promise.all([
-        db.from('orders').select('order_number,external_reference,status,order_items!inner(product_id,quantity)').eq('assigned_driver_id',driver).eq('order_items.product_id',id).in('source_system',['tourneo','cali29']).in('status',['assigned','in_delivery']),
+        db.from('orders').select('id,order_number,external_reference,status,order_items!inner(product_id,quantity)').eq('assigned_driver_id',driver).eq('order_items.product_id',id).in('source_system',['tourneo','cali29']).in('status',['assigned','in_delivery']),
         db.rpc('admin_restock_history',{p_driver:driver})
       ]);
       let total=0;
       section.innerHTML=orders.error?'Vérification indisponible.':(orders.data||[]).map(o=>{
         const qty=o.order_items.reduce((n,x)=>n+Number(x.quantity),0);
         total+=qty;
-        return `<article><b>${escape(o.external_reference||'TOURNEO')} · #${escape(o.order_number)}</b><br>${o.status==='assigned'?'Affectée':'En livraison'} · ${fmt(r,qty)}</article>`;
+        return `<article data-recap-row>${recapLink(o.id,(o.external_reference||'TOURNEO')+' · #'+o.order_number)}<br>${o.status==='assigned'?'Affectée':'En livraison'} · ${fmt(r,qty)}</article>`;
       }).join('')||'Aucune commande ouverte.';
       if(!orders.error&&Math.abs(total-Number(r.quantity_reserved))>0.0005)section.innerHTML+='<p role="alert">Écart à vérifier · commandes ouvertes '+fmt(r,total)+'</p>';
       const labels={sale:'Vente',return:'Retour',replenishment:'Réassort',release:'Libération',adjustment:'Correction',reservation:'Réservation'};
@@ -981,7 +981,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         ? 'Aucun mouvement enregistré : tu peux définir le solde de départ une seule fois.'
         : 'La caisse a déjà un historique. Utilise une correction pour la mettre au bon solde sans fausser les mouvements passés.';
 
-    cashBody.innerHTML=cash.length?cash.map(c=>`<article class="driver-cash-entry"><div><strong>${escape(cashTypeLabel[c.entry_type]||c.entry_type)}</strong><small>${date(c.created_at)}</small></div><b>${signedCashAmount(c)}</b>${c.note?`<p>${escape(c.note)}</p>`:''}</article>`).join(''):'<p class="admin-note">Aucun mouvement financier enregistré.</p>';
+    const cashOrderNumbers=new Map(ordersCache.map(o=>[o.id,o.order_number]));
+    cashBody.innerHTML=cash.length?cash.map(c=>`<article class="driver-cash-entry" ${c.order_id?'data-recap-row':''}><div>${c.order_id?recapLink(c.order_id,(cashTypeLabel[c.entry_type]||c.entry_type)+' · Commande'+(cashOrderNumbers.has(c.order_id)?' #'+cashOrderNumbers.get(c.order_id):'')):'<strong>'+escape(cashTypeLabel[c.entry_type]||c.entry_type)+'</strong>'}<small>${date(c.created_at)}</small></div><b>${signedCashAmount(c)}</b>${c.note?`<p>${escape(c.note)}</p>`:''}</article>`).join(''):'<p class="admin-note">Aucun mouvement financier enregistré.</p>';
 
     closuresBody.innerHTML=closures.length?closures.map(c=>`<tr><td>${date(c.submitted_at)}</td><td>${euros(c.expected_cash)}</td><td>${euros(c.actual_cash)}</td><td>${c.received_cash===null?'—':euros(c.received_cash)}</td><td>${c.status==='submitted'?'À contrôler':c.status==='approved'?'Validée':'Renvoyée'}</td></tr>`).join(''):'<tr><td colspan="5">Aucune clôture enregistrée.</td></tr>';
 
@@ -1345,7 +1346,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const editStatus=order.source_system==='collaborator' && !Number(order.collected_amount) && ['planned','in_progress'].includes(t.status)
           ? ['status',...(['assigned','in_delivery','delivered'].includes(order.status)?['payment']:[])].map(mode=>`<button type="button" class="secondary-btn tour-edit-order-status" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collab-mode="${mode}" data-collab-tour="${escape(t.id)}" data-driver-id="${escape(t.driver_id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}">${mode==='status'?'Modifier le statut':order.status==='delivered'?'Déclarer un encaissement':'Livrer avec encaissement'}</button>`).join('')
           : order.source_system!=='collaborator'&&['planned','in_progress'].includes(t.status)&&['assigned','in_delivery','delivered','not_delivered','cancelled'].includes(order.status)?`<button class="secondary-btn tour-edit-order-status" type="button" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collected="${order.status==='delivered'?escape(order.collected_amount||0):''}" data-expected="${escape(order.expected_total||0)}">Modifier le statut</button>`:'';
-        return `<article class="tour-order-card" data-hold-order="${escape(order.id)}"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small><strong>Commande #${escape(order.order_number)}</strong></div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${tourCashLabel(order)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small>${removeOrder}${editStatus}</article>`;
+        return `<article data-recap-row class="tour-order-card" data-hold-order="${escape(order.id)}"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small>${recapLink(order.id,"Commande #"+order.order_number)}</div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${tourCashLabel(order)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small>${removeOrder}${editStatus}</article>`;
       }).join(''):'<p class="admin-note">Aucune commande n’est actuellement affectée à cette tournée.</p>';
       return `<tr class="tour-summary-row" data-tour-row="${escape(t.id)}"><td><button class="tour-inspect-toggle" type="button" data-tour-expand="${escape(t.id)}" aria-haspopup="dialog" aria-label="${detailsExpanded?'Masquer':'Afficher'} les ${total} commande${total===1?'':'s'} de la tournée de ${escape(t.profiles?.full_name||'Livreur')}"><span class="tour-driver-name">${escape(t.profiles?.full_name||'Livreur')}</span><span class="tour-driver-date">Tournée du ${date(t.created_at)}</span><span class="tour-order-count">${total} commande${total===1?'':'s'}</span></button></td><td><span class="order-status ${ready?'status-delivered':t.status==='cancelled'?'status-cancelled':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small><small>Bénéfice estimé</small><strong class="tour-profit">${profitLabel}</strong></td><td>${date(latest)}</td><td><div class="tour-row-actions">${actions}</div></td></tr><tr class="tour-orders-detail-row" data-tour-orders="${escape(t.id)}"${detailsExpanded?'':' hidden'}><td colspan="6"><div class="tour-orders-detail-panel"><h4>Commandes de la tournée · ${escape(t.profiles?.full_name||'Livreur')}</h4><div class="tour-orders-list">${orderCards}</div></div></td></tr>`;
     }).join('');
@@ -1380,19 +1381,57 @@ document.addEventListener('DOMContentLoaded', async () => {
   const orderTrackingDialog=document.getElementById('orderTrackingDialog');
   orderTrackingDialog.querySelector('[data-close-order-tracking]').onclick=()=>orderTrackingDialog.close();
   orderTrackingDialog.addEventListener('click',event=>{if(event.target===orderTrackingDialog)orderTrackingDialog.close();});
-  function openOrderTracking(id){
-    const order=ordersCache.find(o=>o.id===id);if(!order)return;
+  function recapLink(id,label,cali=false){
+    if(!id)return escape(label);
+    return `<button type="button" class="order-recap-link" ${cali?'data-recap-cali':'data-recap-id'}="${escape(id)}" aria-haspopup="dialog">${escape(label)}</button>`;
+  }
+  document.addEventListener('click',event=>{
+    const target=event.target;
+    let button=target.closest('[data-recap-id],[data-recap-cali]');
+    if(!button){
+      if(target.closest('button,a,input,select,textarea,details,summary,label,[role="button"]')||window.getSelection()?.toString())return;
+      button=target.closest('[data-recap-row]')?.querySelector('[data-recap-id],[data-recap-cali]');
+    }
+    if(!button)return;
+    const dialog=button.dataset.recapCali?caliOrderDialog:orderTrackingDialog;
+    if(dialog.open)return;
+    button.focus({preventScroll:true});
+    if(button.dataset.recapCali)openCaliOrderDetail(button.dataset.recapCali);
+    else openOrderTracking(button.dataset.recapId);
+  });
+  let recapRevision=0;
+  async function openOrderTracking(id){
+    const revision=++recapRevision;
+    let order=ordersCache.find(o=>o.id===id);
+    if(!order){
+      document.getElementById('orderTrackingTitle').textContent='Commande';
+      const host=document.getElementById('orderTrackingContent');
+      host.textContent='Chargement du récapitulatif…';
+      if(!orderTrackingDialog.open)orderTrackingDialog.showModal();
+      try{
+        const {data,error}=await db.from('orders').select('id,order_number,status,address,source_system,external_reference,created_at,expected_total,collected_amount,order_items(product_name,unit,quantity)').eq('id',id).maybeSingle();
+        if(!orderTrackingDialog.open||revision!==recapRevision)return;
+        if(error||!data)throw error;
+        order=data;
+      }catch{
+        if(revision===recapRevision)host.textContent='Commande indisponible. Ferme cette fiche et réessaie.';
+        return;
+      }
+    }
     const row=[...document.querySelectorAll('#ordersTable tr')].find(r=>r.querySelector('[data-delete-order]')?.dataset.deleteOrder===id);
     document.getElementById('orderTrackingTitle').textContent=`Commande #${order.order_number}`;
     const content=document.getElementById('orderTrackingContent');
-    const details=row?.cells[1]?.cloneNode(true);
-    content.innerHTML=`<div class="mobile-order-summary"><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span><strong>${tourCashLabel(order)}</strong><small>${escape(order.source_system==='cali29'?'CALI29':'TOURNEO')} · ${date(order.created_at)}</small></div>`;
+    const details=row?.cells[1]?.cloneNode(true)||document.createElement('div');
+    if(!row)details.innerHTML=`<p>${escape(order.address||'Adresse non renseignée')}</p>${(order.order_items||[]).map(i=>`<p>${escape(i.quantity)} × ${escape(displayOrderName(i.product_name))} ${escape(displayOrderUnit(i.unit)||'')}</p>`).join('')}`;
+    const origin=order.source_system==='collaborator'?'Collaborateur':order.source_system==='cali29'?'CALI29':'TOURNEO';
+    content.innerHTML=`<div class="mobile-order-summary"><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span><strong>${tourCashLabel(order)}</strong><small>${escape(origin+(order.external_reference?' · '+order.external_reference:''))} · ${date(order.created_at)}</small></div>`;
     if(details){const section=document.createElement('section');section.className='mobile-order-detail';section.append(...details.childNodes);content.append(section);}
-    if(row){const actions=document.createElement('div');actions.className='tour-tracking-dialog-actions';actions.innerHTML=row.cells[5].innerHTML;content.append(actions);}
+    const stacked=!!document.querySelector('dialog[open]:not(#orderTrackingDialog)');
+    if(row&&!stacked){const actions=document.createElement('div');actions.className='tour-tracking-dialog-actions';actions.innerHTML=row.cells[5].innerHTML;content.append(actions);}
     const holdButton=document.createElement('button');holdButton.type='button';holdButton.className='secondary-btn';holdButton.textContent='Gérer la mise en attente';
     const linked=caliOrdersCache.find(c=>c.operational_order_id===order.id||c.linked_tourneo_order_id===order.id);
     holdButton.onclick=()=>window.openOrderHold({order:order.id,reference:linked?.external_reference||(order.source_system==='cali29'?order.external_reference:'tourneo_'+order.id),label:'#'+order.order_number});
-    if(!['delivered','cancelled'].includes(order.status))content.append(holdButton);if(!orderTrackingDialog.open)orderTrackingDialog.showModal();
+    orderTrackingDialog.scrollTop=0;content.scrollTop=0;if(row&&!stacked&&!['delivered','cancelled'].includes(order.status))content.append(holdButton);if(!orderTrackingDialog.open)orderTrackingDialog.showModal();
   }
   document.addEventListener('click',event=>{
     const b=event.target.closest('[data-hold-action]');if(!b)return;
@@ -1805,7 +1844,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const linkedIds=new Set(ordersCache.map(o=>o.id));
     const listedReferences=new Set(lists[1][1].map(o=>o.external_reference).filter(Boolean));
     for(const order of caliOrdersCache.filter(o=>o.workflow_status==='validated'&&!linkedIds.has(o.operational_order_id)&&!listedReferences.has(o.external_reference))){
-      lists[1][1].push({source_system:'cali29',external_reference:order.external_reference,
+      lists[1][1].push({caliId:order.id,source_system:'cali29',external_reference:order.external_reference,
         address:caliAddress(order.delivery),created_at:order.received_at,status:'pending',expected_total:Number(order.total)*100});
     }
     for(const [id,rows] of lists){
@@ -1815,7 +1854,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const source=o.source_system==='cali29'?'CALI29 · '+(o.external_reference||'#'+o.order_number):'TOURNEO · #'+o.order_number;
         const stamp=o.status==='delivered'?o.delivered_at:o.created_at;
         const amount=o.status==='delivered'?o.collected_amount:tourCashAmount(o);
-        return `<li><div><strong>${escape(source)}</strong><small>${escape(o.address||'Adresse non renseignée')}</small><small>${date(stamp)} · ${escape(statusLabel(o.status))}</small></div><b>${euros(amount||0)}</b></li>`;
+        return `<li data-recap-row><div>${recapLink(o.id||o.caliId,source,!!o.caliId)}<small>${escape(o.address||'Adresse non renseignée')}</small><small>${date(stamp)} · ${escape(statusLabel(o.status))}</small></div><b>${euros(amount||0)}</b></li>`;
       }).join('')}</ul>`:'<p class="dashboard-detail-empty">Aucune commande dans cette catégorie.</p>';
     }
   }
@@ -1854,7 +1893,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const source=order.source_system==='cali29'?`CALI29 · ${order.external_reference||`#${order.order_number}`}`:`TOURNEO · #${order.order_number}`;
       const amount=order.status==='delivered'?euros(order.collected_amount||0):tourCashLabel(order);
       const stamp=kind==='revenue'?order.delivered_at:order.created_at;
-      return `<li><div><strong>${escape(source)}</strong><small>${escape(order.address||'Adresse non renseignée')}</small><small>${date(stamp)} · ${escape(statusLabel(order.status))}</small></div><b>${amount}</b></li>`;
+      return `<li data-recap-row><div>${recapLink(order.id,source)}<small>${escape(order.address||'Adresse non renseignée')}</small><small>${date(stamp)} · ${escape(statusLabel(order.status))}</small></div><b>${amount}</b></li>`;
     }).join('')}</ul>`:`<p class="dashboard-detail-empty">Aucune commande dans cette catégorie.</p>`;
     document.getElementById('dashboardDetailTitle').textContent=title;
     document.getElementById('dashboardDetailDescription').textContent=description;

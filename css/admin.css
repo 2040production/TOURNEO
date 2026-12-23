@@ -1760,3 +1760,22 @@ dialog.collab-order-chat{background:#101c30;color:#eef5ff;border:1px solid #425f
 dialog.collab-order-chat::backdrop{background:#030916bb}
 dialog.collab-order-chat form[hidden]{display:none}
 
+
+/* Raccourcis vers la fiche commande */
+[data-recap-row] {cursor:pointer}
+button.order-recap-link {
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  min-height:44px;min-width:0;padding:4px 2px;border:0;border-radius:8px;
+  background:transparent;color:#a6d6ff;font:inherit;font-weight:700;
+  text-align:left;overflow-wrap:anywhere;white-space:normal;cursor:pointer;touch-action:manipulation;
+}
+button.order-recap-link::after {content:"›";font-size:1.2em;line-height:1}
+button.order-recap-link:focus-visible {outline:3px solid #9ed5ff;outline-offset:2px}
+button.order-recap-link:active {background:#294768}
+.chat-admin-row:has(.order-recap-link) {grid-template-columns:minmax(0,1fr) auto 38px}
+.chat-admin-row.recap-collab:has(.order-recap-link) {grid-template-columns:minmax(0,1fr) auto}
+.chat-admin-row .order-recap-link {font-size:13px;padding:4px}
+.chat-admin-row .chat-admin-item-heading {flex-wrap:wrap;overflow-wrap:anywhere}
+@media (hover:hover) {
+  [data-recap-row]:hover .order-recap-link,.order-recap-link:hover {text-decoration:underline;text-underline-offset:4px}
+}

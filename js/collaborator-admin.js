@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!ds?.length){host.innerHTML='';return;}
     const {data:orders}=await db.from('orders').select('id,order_number,customer_name').in('id',ds.map(d=>d.order_id));
     const names=new Map((orders||[]).map(o=>[o.id,o]));
-    host.innerHTML='<h3>Encaissements à valider</h3>'+ds.map(d=>'<article class="collab-record"><div><strong>'+esc(names.get(d.order_id)?.customer_name||'Collaborateur')+' · #'+esc(names.get(d.order_id)?.order_number)+'</strong><small>Montant déclaré par le livreur</small></div><b>'+money(d.amount_cents)+'</b><div class="collab-actions"><button class="primary-btn" data-review="'+esc(d.order_id)+'">Valider</button><button class="secondary-btn" data-refuse="'+esc(d.order_id)+'">Refuser</button></div></article>').join('');
+    host.innerHTML='<h3>Encaissements à valider</h3>'+ds.map(d=>'<article class="collab-record" data-recap-row><div><button type="button" class="order-recap-link" aria-haspopup="dialog" data-recap-id="'+esc(d.order_id)+'">'+esc(names.get(d.order_id)?.customer_name||'Collaborateur')+' · #'+esc(names.get(d.order_id)?.order_number)+'</button><small>Montant déclaré par le livreur</small></div><b>'+money(d.amount_cents)+'</b><div class="collab-actions"><button class="primary-btn" data-review="'+esc(d.order_id)+'">Valider</button><button class="secondary-btn" data-refuse="'+esc(d.order_id)+'">Refuser</button></div></article>').join('');
     host.querySelectorAll('[data-review],[data-refuse]').forEach(b=>b.onclick=async()=>{
       const approve=!!b.dataset.review;
       if(!await confirmAction(approve?'Valider cet encaissement ? La dette sera réduite et la livraison clôturée.':'Refuser cette déclaration ? Le livreur pourra la saisir à nouveau.'))return;

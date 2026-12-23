@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v130-status';
+const CACHE_NAME = 'tourneo-pwa-v131-recap';
 
 const APP_FILES = [
   './css/driver-planner-announcement.css?v=1',
@@ -37,14 +37,14 @@ const APP_FILES = [
   './collaborator.html',
   './css/collaborators.css?v=20261216-request-summary-1',
   './js/collaborator.js?v=20261216-request-summary-1',
-  './js/collaborator-admin.js?v=20261223-global',
-  './css/admin.css?v=20261221-orders',
+  './js/collaborator-admin.js?v=20261224-recap',
+  './css/admin.css?v=20261224-recap',
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=20261217-session-2',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261223-global',
+  './js/admin.js?v=20261224-recap',
   './js/admin-tabs.js?v=20261221-orders',
   './js/driver.js?v=20261217-session-1',
   './js/driver-ui.js?v=20261218-route-1',
