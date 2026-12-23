@@ -794,6 +794,57 @@ document.addEventListener('DOMContentLoaded', async () => {
     return `${amount>0?'+':''}${euros(amount)}`;
   };
 
+  let stockRevision=0;
+  async function stockHistory(driver){
+    const revision=++stockRevision,box=document.getElementById('restockLog');
+    box.textContent='Chargement…';
+    const {data:rows,error}=await db.rpc('admin_restock_history',{p_driver:driver});
+    if(revision!==stockRevision)return;
+    if(error){box.textContent='Historique indisponible.';return;}
+    const names={replenishment:'Réassort',return:'Retour',adjustment:'Correction',sale:'Vente',reservation:'Réservation',release:'Libération'};
+    const products=new Map(rows.map(r=>[r.product,r.name]));
+    const options=map=>[...map].map(([id,name])=>`<option value="${escape(id)}">${escape(name)}</option>`).join('');
+    box.innerHTML=`<div class="admin-form"><label>Produit<select><option value="">Tous les produits</option>${options(products)}</select></label>
+    <label>Mouvements<select><option value="">Tous les mouvements</option>${options(Object.entries(names))}</select></label>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label>Du<input style="min-width:0;width:100%" type="date"></label><label>Au<input style="min-width:0;width:100%" type="date"></label></div>
+    <p aria-live="polite"></p><div style="max-height:52vh;overflow:auto;overflow-wrap:anywhere"></div></div>`;
+    const [product,kind,from,to]=box.querySelectorAll('select,input'),summary=box.querySelector('p'),list=summary.nextElementSibling;
+    const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris'});
+    const stamp=new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'});
+    function draw(){
+      const filtered=rows.filter(r=>{
+        const date=day.format(new Date(r.at));
+        return (!product.value||product.value===r.product)&&(!from.value||date>=from.value)&&(!to.value||date<=to.value);
+      });
+      const totals=new Map();
+      for(const r of filtered.filter(r=>r.kind==='replenishment')){
+        totals.set(r.unit,(totals.get(r.unit)||0)+Number(r.qty));
+      }
+      summary.textContent='Réassorts bruts avant retours · '+([...totals].map(([u,n])=>n.toLocaleString('fr-FR')+' '+displayOrderUnit(u)).join(' · ')||'0');
+      list.innerHTML=filtered.filter(r=>!kind.value||kind.value===r.kind).map(r=>{
+        const reversed=r.reversed||rows.some(x=>x.kind==='return'&&x.note?.includes(r.id));
+        return `<article style="padding:14px 0;border-top:1px solid #354258"><small>${stamp.format(new Date(r.at))} · ${escape(names[r.kind]||r.kind)} ${r.order?'#'+escape(r.order):''}</small>
+        <div><strong>${escape(r.name)} · ${escape(r.qty)} ${escape(displayOrderUnit(r.unit))}</strong></div>
+        <small>${escape(r.note||'')}</small>
+        ${r.kind==='replenishment'?(reversed?' · Annulé':`<button type="button" class="secondary-btn" style="min-height:44px" data-reverse="${escape(r.id)}">Annuler ce réassort</button>`):''}</article>`;
+      }).join('')||'Aucun mouvement sur cette période.';
+      list.scrollTop=0;
+    }
+    box.onchange=draw;draw();
+    list.onclick=async event=>{
+      const button=event.target.closest('[data-reverse]');
+      if(!button||driver!==selectedDriverId)return;
+      const r=rows.find(x=>x.id===button.dataset.reverse);
+      const reason=prompt('Motif de la correction (120 caractères maximum)')?.trim();
+      if(!reason||reason.length>120)return say('Indique un motif de 1 à 120 caractères.',true);
+      if(!confirm('Annuler le réassort du '+stamp.format(new Date(r.at))+' et retourner '+r.qty+' '+displayOrderUnit(r.unit)+' de '+r.name+' de '+document.getElementById('driverDetailName').textContent+' au stock central ?'))return;
+      button.disabled=true;
+      const {error}=await db.rpc('admin_reverse_restock',{p_driver:driver,p_movement:r.id,p_reason:reason});
+      if(error){button.disabled=false;return say(error.message.includes('insufficient_available')?'Stock disponible insuffisant. Vérifie les ventes et réservations.':'Annulation refusée. Actualise l’historique.',true);}
+      if(driver===selectedDriverId)await Promise.all([loadDriverDetail(driver),loadCentralStock()]);
+      say('Retour au stock central enregistré.');
+    };
+  }
   async function loadDriverDetail(driverId){
     if(!driverId)return;
     const driver=driversCache.concat([]).find(d=>d.id===driverId) || (await db.from('profiles').select('id,full_name,username,active').eq('id',driverId).maybeSingle()).data;
@@ -807,6 +858,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('toggleDriverActive').textContent=driver.active?'Désactiver le compte':'Réactiver le compte';
     document.getElementById('driverStartInternalChat').disabled=!driver.active;
 
+    void stockHistory(driverId);
     const stockBody=document.getElementById('driverDetailStock');
     const cashBody=document.getElementById('driverDetailCash');
     const closuresBody=document.getElementById('driverDetailClosures');
