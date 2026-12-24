@@ -696,6 +696,36 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('refreshCaliOrders').addEventListener('click', loadCaliOrders);
 
+  async function showShopState(list,products){
+    const boxes=[...list.querySelectorAll('[data-shop-state]')];
+    const {data,error}=await db.functions.invoke('admin-availability',{body:{action:'list'}});
+    for(const box of boxes){
+      if(!box.isConnected)continue;
+      const p=products.find(x=>x.id===box.dataset.shopState);
+      const label=box.querySelector('small');
+      if(error||!Array.isArray(data)){label.textContent='CALI29 · Indisponible, actualisez';continue}
+      const matches=data.filter(x=>x.name===p?.name);
+      if(matches.length!==1){label.textContent='CALI29 · Correspondance à vérifier';continue}
+      const btn=document.createElement('button');
+      btn.type='button';btn.className='secondary-btn';
+      btn.style.cssText='width:100%;min-height:46px;margin-top:6px;white-space:normal';
+      box.append(btn);
+      let sold=matches[0].sold_out;
+      function paint(){
+        label.textContent=sold?'CALI29 · Épuisé':'CALI29 · Disponible';
+        btn.textContent=sold?'Remettre en vente':'Marquer épuisé';
+        btn.disabled=false;
+      }
+      paint();
+      btn.onclick=async()=>{
+        if(!confirm(btn.textContent+' sur CALI29 — '+p.name+' ? Le stock physique reste inchangé.'))return;
+        btn.disabled=true;
+        const {data:result,error:failure}=await db.functions.invoke('admin-availability',{body:{action:'set',id:p.id,sold_out:!sold}});
+        if(failure||result?.sold_out!==!sold){label.textContent='Changement non confirmé. Actualisez le catalogue.';return}
+        sold=result.sold_out;paint();
+      };
+    }
+  }
   async function loadProducts() {
     const list=document.getElementById('productsList');
     const {data,error}=await db.from('products').select('id,name,unit,default_price,active').order('name').limit(300);
@@ -728,6 +758,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return `<li class="admin-product-row">
         <div class="admin-product-summary"><strong>${escape(p.name)}</strong><small>${formatted} ${escape(p.unit)} en réserve générale</small></div>
         <div class="admin-product-actions">
+          <div data-shop-state="${escape(p.id)}"><small role="status">CALI29 · Vérification…</small></div>
           <label class="product-cost-field">Prix de fourniture € / ${escape(p.unit)}<input type="number" min="0.01" step="0.01" inputmode="decimal" value="${Number(p.default_price||0)>0?(Number(p.default_price)/100).toFixed(2):''}" placeholder="À renseigner" data-supply-price-for="${escape(p.id)}"></label>
           <button class="secondary-btn" type="button" data-save-supply-price="${escape(p.id)}">Enregistrer le tarif</button>
           <label class="product-cost-field">Achat € / ${escape(p.unit)}<input type="number" min="0" step="0.01" inputmode="decimal" value="${escape(purchaseCost)}" placeholder="À renseigner" data-purchase-cost-for="${escape(p.id)}"></label>
@@ -737,6 +768,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       </li>`;
     }).join(''):'<li>Aucun produit au catalogue.</li>';
 
+    void showShopState(list,productCatalog);
     const restockSelect=document.getElementById('catalogueRestockProduct');
     restockSelect.innerHTML=productCatalog.filter(p=>p.active).map(p=>`<option value="${escape(p.id)}">${escape(p.name)} · ${escape(p.unit)}</option>`).join('')||'<option value="">Aucun produit actif</option>';
 
