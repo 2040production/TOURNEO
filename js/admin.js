@@ -543,7 +543,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadCaliOrders() {
     const body = document.getElementById('caliOrdersTable');
     const { data, error } = await db.from('cali29_confirmed_orders')
-      .select('id,external_reference,customer_id,delivery,items,totals,total,status,workflow_status,refusal_reason,received_at,operational_order_id,linked_tourneo_order_id')
+      .select('id,edit_version,edit_ticket,external_reference,customer_id,delivery,items,totals,total,status,workflow_status,refusal_reason,received_at,operational_order_id,linked_tourneo_order_id')
       .is('archived_at',null).order('received_at', { ascending: false }).limit(300);
     if (error) {
       body.innerHTML = '<tr><td colspan="6">File CALI29 indisponible. Vérifie la migration 202612110004.</td></tr>';
@@ -608,6 +608,84 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
   archive.addEventListener('toggle',loadCancelled);
+  async function editReceived(o){
+    const body=document.getElementById('caliOrderDialogBody'),actions=document.getElementById('caliOrderDialogActions');
+    actions.replaceChildren();
+    body.innerHTML='<h2 id="caliOrderDialogTitle">Modifier '+escape(o.external_reference)+'</h2><p role="status">Chargement…</p>';
+    const msg=body.querySelector('[role=status]');
+    const call=(action,patch)=>db.functions.invoke('admin-revise',{body:{action,id:o.id,version:o.edit_version,patch}});
+    caliOrderDialog.showModal();
+    caliOrderDialog.scrollTop=0;
+    async function send(action,patch){
+      msg.textContent='Synchronisation…';
+      const {data,error}=await call(action,patch);
+      const ok=!error&&data?.status==='ok';
+      if(ok||error||data?.status==='pending'||['edit_in_progress','order_changed'].includes(data?.code)){
+        if(msg.isConnected)caliOrderDialog.close();
+        await loadCaliOrders();
+        if(ok){say('Commande corrigée. Vérifie le récapitulatif avant validation.');if(!caliOrderDialog.open)openCaliOrderDetail(o.id);}
+        else say('Vérifie la fiche actualisée. Si la synchronisation est en attente, appuie sur Reprendre.',true);
+        return;
+      }
+      msg.textContent=({unavailable:'Produit indisponible. Remplace-le ou retire-le.',unknown_product:'Produit non associé au stock Tourneo.',reward_locked:'Avantage réservé. Conserve la remise et le minimum requis.',reserved:'Stock déjà réservé. Modification bloquée.',invalid_fields:'Vérifie les coordonnées et les montants.'})[data?.code]||'Correction refusée. Vérifie les articles et le statut.';
+      msg.setAttribute('role','alert');msg.scrollIntoView({block:'nearest'});
+    }
+    if(o.edit_ticket)return send('retry');
+    const {data:catalog,error}=await call('catalog');
+    if(!msg.isConnected||!caliOrderDialog.open)return;
+    if(error||!Array.isArray(catalog)){msg.textContent='Catalogue indisponible. Ferme et réessaie.';return}
+    const d=o.delivery||{},form=document.createElement('form');
+    form.className='admin-form received-editor';
+    const field=(title,key,value,attrs='required maxlength="250"')=>`<label>${title}<input name="${key}" value="${escape(value??'')}" ${attrs}></label>`;
+    const money='required type="number" step=".01" min="0" inputmode="decimal"';
+    form.innerHTML=field('Adresse','address',d.adresse)+field('Code postal','postal',d.codePostal,'required pattern="[0-9]{5}" inputmode="numeric"')+
+      field('Ville','city',d.ville)+field('Heure souhaitée','time',String(d.heureSouhaitee||'').slice(0,5),'type="time"')+
+      field('Instructions','instructions',d.instructions,'maxlength="500"')+
+      '<div data-lines></div><button type="button" class="secondary-btn" data-add>Ajouter un article</button><small>Vérifie les prix convenus, les promotions et les frais après modification. Les montants ne sont pas recalculés selon la ville.</small>'+
+      field('Frais de livraison (€)','fee',o.totals?.delivery_fee||0,money)+field('Remise (€)','discount',o.totals?.discount||0,money)+field('Motif interne','reason','','required maxlength="200"')+
+      '<output aria-live="polite"></output><button type="submit" class="primary-btn">Enregistrer la correction</button>';
+    body.append(form);msg.textContent='La commande restera à valider.';
+    const list=form.querySelector('[data-lines]'),submit=form.querySelector('[type=submit]');
+    const cents=x=>Math.round(Number(x)*100);
+    function collect(){
+      const patch=Object.fromEntries(new FormData(form));
+      patch.fee=cents(patch.fee);patch.discount=cents(patch.discount);
+      patch.items=[...list.children].map(row=>{
+        const product=catalog.find(p=>p.id===row.querySelector('select').value);
+        const [size,qty,price]=[...row.querySelectorAll('input')].map(i=>Number(i.value));
+        return {id:product?.id,name:product?.name,size,qty,price:cents(price)};
+      });
+      const sum=patch.items.reduce((s,x)=>s+x.price*x.qty,0);
+      patch.expected=sum+patch.fee-patch.discount;
+      form.querySelector('output').textContent='Avant '+euros(cents(o.total))+' · Nouveau total '+euros(patch.expected);
+      submit.disabled=!patch.items.length||patch.discount>sum||patch.items.some(x=>!x.id);
+      return patch;
+    }
+    function add(item){
+      const row=document.createElement('section');row.className='cali-detail-section';
+      const current=catalog.find(p=>p.name===item?.name&&!p.sold_out);
+      row.innerHTML='<label>Article<select required><option value="">'+escape(item&&!current?item.name+' · à remplacer':'Choisir un produit')+'</option>'+catalog.filter(p=>!p.sold_out).map(p=>'<option value="'+escape(p.id)+'">'+escape(p.name)+'</option>').join('')+'</select></label>'+
+        field('Volume par lot (g)','size',item?caliStockQuantity(item)/Number(item.quantity):'','type="number" step=".001" min=".001" required')+
+        field('Nombre de lots','qty',item?.quantity||1,'type="number" min="1" max="999" required')+
+        field('Prix convenu par lot (€)','price',item?.unit_price,money.replace('min="0"','min=".01"'))+
+        '<button class="text-btn" type="button">Retirer cet article</button>';
+      list.append(row);
+      const select=row.querySelector('select'),[size,,price]=row.querySelectorAll('input');
+      select.value=current?.id||'';
+      const rates=()=>catalog.find(p=>p.id===select.value)?.product_prices?.filter(t=>t.city==null)||[];
+      select.onchange=()=>{const rate=rates()[0];size.value=rate?.quantity_min||'';price.value=rate?.total_price||'';collect()};
+      size.onchange=()=>{const rate=rates().find(t=>Number(t.quantity_min)===Number(size.value));price.value=rate?.total_price||'';collect()};
+      row.querySelector('button').onclick=()=>{row.remove();collect()};
+      collect();
+    }
+    o.items.forEach(add);form.oninput=collect;form.querySelector('[data-add]').onclick=()=>add();
+    form.onsubmit=async ev=>{
+      ev.preventDefault();const patch=collect();
+      if(submit.disabled||!confirm('Enregistrer '+o.external_reference+' pour '+euros(patch.expected)+' après accord du client ?'))return;
+      form.inert=true;submit.disabled=true;
+      try{await send('save',patch)}finally{form.inert=false;collect()}
+    };
+  }
   function openCaliOrderDetail(orderId){
     const order=caliOrdersCache.find(row=>row.id===orderId);if(!order)return;
     const workflowLabel={pending:'En attente de validation',validated:'Validée · à affecter',refused:'Refusée',assigned:'Affectée à une tournée',in_delivery:'En livraison',delivered:'Livrée',not_delivered:'Non livrée',cancelled:'Annulée'};
@@ -637,6 +715,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(status==='cancelled'||detached)actions.push('<button class="secondary-btn cali-detail-danger" type="button" data-cali-detail-action="delete">Supprimer définitivement</button>');
     if(canArchive)actions.push('<button class="secondary-btn cali-detail-danger" type="button" data-cali-detail-action="archive">Supprimer de la file</button>');
     actions.push('<button class="secondary-btn" type="button" data-close-cali-order>Fermer la fiche</button>');
+    if(status==='pending'&&!operationalOrder){
+      if(order.edit_ticket)actions.splice(0,actions.length-1);
+      actions.unshift('<button class="secondary-btn" type="button" data-cali-detail-action="edit">'+(order.edit_ticket?'Reprendre la synchronisation':'Modifier la commande')+'</button>');
+    }
     document.getElementById('caliOrderDialogActions').innerHTML=actions.join('');
     caliOrderDialog.dataset.orderId=order.id;
     caliOrderDialog.showModal();
@@ -651,6 +733,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(!selected)return;
     const operationalOrder=ordersCache.find(candidate=>candidate.id===(selected.operational_order_id||selected.linked_tourneo_order_id));
     const action=button.dataset.caliDetailAction;caliOrderDialog.close();
+    if(action==='edit')return editReceived(selected);
     if(action==='contact'){
       button.disabled=true;
       try {

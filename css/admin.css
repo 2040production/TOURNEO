@@ -1779,3 +1779,8 @@ button.order-recap-link:active {background:#294768}
 @media (hover:hover) {
   [data-recap-row]:hover .order-recap-link,.order-recap-link:hover {text-decoration:underline;text-underline-offset:4px}
 }
+
+#caliOrderDialog .received-editor,#caliOrderDialog .received-editor :is(section,label,[data-lines]){display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+#caliOrderDialog .received-editor :is(input,select,button){min-width:0;width:100%;max-width:100%;font-size:16px;box-sizing:border-box;min-height:46px}
+#caliOrderDialog .received-editor output{font-weight:700;padding-block:12px}
+#caliOrderDialog .received-editor [data-lines]{margin-block:10px}
