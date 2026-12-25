@@ -1,0 +1,10 @@
+.partner-panel{padding:14px 0;min-width:0;overflow-wrap:anywhere;color:inherit}
+.partner-panel [hidden],#assignForm [hidden]{display:none!important}
+.partner-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.partner-panel article,.partner-panel details{background:#121e32;color:#edf3ff;border:1px solid #354969;border-radius:16px;margin:12px 0;padding:14px}
+.partner-panel :is(button,input,select,summary),#partner-target{width:100%;min-height:48px;box-sizing:border-box;font-size:16px;white-space:normal;margin-block:5px}
+.partner-panel .partner-head button{width:auto}
+.partner-panel [data-do=assign],.partner-panel [data-do=sell],.partner-panel [data-do=accept]{background:#6150bd;color:white}
+.partner-panel [role=status]:not(:empty){padding:12px;border-radius:12px;background:#103d39;color:white;scroll-margin:100px}
+.partner-panel [data-bad=true]:not(:empty){background:#692139}
+.partner-panel button:focus-visible{outline:3px solid #9de4ff;outline-offset:3px}
