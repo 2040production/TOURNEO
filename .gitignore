@@ -1,0 +1,16 @@
+# Static publication only. Edit in the private source repository.
+/*
+!/.gitignore
+!/.nojekyll
+!/*.html
+!/service-worker.js
+!/manifest.webmanifest
+!/favicon.ico
+!/admin/
+!/js/
+!/css/
+!/assets/
+*.sql
+*.map
+.env*
+node_modules/
