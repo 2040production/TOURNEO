@@ -247,7 +247,8 @@ begin
   v_start:=v_closes[1]; v_end:=now();
  end if;
  if v_start is null then
-  select min(t) into v_start from (
+  -- The lower boundary is exclusive. Include the first event before any closure.
+  select min(t)-interval '1 microsecond' into v_start from (
    select created_at t from public.tours
    union all select delivered_at from public.orders where status='delivered'
    union all select created_at from public.collaborator_entries where kind='supply'

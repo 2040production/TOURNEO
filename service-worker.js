@@ -1,6 +1,8 @@
-const CACHE_NAME = 'tourneo-pwa-v133-correction';
+const CACHE_NAME = 'tourneo-pwa-v134-partners';
 
 const APP_FILES = [
+  './js/partner-jobs.js',
+  './css/partner-jobs.css',
   './css/driver-planner-announcement.css?v=1',
   './js/driver-planner-announcement.js?v=1',
   './js/tour-recap-copy.js?v=1',
