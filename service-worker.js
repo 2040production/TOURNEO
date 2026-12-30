@@ -1,6 +1,7 @@
-const CACHE_NAME = 'tourneo-pwa-v139-assign';
+const CACHE_NAME = 'tourneo-pwa-v140-session';
 
 const APP_FILES = [
+  './assets/vendor/supabase-2.121.0.js',
   './js/partner-jobs.js',
   './css/partner-jobs.css',
   './css/driver-planner-announcement.css?v=1',
@@ -44,13 +45,13 @@ const APP_FILES = [
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
-  './js/supabase.js?v=20261217-session-2',
+  './js/supabase.js?v=140',
   './js/feedback.js?v=20261213-styled-feedback-1',
   './js/admin.js?v=20261230-assign',
   './js/admin-tabs.js?v=20261221-orders',
   './js/driver.js?v=20261217-session-1',
   './js/driver-ui.js?v=20261218-route-1',
-  './js/auth.js?v=20261217-session-1',
+  './js/auth.js?v=140',
   './js/parser.js?v=20261207-mobile',
   './js/app.js?v=20261207-mobile',
   './js/calculator.js?v=20261207-mobile',
@@ -107,7 +108,7 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request, url.pathname.endsWith('/admin.html') ? {cache: 'no-cache'} : {})
+      fetch(request, {cache: 'no-cache'})
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();

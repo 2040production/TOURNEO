@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (!client) {
     showError(
-      'La connexion à Supabase n’est pas disponible. Vérifie la configuration puis recharge la page.'
+      window.tourneoStorageBlocked?'Autorise le stockage de ce site dans le navigateur, puis recharge la page.':'Connexion indisponible. Recharge la page ou essaie un autre réseau.'
     );
 
     if (submit) submit.disabled = true;
@@ -121,9 +121,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (recoveryMode) {
       showRecoveryForm();
     } else {
-      redirectForSession(data.session);
+      return redirectForSession(data.session);
     }
-  });
+  }).catch(()=>showError('Impossible de reprendre la session. Réessaie de te connecter.'));
 
   // CONNEXION
   form.addEventListener('submit', async event => {
@@ -138,21 +138,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const email = loginValue.includes('@') ? loginValue : `${loginValue.toLowerCase()}@drivers.tourneo.invalid`;
     const password = document.getElementById('loginPassword').value;
 
+    try {
     const { data, error: signInError } =
       await client.auth.signInWithPassword({ email, password });
 
-    if (signInError) {
-      showError('Connexion impossible. Vérifie ton pseudo ou ton e-mail et ton mot de passe.');
-
-      submit.disabled = false;
-      submit.innerHTML = 'Accéder à TOURNEO <span>→</span>';
-      return;
+    if(signInError){
+      if(signInError.status===429)return showError('Trop de tentatives. Patiente quelques minutes avant de réessayer.');
+      if(!signInError.status||signInError.status>=500)return showError('Serveur inaccessible. Vérifie ta connexion puis réessaie.');
+      return showError('Connexion impossible. Vérifie ton pseudo ou ton e-mail et ton mot de passe.');
     }
-
+    if(!data.session)return showError('Session non créée. Réessaie.');
     await redirectForSession(data.session);
-
-    submit.disabled = false;
-    submit.innerHTML = 'Accéder à TOURNEO <span>→</span>';
+    }catch{
+      showError('Connexion interrompue. Vérifie le réseau et le stockage du navigateur puis réessaie.');
+    }finally{
+      submit.disabled=false;
+      submit.innerHTML='Accéder à TOURNEO <span>→</span>';
+    }
   });
 
   // MOT DE PASSE OUBLIÉ
