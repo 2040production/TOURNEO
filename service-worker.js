@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v135-orders';
+const CACHE_NAME = 'tourneo-pwa-v136-manual';
 
 const APP_FILES = [
   './js/partner-jobs.js',
@@ -14,7 +14,7 @@ const APP_FILES = [
   './css/style.css?v=20261207-mobile',
   './css/calculator-modal.css?v=20261207-mobile',
   './admin.html',
-  './js/order-filter.js?v=2',
+  './js/order-filter.js?v=3',
   './css/order-filter.css?v=2',
   './js/mobile-fit.js?v=5',
   './css/mobile-fit.css?v=5',
@@ -46,7 +46,7 @@ const APP_FILES = [
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=20261217-session-2',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261230-edit',
+  './js/admin.js?v=20261230-manual',
   './js/admin-tabs.js?v=20261221-orders',
   './js/driver.js?v=20261217-session-1',
   './js/driver-ui.js?v=20261218-route-1',

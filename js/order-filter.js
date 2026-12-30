@@ -23,6 +23,9 @@
   const rows=id=>[...byId(id).querySelectorAll('[data-filter-status]')];
   function update(){
     const view=panels.find(p=>!p.hidden)?.dataset.orderView;
+    const manual=bar.querySelector('[data-status-key="manual"]');
+    manual.hidden=view!=='all';
+    if(selected==='manual'&&view!=='all')selected='';
     bar.hidden=!['all','cali29','collaborators'].includes(view);
     if(bar.hidden)return;
     const orders=rows('ordersTable'),cali=rows('caliOrdersTable'),collab=rows('collabRequestsQueue');
@@ -33,12 +36,13 @@
       ...collab.filter(o=>!requests.has(o.dataset.collabRequest))
     ];
     const list=view==='all'?[...orders,...extras]:view==='cali29'?cali:collab;
-    const matches=row=>!selected||row.dataset.filterStatus===selected;
+    const matches=row=>selected==='manual'?row.dataset.manual==='true':!selected||row.dataset.filterStatus===selected;
     const counts=new Map();
     for(const row of list){
       const key=row.dataset.filterStatus;
       counts.set(key,(counts.get(key)||0)+1);
     }
+    counts.set('manual',orders.filter(row=>row.dataset.manual==='true').length);
     const active=bar.querySelector('[data-status-key="'+selected+'"]');
     for(const button of bar.querySelectorAll('[data-status-key]')){
       const key=button.dataset.statusKey;

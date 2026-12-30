@@ -427,8 +427,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderMobileOrderCards() {
     const host=document.getElementById('ordersMobileCards');
     host.innerHTML=ordersCache.length?ordersCache.map(o=>{
-      const source=o.source_system==='collaborator'?'COLLABORATEUR':o.source_system==='cali29'||caliOrdersCache.some(c=>c.linked_tourneo_order_id===o.id)?'CALI29':'TOURNEO';
-      return `<button type="button" class="mobile-record-card" data-open-order-tracking="${escape(o.id)}" aria-haspopup="dialog"><span class="mobile-record-head"><strong>Commande #${escape(o.order_number)}</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></span><span class="mobile-record-meta">${source} · ${date(o.created_at)}</span><span class="mobile-record-address">${escape(o.address||'Adresse non renseignée')}</span><strong class="mobile-record-amount">${tourCashLabel(o)}</strong></button>`;
+      const source=o.source_system==='collaborator'?'COLLABORATEUR':o.source_system==='cali29'||caliOrdersCache.some(c=>c.linked_tourneo_order_id===o.id)?'CALI29':'Saisie manuelle';
+      return `<button type="button" class="mobile-record-card" data-open-order-tracking="${escape(o.id)}" aria-haspopup="dialog"><span class="mobile-record-head"><strong>Commande #${escape(o.order_number)}</strong><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></span><span class="mobile-record-meta">${source}${source==='Saisie manuelle'&&o.customer_name?' · '+escape(o.customer_name):''} · ${date(o.created_at)}</span><span class="mobile-record-address">${escape(o.address||'Adresse non renseignée')}</span><strong class="mobile-record-amount">${tourCashLabel(o)}</strong></button>`;
     }).join(''):'<p class="admin-note">Aucune commande enregistrée.</p>';
   }
 
@@ -554,8 +554,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const linkedCaliOrder=caliOrdersCache.some(c=>c.linked_tourneo_order_id===o.id);
       const isCaliOrder=o.source_system==='cali29'||linkedCaliOrder;
       const chatAction=isCaliOrder&&chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>` : '';
-      const sourceLabel=o.source_system==='collaborator'?'Collaborateur':isCaliOrder?'Commande CALI29':'Saisie TOURNEO';
-      return `<tr data-recap-row data-filter-status="${o.status==='pending'?'validated':escape(o.status)}" data-request-key="${escape(o.collaborator_request_id||'')}" data-hold-order="${escape(o.id)}"><td>${recapLink(o.id,"#"+o.order_number)}<small class="order-source-badge ${isCaliOrder?'is-cali29':'is-tourneo'}">${sourceLabel}</small>${isCaliOrder&&o.external_reference?`<small>Réf. ${escape(o.external_reference)}</small>`:''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${tourCashLabel(o)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td class="order-row-actions">${editButton(o)}${chatAction}${!['delivered','cancelled'].includes(o.status)?`<button class="text-btn" type="button" data-hold-action="${escape(o.id)}">Attente</button>`:''}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}<button class="text-btn admin-delete-order" type="button" data-delete-order="${escape(o.id)}" data-confirm-reference="${escape(o.order_number)}" aria-label="Supprimer définitivement la commande ${escape(o.order_number)}" title="Supprimer définitivement">×</button></td></tr>`;
+      const sourceLabel=o.source_system==='collaborator'?'Collaborateur':isCaliOrder?'Commande CALI29':'Saisie manuelle';
+      return `<tr data-recap-row data-manual="${o.source_system==='tourneo'&&!isCaliOrder}" data-filter-status="${o.status==='pending'?'validated':escape(o.status)}" data-request-key="${escape(o.collaborator_request_id||'')}" data-hold-order="${escape(o.id)}"><td>${recapLink(o.id,"#"+o.order_number)}<small class="order-source-badge ${isCaliOrder?'is-cali29':'is-tourneo'}">${sourceLabel}</small>${isCaliOrder&&o.external_reference?`<small>Réf. ${escape(o.external_reference)}</small>`:''}</td><td>${sourceLabel==='Saisie manuelle'&&o.customer_name?'<strong>'+escape(o.customer_name)+'</strong><br>':''}${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${tourCashLabel(o)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td class="order-row-actions">${editButton(o)}${chatAction}${!['delivered','cancelled'].includes(o.status)?`<button class="text-btn" type="button" data-hold-action="${escape(o.id)}">Attente</button>`:''}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}<button class="text-btn admin-delete-order" type="button" data-delete-order="${escape(o.id)}" data-confirm-reference="${escape(o.order_number)}" aria-label="Supprimer définitivement la commande ${escape(o.order_number)}" title="Supprimer définitivement">×</button></td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
   }
 
@@ -585,7 +585,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   async function loadOrders() {
     const body = document.getElementById('ordersTable');
-    const { data, error } = await db.from('orders').select('id,order_number,address,status,expected_total,collected_amount,created_at,delivered_at,updated_at,cancellation_reason,non_delivery_reason,source_system,external_reference,collaborator_request_id,tour_id,assigned_driver_id,order_items(product_name,unit,quantity,unit_price)').in('source_system',['tourneo','cali29','collaborator']).order('created_at',{ascending:false}).limit(250);
+    const { data, error } = await db.from('orders').select('id,order_number,customer_name,address,status,expected_total,collected_amount,created_at,delivered_at,updated_at,cancellation_reason,non_delivery_reason,source_system,external_reference,collaborator_request_id,tour_id,assigned_driver_id,order_items(product_name,unit,quantity,unit_price)').in('source_system',['tourneo','cali29','collaborator']).order('created_at',{ascending:false}).limit(250);
     if (error) { body.innerHTML='<tr><td colspan="6">Chargement impossible. Vérifie les droits Data API.</td></tr>'; throw error; }
     const orders = data || [];
     if(orders.length){
@@ -2312,8 +2312,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     form.reset();
     document.getElementById('orderLines').replaceChildren();
     document.getElementById('orderTotal').value='0';
-    say('Commande et articles enregistrés dans Supabase.');
-    await Promise.all([loadOrders(),loadClosures()]);
+    document.getElementById('ordersTabAll').click();
+    const filter=document.querySelector('[data-status-key="manual"]');
+    filter.click();
+    filter.focus();
+    filter.scrollIntoView({block:'center'});
+    say('Commande enregistrée. Actualisation des saisies manuelles…');
+    try{
+      await loadOrders();
+      say('Commande enregistrée dans les saisies manuelles.');
+    }catch(error){
+      console.error(error);
+      say('Commande enregistrée. Actualise la liste sans recréer la commande.',true);
+    }
+    await loadClosures();
   });
 
   document.getElementById('tourForm').addEventListener('submit',async event=>{
