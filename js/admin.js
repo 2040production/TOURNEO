@@ -432,6 +432,112 @@ document.addEventListener('DOMContentLoaded', async () => {
     }).join(''):'<p class="admin-note">Aucune commande enregistrée.</p>';
   }
 
+  function editButton(o){
+    return ['pending','assigned','in_delivery','not_delivered'].includes(o.status)&&!o.delivered_at&&!Number(o.collected_amount)
+      ? '<button type="button" class="secondary-btn" data-edit-open="'+escape(o.id)+'">Modifier la commande</button>':'';
+  }
+
+  document.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-edit-open],[data-edit-inbox]');
+    if(!button||button.disabled)return;
+    const id=button.dataset.editOpen||button.dataset.editInbox;
+    const inbox=button.hasAttribute('data-edit-inbox');
+    button.disabled=true;
+    try{
+      const result=inbox
+        ? await db.from('cali29_confirmed_orders').select('id,external_reference,edit_version,items,total,workflow_status,operational_order_id,linked_tourneo_order_id').eq('id',id).single()
+        : await db.from('orders').select('id,order_number,status,source_system,expected_total,updated_at,delivered_at,collected_amount,order_items(product_id,product_name,quantity,unit_price)').eq('id',id).single();
+      const o=result.data;
+      if(!o||(inbox?o.workflow_status!=='validated'||o.operational_order_id||o.linked_tourneo_order_id:!editButton(o)))throw Error('Commande indisponible. Actualise la liste.');
+      let rows=o.order_items;
+      if(inbox){
+        const {data,error}=await db.from('cali29_product_mappings').select('product_id,source_name_key').eq('source_unit_key','*');
+        if(error)throw error;
+        rows=o.items.map(i=>{
+          const quantity=caliStockQuantity(i);
+          return {product_id:data.find(m=>m.source_name_key===i.name.trim().toLowerCase().replace(/\s+/g,' '))?.product_id,
+            product_name:i.name,quantity,unit_price:Math.round(i.unit_price*i.quantity*10000/quantity)/100};
+        });
+      }
+      showOrderEditor(o,rows,inbox);
+    }catch(err){window.alert(err.message||'Lecture impossible. Réessaie.')}
+    finally{button.disabled=false}
+  });
+
+  function showOrderEditor(o,rows,inbox){
+    const dialog=document.createElement('dialog');
+    dialog.className='driver-action-dialog cali-order-dialog open-order-editor';
+    dialog.setAttribute('aria-labelledby','edit-title');
+    const original=inbox?Math.round(o.total*100):Number(o.expected_total);
+    dialog.innerHTML=`<section class="cali-order-detail">
+      <button type="button" class="driver-dialog-close" aria-label="Fermer">×</button>
+      <h2 id="edit-title">Modifier ${escape(inbox?o.external_reference:'#'+o.order_number)}</h2>
+      <form class="admin-form received-editor">
+        <p>Montant actuel · ${euros(original)}. ${o.source_system==='collaborator'?'La correction actualise le compte collaborateur et le stock central.':inbox||o.source_system==='cali29'?'Correction dans TOURNEO uniquement. Informe le client du changement.':''}</p>
+        <div data-lines></div><button type="button" class="secondary-btn" data-add>Ajouter un article</button>
+        <output aria-live="polite"></output>
+        <label>Montant convenu (€)<input name="total" type="number" step=".01" min="0" max="99999999.99" inputmode="decimal" required></label>
+        <small>Le montant suit les articles jusqu’à ce que tu le modifies manuellement.</small>
+        <label>Motif de la modification<input name="reason" maxlength="200" required></label>
+        <p role="alert"></p><button type="submit" class="primary-btn">Enregistrer la correction</button>
+      </form></section>`;
+    document.body.append(dialog);
+    dialog.onclose=()=>dialog.remove();
+    dialog.querySelector('.driver-dialog-close').onclick=()=>dialog.close();
+    const form=dialog.querySelector('form'),list=form.querySelector('[data-lines]'),total=form.elements.total;
+    const error=form.querySelector('[role=alert]'),save=form.querySelector('[type=submit]');
+    let changed=false,manual=false;
+    total.value=(original/100).toFixed(2);
+    total.oninput=()=>{manual=total.value!==''};
+    const read=()=>[...list.children].map(row=>({
+      product_id:row.querySelector('select').value,quantity:Number(row.querySelector('[data-qty]').value),
+      unit_price:Math.round(Number(row.querySelector('[data-price]').value)*10000)/100
+    }));
+    function calculate(edit){
+      changed=changed||edit;
+      const sum=read().reduce((acc,x)=>acc+Math.round(x.quantity*x.unit_price),0);
+      form.querySelector('output').textContent='Total des articles · '+euros(sum);
+      if(edit&&!manual)total.value=(sum/100).toFixed(2);
+    }
+    function add(item){
+      const row=document.createElement('section');
+      row.className='cali-detail-section';
+      row.innerHTML=`<label>Produit<select><option value="">${escape(item?.product_name||'Choisir un produit')}</option>${productCatalog.filter(p=>p.active).map(p=>'<option value="'+escape(p.id)+'">'+escape(p.name)+' · '+escape(p.unit)+'</option>').join('')}</select></label>
+        <label>Quantité<input data-qty type="number" required min=".001" step=".001" inputmode="decimal"></label>
+        <label>Prix unitaire (€)<input data-price type="number" required min="0" step=".0001" inputmode="decimal"></label>
+        <button type="button" class="text-btn">Retirer cet article</button>`;
+      const select=row.querySelector('select'),price=row.querySelector('[data-price]');
+      select.value=item?.product_id||'';
+      if(select.selectedIndex<0)select.selectedIndex=0;
+      row.querySelector('[data-qty]').value=item?.quantity??1;
+      price.value=item?Number((item.unit_price/100).toFixed(4)):0;
+      select.onchange=()=>{price.value=(productCatalog.find(p=>p.id===select.value)?.default_price||0)/100;calculate(true)};
+      row.querySelector('button').onclick=()=>{row.remove();calculate(true)};
+      list.append(row);
+    }
+    rows.forEach(add);calculate(false);
+    list.oninput=()=>calculate(true);
+    form.querySelector('[data-add]').onclick=()=>{add();calculate(true);list.lastChild.querySelector('select').focus()};
+    form.onsubmit=async ev=>{
+      ev.preventDefault();if(save.disabled)return;
+      const items=read();
+      if(changed&&(!items.length||items.some(x=>!x.product_id)||new Set(items.map(x=>x.product_id)).size!==items.length)){
+        error.textContent='Choisis au moins un article et regroupe les quantités d’un même produit.';return;
+      }
+      save.disabled=true;error.textContent='Enregistrement…';
+      try{
+        const {error:failure}=await db.rpc('admin_edit_open_order',{p_id:o.id,p_updated:o.updated_at||null,p_version:inbox?o.edit_version:null,
+          p_total:Math.round(Number(total.value)*100),p_items:changed?items:null,p_reason:form.elements.reason.value.trim()});
+        if(failure)throw failure;
+      }catch(err){error.textContent=err.message||'Enregistrement impossible.';save.disabled=false;return}
+      dialog.close();
+      for(const d of [orderTrackingDialog,caliOrderDialog,document.getElementById('tourTrackingDialog')])if(d?.open)d.close();
+      if(refreshInFlight)await refreshInFlight;
+      await refresh();say('Commande corrigée.');
+    };
+    dialog.showModal();
+  }
+
   function renderOrderRows() {
     const body = document.getElementById('ordersTable');
     renderMobileOrderCards();
@@ -449,7 +555,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const isCaliOrder=o.source_system==='cali29'||linkedCaliOrder;
       const chatAction=isCaliOrder&&chat?`<button class="text-btn" type="button" data-chat-order="${escape(o.id)}">${chat.status==='open'?'Voir discussion':'Historique chat'}</button>` : '';
       const sourceLabel=o.source_system==='collaborator'?'Collaborateur':isCaliOrder?'Commande CALI29':'Saisie TOURNEO';
-      return `<tr data-recap-row data-filter-status="${o.status==='pending'?'validated':escape(o.status)}" data-request-key="${escape(o.collaborator_request_id||'')}" data-hold-order="${escape(o.id)}"><td>${recapLink(o.id,"#"+o.order_number)}<small class="order-source-badge ${isCaliOrder?'is-cali29':'is-tourneo'}">${sourceLabel}</small>${isCaliOrder&&o.external_reference?`<small>Réf. ${escape(o.external_reference)}</small>`:''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${tourCashLabel(o)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td class="order-row-actions">${chatAction}${!['delivered','cancelled'].includes(o.status)?`<button class="text-btn" type="button" data-hold-action="${escape(o.id)}">Attente</button>`:''}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}<button class="text-btn admin-delete-order" type="button" data-delete-order="${escape(o.id)}" data-confirm-reference="${escape(o.order_number)}" aria-label="Supprimer définitivement la commande ${escape(o.order_number)}" title="Supprimer définitivement">×</button></td></tr>`;
+      return `<tr data-recap-row data-filter-status="${o.status==='pending'?'validated':escape(o.status)}" data-request-key="${escape(o.collaborator_request_id||'')}" data-hold-order="${escape(o.id)}"><td>${recapLink(o.id,"#"+o.order_number)}<small class="order-source-badge ${isCaliOrder?'is-cali29':'is-tourneo'}">${sourceLabel}</small>${isCaliOrder&&o.external_reference?`<small>Réf. ${escape(o.external_reference)}</small>`:''}</td><td>${escape(o.address)}${recap?`<br><small>${recap}</small>`:''}${reason?`<br><small class="order-reason">Motif : ${escape(reason)}</small>`:''}${history?`<details class="order-history"><summary>Historique (${o.order_events.length})</summary>${history}</details>`:''}</td><td>${tourCashLabel(o)}</td><td><span class="order-status status-${escape(o.status)}">${escape(statusLabel(o.status))}</span></td><td>${date(o.created_at)}</td><td class="order-row-actions">${editButton(o)}${chatAction}${!['delivered','cancelled'].includes(o.status)?`<button class="text-btn" type="button" data-hold-action="${escape(o.id)}">Attente</button>`:''}${['pending','assigned','in_delivery'].includes(o.status)?`<button class="text-btn admin-cancel" type="button" data-id="${escape(o.id)}">Annuler</button>`:''}<button class="text-btn admin-delete-order" type="button" data-delete-order="${escape(o.id)}" data-confirm-reference="${escape(o.order_number)}" aria-label="Supprimer définitivement la commande ${escape(o.order_number)}" title="Supprimer définitivement">×</button></td></tr>`;
     }).join('') : '<tr><td colspan="6">Aucune commande. Tu peux créer la première ci-dessus.</td></tr>';
   }
 
@@ -715,6 +821,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(status==='cancelled'||detached)actions.push('<button class="secondary-btn cali-detail-danger" type="button" data-cali-detail-action="delete">Supprimer définitivement</button>');
     if(canArchive)actions.push('<button class="secondary-btn cali-detail-danger" type="button" data-cali-detail-action="archive">Supprimer de la file</button>');
     actions.push('<button class="secondary-btn" type="button" data-close-cali-order>Fermer la fiche</button>');
+    if(operationalOrder)actions.unshift(editButton(operationalOrder));
+    else if(status==='validated'&&!order.operational_order_id&&!order.linked_tourneo_order_id)actions.unshift('<button class="secondary-btn" type="button" data-edit-inbox="'+escape(order.id)+'">Modifier la commande</button>');
     if(status==='pending'&&!operationalOrder){
       if(order.edit_ticket)actions.splice(0,actions.length-1);
       actions.unshift('<button class="secondary-btn" type="button" data-cali-detail-action="edit">'+(order.edit_ticket?'Reprendre la synchronisation':'Modifier la commande')+'</button>');
@@ -1461,7 +1569,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const editStatus=order.source_system==='collaborator' && !Number(order.collected_amount) && ['planned','in_progress'].includes(t.status)
           ? ['status',...(['assigned','in_delivery','delivered'].includes(order.status)?['payment']:[])].map(mode=>`<button type="button" class="secondary-btn tour-edit-order-status" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collab-mode="${mode}" data-collab-tour="${escape(t.id)}" data-driver-id="${escape(t.driver_id)}" data-driver="${escape(t.profiles?.full_name||'Livreur')}">${mode==='status'?'Modifier le statut':order.status==='delivered'?'Déclarer un encaissement':'Livrer avec encaissement'}</button>`).join('')
           : order.source_system!=='collaborator'&&['planned','in_progress'].includes(t.status)&&['assigned','in_delivery','delivered','not_delivered','cancelled'].includes(order.status)?`<button class="secondary-btn tour-edit-order-status" type="button" data-admin-order-status="${escape(order.id)}" data-order-number="${escape(order.order_number)}" data-current-status="${escape(order.status)}" data-collected="${order.status==='delivered'?escape(order.collected_amount||0):''}" data-expected="${escape(order.expected_total||0)}">Modifier le statut</button>`:'';
-        return `<article data-recap-row class="tour-order-card" data-hold-order="${escape(order.id)}"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small>${recapLink(order.id,"Commande #"+order.order_number)}</div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${tourCashLabel(order)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small>${removeOrder}${editStatus}</article>`;
+        return `<article data-recap-row class="tour-order-card" data-hold-order="${escape(order.id)}"><header><div><small class="tour-order-source">${source}${source==='CALI29'&&order.external_reference?` · ${escape(order.external_reference)}`:''}</small>${recapLink(order.id,"Commande #"+order.order_number)}</div><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span></header><div class="tour-order-total">${tourCashLabel(order)}</div><p class="tour-order-address"><span>Adresse</span><strong>${escape(order.address||'Adresse non renseignée')}</strong></p><div class="tour-order-items"><strong>Articles</strong>${products}</div><small class="tour-order-updated">Mis à jour ${date(order.updated_at)}</small>${editButton(order)}${removeOrder}${editStatus}</article>`;
       }).join(''):'<p class="admin-note">Aucune commande n’est actuellement affectée à cette tournée.</p>';
       return `<tr class="tour-summary-row" data-tour-row="${escape(t.id)}"><td><button class="tour-inspect-toggle" type="button" data-tour-expand="${escape(t.id)}" aria-haspopup="dialog" aria-label="${detailsExpanded?'Masquer':'Afficher'} les ${total} commande${total===1?'':'s'} de la tournée de ${escape(t.profiles?.full_name||'Livreur')}"><span class="tour-driver-name">${escape(t.profiles?.full_name||'Livreur')}</span><span class="tour-driver-date">Tournée du ${date(t.created_at)}</span><span class="tour-order-count">${total} commande${total===1?'':'s'}</span></button></td><td><span class="order-status ${ready?'status-delivered':t.status==='cancelled'?'status-cancelled':''}">${state}</span><div class="tour-progress-track" role="progressbar" aria-label="Commandes traitées" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div><small>${progress}% traitées · ${success}% livrées</small></td><td><strong>${total} au total</strong><small>À livrer ${assigned} · En livraison ${inDelivery}</small><small>Livrées ${delivered} · Non livrées ${notDelivered} · Annulées ${cancelled}</small></td><td><strong>${euros(planned)}</strong><small>Encaissé : ${euros(collected)}</small><small>Reste prévu : ${euros(Math.max(0,planned-collected))}</small><small>Bénéfice estimé</small><strong class="tour-profit">${profitLabel}</strong></td><td>${date(latest)}</td><td><div class="tour-row-actions">${actions}</div></td></tr><tr class="tour-orders-detail-row" data-tour-orders="${escape(t.id)}"${detailsExpanded?'':' hidden'}><td colspan="6"><div class="tour-orders-detail-panel"><h4>Commandes de la tournée · ${escape(t.profiles?.full_name||'Livreur')}</h4><div class="tour-orders-list">${orderCards}</div></div></td></tr>`;
     }).join('');
@@ -1543,6 +1651,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(details){const section=document.createElement('section');section.className='mobile-order-detail';section.append(...details.childNodes);content.append(section);}
     const stacked=!!document.querySelector('dialog[open]:not(#orderTrackingDialog)');
     if(row&&!stacked){const actions=document.createElement('div');actions.className='tour-tracking-dialog-actions';actions.innerHTML=row.cells[5].innerHTML;content.append(actions);}
+    if(!row||stacked)content.insertAdjacentHTML('beforeend',editButton(order));
     const holdButton=document.createElement('button');holdButton.type='button';holdButton.className='secondary-btn';holdButton.textContent='Gérer la mise en attente';
     const linked=caliOrdersCache.find(c=>c.operational_order_id===order.id||c.linked_tourneo_order_id===order.id);
     holdButton.onclick=()=>window.openOrderHold({order:order.id,reference:linked?.external_reference||(order.source_system==='cali29'?order.external_reference:'tourneo_'+order.id),label:'#'+order.order_number});
