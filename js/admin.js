@@ -437,6 +437,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? '<button type="button" class="secondary-btn" data-edit-open="'+escape(o.id)+'">Modifier la commande</button>':'';
   }
 
+function showCorrectionAlert(form,message){
+ if(!form.isConnected)return;
+ const box=document.createElement('dialog');
+ box.setAttribute('role','alertdialog');
+ box.setAttribute('aria-labelledby','correction-title');
+ box.setAttribute('aria-describedby','correction-message');
+ box.style.cssText='position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(390px,92vw);height:fit-content;max-height:85dvh;overflow:auto;background:#111b30;color:white;padding:20px;border:2px solid #ff808b;border-radius:20px;box-shadow:0 0 0 100vmax #020611bf;text-align:left;overflow-wrap:anywhere';
+ box.innerHTML='<h2 id="correction-title" style="color:#ffabb2;font:700 21px/1.3 system-ui;margin:0 0 12px"></h2><p id="correction-message" style="font:16px/1.5 system-ui;color:white;margin:0 0 20px"></p><button autofocus type="button" style="background:#6437d7;color:white;width:100%;min-height:48px;border:0;border-radius:12px;font:600 16px system-ui">Revenir à la commande</button>';
+ const driver=/stock (disponible )?du livreur insuffisant/i.test(message);
+ box.querySelector('h2').textContent=driver?'Stock du livreur insuffisant':'Correction refusée';
+ box.querySelector('p').textContent=driver?'La modification n’a pas été enregistrée. Réduisez la quantité ou réapprovisionnez le livreur avant de réessayer.':message;
+ box.querySelector('button').onclick=()=>box.close();
+ box.onclose=()=>{box.remove();if(driver)form.querySelector('[data-qty], [data-lines] input[type=number]')?.focus()};
+ document.body.append(box);box.showModal();
+}
   document.addEventListener('click',async event=>{
     const button=event.target.closest('[data-edit-open],[data-edit-inbox]');
     if(!button||button.disabled)return;
@@ -529,7 +544,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const {error:failure}=await db.rpc('admin_edit_open_order',{p_id:o.id,p_updated:o.updated_at||null,p_version:inbox?o.edit_version:null,
           p_total:Math.round(Number(total.value)*100),p_items:changed?items:null,p_reason:form.elements.reason.value.trim()});
         if(failure)throw failure;
-      }catch(err){error.textContent=err.message||'Enregistrement impossible.';save.disabled=false;return}
+      }catch(err){error.textContent=err.message||'Enregistrement impossible.';save.disabled=false;showCorrectionAlert(form,error.textContent);return}
       dialog.close();
       for(const d of [orderTrackingDialog,caliOrderDialog,document.getElementById('tourTrackingDialog')])if(d?.open)d.close();
       if(refreshInFlight)await refreshInFlight;
