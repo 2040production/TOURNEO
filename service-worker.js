@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v136-manual';
+const CACHE_NAME = 'tourneo-pwa-v137-notice';
 
 const APP_FILES = [
   './js/partner-jobs.js',
