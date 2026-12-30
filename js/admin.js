@@ -445,11 +445,12 @@ function showCorrectionAlert(form,message){
  box.setAttribute('aria-describedby','correction-message');
  box.style.cssText='position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(390px,92vw);height:fit-content;max-height:85dvh;overflow:auto;background:#111b30;color:white;padding:20px;border:2px solid #ff808b;border-radius:20px;box-shadow:0 0 0 100vmax #020611bf;text-align:left;overflow-wrap:anywhere';
  box.innerHTML='<h2 id="correction-title" style="color:#ffabb2;font:700 21px/1.3 system-ui;margin:0 0 12px"></h2><p id="correction-message" style="font:16px/1.5 system-ui;color:white;margin:0 0 20px"></p><button autofocus type="button" style="background:#6437d7;color:white;width:100%;min-height:48px;border:0;border-radius:12px;font:600 16px system-ui">Revenir à la commande</button>';
+ const assigning=form.id==='assignForm';
  const driver=/stock (disponible )?du livreur insuffisant/i.test(message);
- box.querySelector('h2').textContent=driver?'Stock du livreur insuffisant':'Correction refusée';
- box.querySelector('p').textContent=driver?'La modification n’a pas été enregistrée. Réduisez la quantité ou réapprovisionnez le livreur avant de réessayer.':message;
+ box.querySelector('h2').textContent=driver?'Stock du livreur insuffisant':assigning?'Affectation impossible':'Correction refusée';
+ box.querySelector('p').textContent=driver&&assigning?'La commande n’a pas été affectée. Choisis un autre livreur ou complète son stock disponible avant de réessayer.':driver?'La modification n’a pas été enregistrée. Réduisez la quantité ou réapprovisionnez le livreur avant de réessayer.':message;
  box.querySelector('button').onclick=()=>box.close();
- box.onclose=()=>{box.remove();if(driver)form.querySelector('[data-qty], [data-lines] input[type=number]')?.focus()};
+ box.onclose=()=>{box.remove();if(driver&&assigning)form.elements.driver_id.focus();else if(driver)form.querySelector('[data-qty], [data-lines] input[type=number]')?.focus()};
  document.body.append(box);box.showModal();
 }
   document.addEventListener('click',async event=>{
@@ -1663,6 +1664,29 @@ function showCorrectionAlert(form,message){
     if(!row)details.innerHTML=`<p>${escape(order.address||'Adresse non renseignée')}</p>${(order.order_items||[]).map(i=>`<p>${escape(i.quantity)} × ${escape(displayOrderName(i.product_name))} ${escape(displayOrderUnit(i.unit)||'')}</p>`).join('')}`;
     const origin=order.source_system==='collaborator'?'Collaborateur':order.source_system==='cali29'?'CALI29':'TOURNEO';
     content.innerHTML=`<div class="mobile-order-summary"><span class="order-status status-${escape(order.status)}">${escape(statusLabel(order.status))}</span><strong>${tourCashLabel(order)}</strong><small>${escape(origin+(order.external_reference?' · '+order.external_reference:''))} · ${date(order.created_at)}</small></div>`;
+    if(order.source_system==='tourneo'&&['pending','assigned','not_delivered'].includes(order.status)&&!document.querySelector('dialog[open]:not(#orderTrackingDialog)')){
+      const assign=document.createElement('button');
+      assign.type='button';assign.className='primary-btn';assign.dataset.assignManual=order.id;
+      assign.style.cssText='display:block;width:100%;margin:12px 0;min-height:48px';
+      assign.textContent=order.status==='pending'?'Affecter à une tournée':'Changer de tournée';
+      assign.onclick=()=>{
+        assignmentDraftActive=false;
+        refreshAssignmentOrderOptions();
+        const select=assignmentForm.elements.order_id;
+        if(!Array.from(select.options).some(option=>option.value===order.id)){
+          showCorrectionAlert(assignmentForm,'Cette commande n’est plus disponible. Actualise la liste des commandes.');return;
+        }
+        orderTrackingDialog.close();
+        document.querySelector('[data-tab-target="orders"]').click();
+        document.getElementById('ordersTabAssign').click();
+        assignmentForm.reset();
+        select.value=order.id;
+        refreshTourOptions(true);
+        assignmentForm.elements.driver_id.focus({preventScroll:true});
+        assignmentForm.scrollIntoView({block:'center'});
+      };
+      content.append(assign);
+    }
     if(details){const section=document.createElement('section');section.className='mobile-order-detail';section.append(...details.childNodes);content.append(section);}
     const stacked=!!document.querySelector('dialog[open]:not(#orderTrackingDialog)');
     if(row&&!stacked){const actions=document.createElement('div');actions.className='tour-tracking-dialog-actions';actions.innerHTML=row.cells[5].innerHTML;content.append(actions);}
@@ -2383,7 +2407,8 @@ function showCorrectionAlert(form,message){
         };
         return say(messages[error.message]||'Affectation collaborateur refusée ('+(error.code||'erreur inconnue')+').',true);
       }
-      const msg=error.message?.includes('insufficient_driver_stock')?'Stock disponible insuffisant pour cette affectation.':error.message?.includes('cali29_order_not_assignable')?'Cette commande CALI29 n’est plus disponible pour affectation. Actualise la file.':'Affectation refusée : vérifie le livreur, sa tournée et la commande.';
+      if(error.message?.includes('insufficient_driver_stock'))return showCorrectionAlert(form,'Stock du livreur insuffisant');
+      const msg=error.message?.includes('cali29_order_not_assignable')?'Cette commande CALI29 n’est plus disponible pour affectation. Actualise la file.':'Affectation refusée : vérifie le livreur, sa tournée et la commande.';
       return say(msg,true);
     }
     assignmentDraftActive=false;
