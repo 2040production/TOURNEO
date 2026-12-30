@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tourneo-pwa-v140-session';
+const CACHE_NAME = 'tourneo-pwa-v141-storage';
 
 const APP_FILES = [
   './assets/vendor/supabase-2.121.0.js',
@@ -29,7 +29,7 @@ const APP_FILES = [
   './js/role-bell.js?v=1',
   './css/role-bell.css?v=1',
   './css/admin-bell.css?v=1',
-  './js/admin-bell.js?v=2',
+  './js/admin-bell.js?v=4',
   './driver.html',
   './css/route-planner.css?v=5',
   './js/route-planner.js?v=5',
@@ -39,119 +39,80 @@ const APP_FILES = [
   './js/realtime-lifecycle.js?v=1',
   './collaborator.html',
   './css/collaborators.css?v=20261216-request-summary-1',
-  './js/collaborator.js?v=20261216-request-summary-1',
+  './js/collaborator.js?v=20261217-push-1',
   './js/collaborator-admin.js?v=20261224-recap',
   './css/admin.css?v=20261230-edit',
   './css/workflows.css?v=20261212-driver-tours-1',
   './assets/tourneo.svg',
   './js/config.js?v=20261210-cali-chat-2',
-  './js/supabase.js?v=140',
+  './js/supabase.js?v=141',
   './js/feedback.js?v=20261213-styled-feedback-1',
   './js/admin.js?v=20261230-assign',
   './js/admin-tabs.js?v=20261221-orders',
-  './js/driver.js?v=20261217-session-1',
+  './js/driver.js?v=20261223-focus',
   './js/driver-ui.js?v=20261218-route-1',
   './js/auth.js?v=140',
-  './js/parser.js?v=20261207-mobile',
-  './js/app.js?v=20261207-mobile',
-  './js/calculator.js?v=20261207-mobile',
+  './js/parser.js?v=20241207-mobile',
+  './js/app.js?v=20761207-mobile',
+  './js/calculator.js?v=20267287-mobile',
   './js/pwa.js?v=5',
   './assets/images/app-icon-180.png',
   './assets/images/app-icon-192.png',
   './assets/images/app-icon-512.png'
 ];
 
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_FILES.map(path => new Request(new URL(path, self.location.href), {cache: 'reload'}))))
-      .then(() => self.skipWaiting())
-  );
-});
-
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys
-          .filter(key => key.startsWith('tourneo-pwa-') && key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', event => {
-  const request = event.request;
-
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-
-  if (url.origin !== self.location.origin) return;
-
-  // Serve current scripts when online so an old page cannot mix with new markup.
-  if (request.destination === 'script' || request.destination === 'style') {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        if (response.ok) {
-          try { const cache = await caches.open(CACHE_NAME); await cache.put(request, response.clone()); } catch (_) {}
-        }
-        return response;
-      } catch (_) {
-        return (await caches.match(request)) || new Response('', { status: 503 });
-      }
-    })());
-    return;
+// Only cache known static assets. Never store tracking links or arbitrary query strings.
+const allowed=new Set(APP_FILES.map(path=>new URL(path,self.registration.scope).href));
+const pageKey=url=>{
+ const key=new URL(url);
+ key.search='';key.hash='';
+ if(key.href===self.registration.scope)key.pathname+='index.html';
+ return allowed.has(key.href)?key.href:null;
+};
+async function removeOldVersions(){
+ for(const name of await caches.keys()){
+  const version=/^tourneo-pwa-v(\d+)(?:-|$)/.exec(name);
+  if(version&&Number(version[1])<141)await caches.delete(name);
+ }
+}
+async function preload(){
+ const cache=await caches.open(CACHE_NAME);
+ const files=[...allowed].filter(url=>url!==self.registration.scope);
+ await cache.addAll(files.map(url=>new Request(url,{cache:'reload'})));
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ try{await preload()}
+ catch(error){
+  if(error.name!=='QuotaExceededError')throw error;
+  await removeOldVersions().catch(()=>{});
+  try{await preload()}catch(retry){if(retry.name!=='QuotaExceededError')throw retry}
+ }
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ await removeOldVersions().catch(()=>{});
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+ const request=event.request,url=new URL(request.url);
+ if(request.method!=='GET'||!url.href.startsWith(self.registration.scope))return;
+ const navigation=request.mode==='navigate';
+ const key=navigation?pageKey(url):allowed.has(url.href)?url.href:null;
+ if(!key)return;
+ event.respondWith((async()=>{
+  let response;
+  try{response=await fetch(request,navigation?{cache:'no-cache'}:{})}
+  catch(error){
+   try{const hit=await caches.match(key,{cacheName:CACHE_NAME});if(hit)return hit}catch{}
+   throw error;
   }
-
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request, {cache: 'no-cache'})
-        .then(response => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            // Cache chaque page sous sa propre URL : admin.html ne doit
-            // jamais écraser index.html (et inversement).
-            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cachedPage = await caches.match(request);
-          if (cachedPage) return cachedPage;
-
-          // Repli sur l'accueil uniquement pour la racine du site.
-          if (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
-            return (await caches.match('./index.html')) || Response.error();
-          }
-          return Response.error();
-        })
-    );
-    return;
+  if(response.ok&&!response.redirected&&key===url.href&&response.status===200){
+   const copy=response.clone();
+   event.waitUntil(caches.open(CACHE_NAME).then(c=>c.put(key,copy)).catch(()=>{}));
   }
-
-  const versionedAdminAsset = url.search.length > 0;
-  event.respondWith(
-    caches.match(request, { ignoreSearch: !versionedAdminAsset }).then(cached => {
-      const network = fetch(request)
-        .then(response => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache =>
-              cache.put(request, copy)
-            );
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || network;
-    })
-  );
+  return response;
+ })());
 });
-
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const target=new URL(event.notification.data?.url || './',self.registration.scope);

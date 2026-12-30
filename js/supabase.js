@@ -14,28 +14,59 @@
     if (localStorage.getItem('tourneo-persistent-auth-v2')) localStorage.setItem('tourneo-session-migrated-v2','1');
     sessionStorage.removeItem('tourneo-tab-auth-v1');
   } catch (_) {}
-  // Never switch away from an existing persistent session on a transient write failure.
   const key='tourneo-persistent-auth-v2';
-  let storage;
-  try {
-    storage=window.localStorage;
-    if(!storage.getItem(key)){
-      const probe=key+'-probe';
-      storage.setItem(probe,'1');
-      if(storage.getItem(probe)!=='1')throw Error('Storage unavailable');
-      storage.removeItem(probe);
+  let primary,tab;
+  try{primary=window.localStorage;primary.getItem(key)}catch{primary=null}
+  try{tab=window.sessionStorage;tab.getItem(key)}catch{tab=null}
+  if(!primary&&!tab){window.tourneoStorageBlocked=true;return}
+  let retry;
+  function warn(show){
+    clearTimeout(retry);
+    if(show)retry=setTimeout(promote,60000);
+    const old=document.getElementById('session-storage-warning');
+    if(!show){old?.remove();return}
+    if(old||!document.body)return;
+    const info=document.createElement('p');info.id='session-storage-warning';info.setAttribute('role','status');
+    info.style.cssText='padding:12px;margin:0;background:#332744;color:#fff;text-align:center';
+    info.textContent='Connexion temporaire. Gardez cet onglet ouvert et libérez de l’espace sur votre appareil.';
+    document.body.prepend(info);
+  }
+  function promote(){
+    try{
+      const value=tab?.getItem(key);
+      if(!value){warn(false);return}
+      if(primary?.getItem(key)){tab.removeItem(key);warn(false);return}
+      if(!primary)throw Error();
+      primary.setItem(key,value);
+      if(primary.getItem(key)===value){tab.removeItem(key);warn(false)}
+    }catch{warn(true)}
+  }
+  promote();
+  addEventListener('pageshow',promote);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)promote()});
+  const storage={
+    getItem(k){return primary?.getItem(k)??tab?.getItem(k)??null},
+    setItem(k,v){
+      try{
+        if(!primary)throw Error();
+        primary.setItem(k,v);
+        if(primary.getItem(k)!==v)throw Error();
+      }catch(error){
+        if(!tab)throw error;
+        tab.setItem(k,v);
+        if(tab.getItem(k)!==v)throw error;
+        primary?.removeItem(k);
+        if(k===key)warn(true);
+        return;
+      }
+      tab?.removeItem(k);
+      if(k===key)warn(false);
+    },
+    removeItem(k){
+      try{primary?.removeItem(k)}finally{tab?.removeItem(k)}
+      if(k===key)warn(false);
     }
-  } catch {
-    storage=null;
-  }
-  if(!storage){
-    try {
-      storage=window.sessionStorage;
-      storage.setItem(key+'-probe','1');
-      if(storage.getItem(key+'-probe')!=='1')throw Error('Storage unavailable');
-      storage.removeItem(key+'-probe');
-    }catch{window.tourneoStorageBlocked=true;return}
-  }
+  };
   window.tourneoSupabase = window.supabase.createClient(
     config.supabaseUrl,
     config.supabasePublishableKey,
