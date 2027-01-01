@@ -251,7 +251,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const urls=new Map(signed.map(x=>[x.path,x.signedUrl]));
     const draft=$('collabMessageForm')?.elements.body.value||'';
     $('collabChatThread').innerHTML=(data||[]).map(m=>`<article class="internal-chat-message ${m.sender_id===user.id?'is-own':''}"><strong>${esc(m.sender_name)}</strong>${m.attachment_path&&urls.get(m.attachment_path)?`<img class="chat-attachment" src="${esc(urls.get(m.attachment_path))}" alt="Photo partagée">`:''}<small>${esc(new Date(m.created_at).toLocaleString('fr-FR'))}</small><p>${esc(m.body)}</p>${window.chatReceipt?.('internal',m.id)||''}</article>`).join('')+
-      (chat.status==='open'?'<form id="collabMessageForm"><textarea name="body" maxlength="500" placeholder="Écrire un message…"></textarea><label>Photo facultative<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label><button class="primary-btn">Envoyer</button></form>':'Discussion clôturée.');
+      (chat.status==='open'?'<form id="collabMessageForm"><textarea name="body" maxlength="500" placeholder="Écrire un message…"></textarea><label>Photo facultative<input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.heic,.heif"></label><button class="primary-btn">Envoyer</button></form>':'Discussion clôturée.');
     if($('collabMessageForm')){
       $('collabMessageForm').elements.body.value=draft;
       $('collabMessageForm').onsubmit=async e=>{
@@ -261,14 +261,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
         try{
           let result;
           if(file?.size){
-            const blob=await window.tourneoCompressChatImage(file),path=id+'/'+crypto.randomUUID()+'.webp';
-            const upload=await db.storage.from('internal-chat-attachments').upload(path,blob,{contentType:'image/webp',upsert:false});
+            const blob=await window.tourneoCompressChatImage(file),path=id+'/'+crypto.randomUUID()+'.jpg';
+            const upload=await db.storage.from('internal-chat-attachments').upload(path,blob,{contentType:blob.type,upsert:false});
             if(upload.error)throw upload.error;
             result=await db.rpc('send_internal_chat_attachment',{p_chat_id:id,p_path:path,p_body:body});
           }else result=await db.rpc('send_internal_chat_message',{p_chat_id:id,p_body:body});
           if(result.error)throw result.error;
           form.reset();await thread(id,chat);
-        }catch{say('Message non envoyé. Vérifie la discussion et la photo.',true);}
+        }catch(error){say(error?.photo?error.message:'Message non envoyé. Vérifie la discussion et la photo.',true);}
         finally{button.disabled=false;}
       };
     }

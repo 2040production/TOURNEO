@@ -1,6 +1,7 @@
-const CACHE_NAME = 'tourneo-pwa-v141-storage';
+const CACHE_NAME = 'tourneo-pwa-v142-photo';
 
 const APP_FILES = [
+  './js/chat-media.js?v=20270101-photo',
   './assets/vendor/supabase-2.121.0.js',
   './js/partner-jobs.js',
   './css/partner-jobs.css',
@@ -20,7 +21,7 @@ const APP_FILES = [
   './js/mobile-fit.js?v=5',
   './css/mobile-fit.css?v=5',
   './css/net-profit.css?v=2',
-  './js/order-hold.js?v=20261216-hold-4',
+  './js/order-hold.js?v=20270101-photo',
   './css/order-hold.css?v=3',
   './css/chat-receipts.css?v=2',
   './js/chat-receipts.js?v=2',
@@ -39,7 +40,7 @@ const APP_FILES = [
   './js/realtime-lifecycle.js?v=1',
   './collaborator.html',
   './css/collaborators.css?v=20261216-request-summary-1',
-  './js/collaborator.js?v=20261217-push-1',
+  './js/collaborator.js?v=20270101-photo',
   './js/collaborator-admin.js?v=20261224-recap',
   './css/admin.css?v=20261230-edit',
   './css/workflows.css?v=20261212-driver-tours-1',
@@ -47,9 +48,9 @@ const APP_FILES = [
   './js/config.js?v=20261210-cali-chat-2',
   './js/supabase.js?v=141',
   './js/feedback.js?v=20261213-styled-feedback-1',
-  './js/admin.js?v=20261230-assign',
+  './js/admin.js?v=20270101-photo',
   './js/admin-tabs.js?v=20261221-orders',
-  './js/driver.js?v=20261223-focus',
+  './js/driver.js?v=20270101-photo',
   './js/driver-ui.js?v=20261218-route-1',
   './js/auth.js?v=140',
   './js/parser.js?v=20241207-mobile',
@@ -72,7 +73,7 @@ const pageKey=url=>{
 async function removeOldVersions(){
  for(const name of await caches.keys()){
   const version=/^tourneo-pwa-v(\d+)(?:-|$)/.exec(name);
-  if(version&&Number(version[1])<141)await caches.delete(name);
+  if(version&&Number(version[1])<142)await caches.delete(name);
  }
 }
 async function preload(){

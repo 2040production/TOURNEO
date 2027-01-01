@@ -5,15 +5,8 @@
  let dialog;
  function make(){
   dialog=document.createElement('dialog');dialog.className='order-hold-dialog';
-  dialog.innerHTML='<form><button type="button" class="hold-close" aria-label="Fermer">×</button><small>Suivi de commande</small><h2>Mise en attente</h2><p class="hold-description"></p><label>Motif visible par le client et le livreur<textarea name="reason" maxlength="500" rows="3" placeholder="Précise le motif…"></textarea></label><label>Photos de ton appareil (4 maximum)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="hold-feedback" role="status"></p><footer><button type="button" data-release>Reprendre</button><button type="submit">Mettre en attente</button></footer></form>';
+  dialog.innerHTML='<form><button type="button" class="hold-close" aria-label="Fermer">×</button><small>Suivi de commande</small><h2>Mise en attente</h2><p class="hold-description"></p><label>Motif visible par le client et le livreur<textarea name="reason" maxlength="500" rows="3" placeholder="Précise le motif…"></textarea></label><label>Photos de ton appareil (4 maximum)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.heic,.heif" multiple></label><p class="hold-feedback" role="status"></p><footer><button type="button" data-release>Reprendre</button><button type="submit">Mettre en attente</button></footer></form>';
   document.body.append(dialog);dialog.querySelector('.hold-close').onclick=()=>dialog.close();
- }
- async function resize(file){
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Choisis uniquement des photos JPG, PNG ou WEBP.');
-  const bitmap=await createImageBitmap(file),scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
-  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-  return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Photo illisible.')),'image/webp',.78));
  }
  window.openOrderHold=async({order,reference,label})=>{
   if(!dialog)make();
@@ -31,8 +24,8 @@
     const files=[...form.elements.photos.files];if(files.length>4)throw Error('Quatre photos maximum.');
     const paths=[];
     for(const file of files){
-     const blob=await resize(file),path=ref+'/'+crypto.randomUUID()+'.webp';
-     const {error}=await client.storage.from('order-hold-photos').upload(path,blob,{contentType:'image/webp'});if(error)throw error;
+     const blob=await window.tourneoCompressChatImage(file),path=ref+'/'+crypto.randomUUID()+'.jpg';
+     const {error}=await client.storage.from('order-hold-photos').upload(path,blob,{contentType:blob.type});if(error)throw error;
      paths.push(path);
     }
     const {error}=await client.rpc('admin_set_order_hold',{p_reference:ref,p_order:order||null,p_active:active,p_reason:form.elements.reason.value.trim(),p_paths:paths});
